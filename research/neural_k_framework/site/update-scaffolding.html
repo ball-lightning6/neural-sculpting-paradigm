@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link active" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="post-upload.html">提交后增量</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link active" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/update-scaffolding.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -61,7 +61,7 @@
         </header>
         <div class="article-body"><div class="reader-intro"><p>30 位 Mod3 要求网络用两位输出报出一个二进制整数除以 3 的余数。只教最终余数时，训练损失降下去了，未见输入却仍只答对约三分之一。教中间步骤能帮网络学会长任务，但无辅助组的泛化几乎没动，没法比较双方各需多少输入。于是改测无辅助也能学会的 14 位和 16 位整数。</p>
 <p>每种长度都用两份数据，每份配三个初值。每对模型从相同权重出发，看相同输入，训练 16000 步。辅助组还要预测每个较短前缀的余数：例如开头的 <code>11</code> 表示整数 3，余数是 0。这是额外的训练标签；测试时两组都只看原始位串，不喂前缀答案。</p>
-<p>14 位用 2048 个输入时，两组最后都答对了全部训练样本。按最终余数两位全对计，末三次测试的平均准确率从 80.16% 升到 99.14%。三次都达 99% 的运行从 0/6 增至 5/6；无辅助组到 4096 个输入才有 5/6。另测 16 位，用 6000 个输入时是 61.38% 对 99.86%，稳定次数是 0/6 对 6/6。下文配对表里省下的是固定步数下所需的输入样本，不是总监督；这几档也定不出精确的节约比例。</p><p><a href="assets/mod3_reproduction/original_sources.zip">训练源码</a> · <a href="assets/mod3_reproduction/README_zh.md">运行说明</a></p></div><p class="source-bar"><a href="assets/updates_20261106/scaffolding/package.zip" download>下载本专题公开材料包（ZIP）</a><span>包含双语说明与已发布附件；核验范围见正文。</span></p><nav class="ledger-path"><a href="research-updates.html">本轮进展总览</a></nav><!-- sync:title -->
+<p>14 位用 2048 个输入时，两组最后都答对了全部训练样本。按最终余数两位全对计，末三次测试的平均准确率从 80.16% 升到 99.14%。三次都达 99% 的运行从 0/6 增至 5/6；无辅助组到 4096 个输入才有 5/6。另测 16 位，用 6000 个输入时是 61.38% 对 99.86%，稳定次数是 0/6 对 6/6。下文配对表里省下的是固定步数下所需的输入样本，不是总监督；这几档也定不出精确的节约比例。</p><p><a href="assets/mod3_reproduction/original_sources.zip">训练源码</a> · <a href="assets/mod3_reproduction/README_zh.md">运行说明</a></p></div><p class="source-bar"><a href="assets/updates_20261106/scaffolding/package.zip" download>下载本专题公开材料包（ZIP）</a><span>包含双语说明与已发布附件；核验范围见正文。</span></p><nav class="ledger-path"><a href="research-updates.html">本轮进展总览</a></nav><nav class="ledger-path latest-update" aria-label="11月23日：新增实验与复核"><a href="research-updates-latest.html"><strong>11月23日：新增实验与复核</strong></a><span>架构与编码、解耦提示、同商约束、MNIST及伪标签。</span></nav><!-- sync:title -->
 <h1 id="解耦降低输入样本需求-mod3-配对结果与优化可达性">解耦降低输入样本需求：Mod3 配对结果与优化可达性</h1>
 <!-- sync:scope -->
 <p>核对日期：2026-11-06。参照提交：<code>3834fb3f6555c7c58218462502635b16b9b377f9</code>，提交日期为 2026-10-27。本公开包发布 2026-11-02 的 14/16-bit Mod3 样本趋势结果，并简要联系 2026-09-13 的 30-bit Mod3 优化可达性证据；本轮仅整理与复算已有记录，没有新增训练实测。</p>

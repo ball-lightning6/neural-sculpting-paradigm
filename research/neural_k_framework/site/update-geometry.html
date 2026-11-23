@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link active" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="post-upload.html">提交后增量</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link active" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/update-geometry.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -87,7 +87,7 @@
         </header>
         <div class="article-body"><div class="reader-intro"><p>即使 16 个四位输入全都判对，有些输出也可能只是勉强判对。把整张真值表的平均二元交叉熵上限从 0.01 降到 0.001，达标的参数还剩多少？这里的“多少”是按指定分布抽到它们的概率。这个分布就是参考测度；概率每减半，成本 K 就增加 1 bit。早先在高斯测度下，K 随对数精度近似直线上升。单看这条线，分不清它有多依赖高斯给不同半径的权重。</p>
 <p>第 1.3 节对同一批参数按离原点的距离重新加权，保持方向分布和平均平方半径不变。在该节的对数精度刻度 <code>a</code> 上，四位奇偶规则的高斯拟合线每单位上升 8.85 bit。改用较厚的尾部（p=1.5），斜率是 8.28，较薄（p=3）则是 9.62。三种权重下，末段斜率都只比首段低约 2% 至 3%。</p>
-<p>近似直线在这些测度下都看得到，但斜率描述的是给定测度和窗口内的有效复杂度，不是损失趋零时的通用常数。第 4 节再把概率按半径分层，追问各层达标概率降得并不同步时，总曲线为何还能这么直。</p></div><p class="source-bar"><a href="assets/updates_20261106/geometry/package.zip" download>下载本专题公开材料包（ZIP）</a><span>包含双语说明与已发布附件；核验范围见正文。</span></p><nav class="ledger-path"><a href="research-updates.html">本轮进展总览</a></nav><p>本增补独立核对提交 <code>3834fb3f6555c7c58218462502635b16b9b377f9</code>（2026-10-27）之后的三组 2026-11-01 实验，并与既有 E33/E37 的定义对齐。本文于 2026-11-06 整理；实验日期不是本次审计日期。<a href="en/update-geometry.html">English</a> 与本文逐段对应，共享公式、数字和来源。本次只做短 CPU 数据核验，没有训练、新 SMC 或 GPU 运算。</p>
+<p>近似直线在这些测度下都看得到，但斜率描述的是给定测度和窗口内的有效复杂度，不是损失趋零时的通用常数。第 4 节再把概率按半径分层，追问各层达标概率降得并不同步时，总曲线为何还能这么直。</p></div><p class="source-bar"><a href="assets/updates_20261106/geometry/package.zip" download>下载本专题公开材料包（ZIP）</a><span>包含双语说明与已发布附件；核验范围见正文。</span></p><nav class="ledger-path"><a href="research-updates.html">本轮进展总览</a></nav><nav class="ledger-path latest-update" aria-label="11月23日：新增实验与复核"><a href="research-updates-latest.html"><strong>11月23日：新增实验与复核</strong></a><span>架构与编码、解耦提示、同商约束、MNIST及伪标签。</span></nav><p>本增补独立核对提交 <code>3834fb3f6555c7c58218462502635b16b9b377f9</code>（2026-10-27）之后的三组 2026-11-01 实验，并与既有 E33/E37 的定义对齐。本文于 2026-11-06 整理；实验日期不是本次审计日期。<a href="en/update-geometry.html">English</a> 与本文逐段对应，共享公式、数字和来源。本次只做短 CPU 数据核验，没有训练、新 SMC 或 GPU 运算。</p>
 <p>2026-11-07 补正：本轮加权问题的直接证据是第 1.3 节。历史对话中找回了 2026-11-01 的径向重加权命令及输出；本次用同一批 Gaussian 粒子的半径和逐池成本复得其结果。第 1.1–1.2 节保留旧跨测度表和独立均匀球复测作辅助，第 4 节另列固定球面漂移。没有修改原始实验。</p>
 <h2 id="1-问题与结论边界">1. 问题与结论边界</h2>
 <p>本次回答三个相邻但不同的问题：有限 loss 窗口中的收缩是否近似幂律；Gaussian 下较平直的曲线是否部分来自径向贡献重分配；局部输出几何和末层实现成本能否解释全局收缩斜率的差异。这里的任务都是小型 Boolean 网络上的完整目标约束，不是部分训练集的候选竞争，也不是新的泛化或优化器实验。</p>

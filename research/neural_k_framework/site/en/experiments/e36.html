@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K Research Archive</span>
       </a>
-      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link" href="../experiments/index.html">Experiments</a><a class="top-link active" href="../post-upload.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link" href="../experiments/index.html">Experiments</a><a class="top-link active" href="../research-updates-latest.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
       <nav class="language-switch" aria-label="Language"><a href="../../experiments/e36.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>Contents</span>
@@ -37,6 +37,12 @@
         <div class="sidebar-label">On this page</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#sgd-self-comparison">Compare SGD with itself first</a><ul>
+<li><a href="#difference-in-the-frequency-of-predicting-label-1">Difference in the frequency of predicting label 1</a></li>
+<li><a href="#this-is-not-the-range-of-model-accuracies">This is not the range of model accuracies</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">Earlier experiments and original account</a></li>
 <li><a href="#running">Running</a></li>
 <li><a href="#core-results">Core Results</a></li>
 <li><a href="#actual-adjudication-of-the-two-code-suspicions">Actual Adjudication of the Two Code Suspicions</a><ul>
@@ -72,7 +78,43 @@
           <h1>E36 Peleg/G&amp;C and cross-method training comparisons</h1>
           <p class="article-description">Full protocol, results, and boundaries for E36 Peleg/G&amp;C and cross-method training comparisons.</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="November 2026 supplement"><span>November 2026 supplement</span><a href="../update-consensus.html">Small-dataset consensus and training-distribution limits</a><a href="../update-related-work.html">Related work and comparison boundaries</a></nav><p><strong>October 2026 update:</strong> The original report is retained; <a href="#update-20261027">jump to the added experiments, checks, and limitations</a>.</p>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="November 2026 supplement"><span>November 2026 supplement</span><a href="../update-consensus.html">Small-dataset consensus and training-distribution limits</a><a href="../update-related-work.html">Related work and comparison boundaries</a></nav><p><a href="../research-updates-latest.html">Overview of this update</a></p>
+<h2 id="sgd-self-comparison">Compare SGD with itself first</h2>
+<p>In E36, low-BCE static sampling closely predicts a narrow CNN's mean test accuracy, yet per-image label frequencies differ. <strong>How large is that difference compared with replacing one set of SGD initializations by another under the same protocol?</strong></p>
+<p>This reanalysis reads old predictions without new training or SMC. Nine conditions each use 32 binary-MNIST training examples, BCE≤0.003, 2,048 test images, 128 SGD initializations, and four existing SMC pools.</p>
+<h3 id="difference-in-the-frequency-of-predicting-label-1">Difference in the frequency of predicting label 1</h3>
+<table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th style="text-align: right;">Mean absolute per-image frequency difference / percentage points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>64 SGD seeds versus the other 64</td>
+<td style="text-align: right;">4.22</td>
+</tr>
+<tr>
+<td>SMC versus a random 64 SGD seeds</td>
+<td style="text-align: right;">5.37</td>
+</tr>
+<tr>
+<td>SMC versus all 128 SGD seeds</td>
+<td style="text-align: right;">4.93</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../../assets/updates_20261123/figures/seed_baseline.png" target="_blank" rel="noopener"><img src="../../assets/updates_20261123/figures/seed_baseline.png" alt="Per-image disagreement and ensemble size" loading="lazy"></a><figcaption>Per-image disagreement and ensemble size</figcaption></figure>
+<p>The first row averages over every equal split of the existing 128 seeds; it is not a chosen split. A hypergeometric distribution gives each image's contribution exactly. The third row uses more SGD seeds and is not directly sample-size matched to the first. The second controls that difference: SMC–SGD disagreement exceeds within-SGD disagreement in all nine conditions.</p>
+<h3 id="this-is-not-the-range-of-model-accuracies">This is not the range of model accuracies</h3>
+<p>One statistic asks how many answers an individual model gets right; another asks how multiple models vote on one image. This page measures the latter. It needs no true test labels and does not mean that two models disagree on only 4.22% of images.</p>
+<p><strong>Finite seeds already create several percentage points of frequency variation, but 4.22 cannot simply be subtracted from 4.93 or 5.37.</strong> The comparisons concern different empirical objects, and SMC particles have dependence and potentially shared biases. This does not establish that SGD is static sampling or uniquely attribute the remainder to the optimizer.</p>
+<p>The original mean-accuracy prediction error of about 0.74 percentage points remains valid; close mean accuracies and larger per-image differences can coexist. The historical account below retains the original G&amp;C, low-loss, and training comparisons.</p>
+<p><a href="../../assets/updates_20261123/seed_baseline.csv">Per-condition values</a> · <a href="../../assets/updates_20261123/recompute_seed_baseline.py">Recompute from the old archive</a> · <a href="../../assets/updates_20261123/provenance.json">Provenance and SHA256</a></p>
+<hr>
+<h2 id="earlier-record">Earlier experiments and original account</h2>
+<p><strong>October 2026 update:</strong> The original report is retained; <a href="#update-20261027">jump to the added experiments, checks, and limitations</a>.</p>
 <p>The first round is complete. Read the <a href="../../../experiments/experiment_36_peleg_g_and_c_validation/CONCLUSION.md">conclusion</a> or the <a href="../../../experiments/experiment_36_peleg_g_and_c_validation/analysis/REPORT.md">full table</a> first. This is not a reproduction of the full paper; there is only one 16-sample training set.</p>
 <h2 id="running">Running</h2>
 <p><code>experiment.py</code> implements training and SMC in one place; the configuration is at the top and there is no argparse. It requires the GPU build of PyTorch, torchvision, and NumPy; the analysis additionally requires Matplotlib. The precheck also depends on the authors' data classes in the <code>upstream</code> directory alongside it, so this round is runnable as a complete directory, not as a ready-made single-file migration package. The default is physical GPU1 RTX3080; see the <a href="../../../experiments/experiment_36_peleg_g_and_c_validation/PROTOCOL.md">protocol</a> for all mathematical and sampling settings.</p>

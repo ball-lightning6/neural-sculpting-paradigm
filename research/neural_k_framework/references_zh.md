@@ -329,3 +329,36 @@ Yiding Jiang, Vaishnavh Nagarajan, Christina Baek, J. Zico Kolter. **Assessing G
 
 - [arXiv原文](https://arxiv.org/abs/2106.13799)
 - **本站引用关系**：将无标签分歧与外部测试错误联系到系综校准条件；高agreement本身不自动保证正确泛化。
+
+## 十一、联合压缩与条件描述成本
+
+### R43 · Benedetto、Caglioti与Loreto（2002） {#language-trees-zipping}
+
+Dario Benedetto, Emanuele Caglioti, Vittorio Loreto. **Language Trees and Zipping.** *Physical Review Letters* 88(4):048702 (2002). DOI: 10.1103/PhysRevLett.88.048702.
+
+- [原论文](https://arxiv.org/abs/cond-mat/0108530)
+- **本站引用关系**：[E39相关讨论](experiments/e39.html#conditional-code-cost)借用追加数据的编码成本作为背景依赖的参照。实际gzip增量、相对熵估计与Neural K差值不是同一个测量，文本相似性也不独立证明历史亲缘。
+- 导读：[3Blue1Brown系列第二期](https://www.youtube.com/watch?v=GlYgs6v2YfU)；数学方法引用以上原论文。
+
+### R44 · Grünwald与Vitányi（2004） {#shannon-kolmogorov}
+
+Peter Grünwald, Paul Vitányi. **Shannon Information and Kolmogorov Complexity.** arXiv:cs/0410002 (2004).
+
+- [原论文](https://arxiv.org/abs/cs/0410002)
+- **本站引用关系**：E39使用其条件前缀复杂度链式关系与算法互信息定义，区分具体对象的描述成本和分布平均量；不把任意神经先验当作通用算法概率。
+
+## 十二、分布距离与架构比较方法
+
+### R45 · Endres与Schindelin（2003） {#js-distance}
+
+Dominik M. Endres, Johannes E. Schindelin. **A New Metric for Probability Distributions.** *IEEE Transactions on Information Theory* 49(7):1858–1860 (2003). DOI: 10.1109/TIT.2003.813506.
+
+- [作者机构原文入口](https://research-repository.st-andrews.ac.uk/handle/10023/1591)
+- **本站引用关系**：[E33架构距离讨论](experiments/e33.html#architecture-distance)采用JS散度平方根的度量性质；没有把JS散度本身或非对称KL直接称为度量。
+
+### R46 · UC Berkeley STAT260讲义 {#tv-wasserstein}
+
+**Lectures 15–16: Resilience Beyond TV Distance.** UC Berkeley STAT260课程讲义，文件未标年份。
+
+- [课程原文](https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf)
+- **本站引用关系**：E33区分TV的事件概率差与Wasserstein的最优运输成本，说明后者必须先指定函数或联合输出之间的基础距离。

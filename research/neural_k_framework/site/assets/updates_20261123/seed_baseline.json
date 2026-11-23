@@ -1,0 +1,67 @@
+{
+  "archive": "smc_review_A_20261025_115043_0bb7be.zip",
+  "archive_sha256": "5f181ea511e0e4e074498fef11f8697e732506d3fd868e1576c66231a3b6c881",
+  "conditions": [
+    {
+      "condition": "cnn_w4__partition0_seed0_n32",
+      "sgd64_vs_sgd64_pp": 4.46356903709946,
+      "smc_vs_sgd64_pp": 6.155222272017312,
+      "smc_vs_sgd128_pp": 5.7556867599487305
+    },
+    {
+      "condition": "cnn_w4__partition0_seed1_n32",
+      "sgd64_vs_sgd64_pp": 4.228153437697446,
+      "smc_vs_sgd64_pp": 5.163200766126023,
+      "smc_vs_sgd128_pp": 4.675090312957764
+    },
+    {
+      "condition": "cnn_w4__partition0_seed2_n32",
+      "sgd64_vs_sgd64_pp": 3.76196774864057,
+      "smc_vs_sgd64_pp": 5.055833375072291,
+      "smc_vs_sgd128_pp": 4.697525501251221
+    },
+    {
+      "condition": "cnn_w4__partition1_seed0_n32",
+      "sgd64_vs_sgd64_pp": 3.8606313988770022,
+      "smc_vs_sgd64_pp": 4.608664033241218,
+      "smc_vs_sgd128_pp": 4.200494289398193
+    },
+    {
+      "condition": "cnn_w4__partition1_seed1_n32",
+      "sgd64_vs_sgd64_pp": 4.2441131739432825,
+      "smc_vs_sgd64_pp": 5.800706889919528,
+      "smc_vs_sgd128_pp": 5.358898639678955
+    },
+    {
+      "condition": "cnn_w4__partition1_seed2_n32",
+      "sgd64_vs_sgd64_pp": 4.152878124048196,
+      "smc_vs_sgd64_pp": 4.444610810320272,
+      "smc_vs_sgd128_pp": 3.9194703102111816
+    },
+    {
+      "condition": "cnn_w4__partition2_seed0_n32",
+      "sgd64_vs_sgd64_pp": 4.089801096937444,
+      "smc_vs_sgd64_pp": 4.620975303693341,
+      "smc_vs_sgd128_pp": 4.123985767364502
+    },
+    {
+      "condition": "cnn_w4__partition2_seed1_n32",
+      "sgd64_vs_sgd64_pp": 4.732991446318055,
+      "smc_vs_sgd64_pp": 6.501750905707385,
+      "smc_vs_sgd128_pp": 6.067907810211182
+    },
+    {
+      "condition": "cnn_w4__partition2_seed2_n32",
+      "sgd64_vs_sgd64_pp": 4.484142802530005,
+      "smc_vs_sgd64_pp": 5.992804475459897,
+      "smc_vs_sgd128_pp": 5.556082725524902
+    }
+  ],
+  "means": {
+    "sgd64_vs_sgd64_pp": 4.2242498073434955,
+    "smc_vs_sgd64_pp": 5.37152987017303,
+    "smc_vs_sgd128_pp": 4.928349124060737
+  },
+  "units": "percentage points",
+  "method": "exact hypergeometric expectation over all equal splits of existing SGD seeds"
+}

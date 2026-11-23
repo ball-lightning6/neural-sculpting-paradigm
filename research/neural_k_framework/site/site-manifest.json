@@ -134,7 +134,91 @@
     },
     "new_experiment_ids": []
   },
-  "experiment_count": 38,
+  "november_23_2026_update": {
+    "baseline": "c7626b8",
+    "through": "2026-11-23",
+    "entry": {
+      "zh-CN": "research-updates-latest.html",
+      "en": "en/research-updates-latest.html"
+    },
+    "new_experiment_ids": [
+      "E39",
+      "E40"
+    ],
+    "extended_experiments": {
+      "E16": {
+        "topic": "scaffolding",
+        "anchor": "rule110-intermediate"
+      },
+      "E31": {
+        "topic": "same_quotient",
+        "anchor": "same-quotient"
+      },
+      "E33": {
+        "topic": "architecture",
+        "anchor": "architecture-encoding"
+      },
+      "E36": {
+        "topic": "seed_baseline",
+        "anchor": "sgd-self-comparison"
+      },
+      "E37": {
+        "topic": "norm_response",
+        "anchor": "norm-response"
+      }
+    },
+    "evidence": "assets/updates_20261123/evidence.zip",
+    "related_work": {
+      "anchor": "experiments/e39.html#conditional-code-cost",
+      "references": [
+        "Language Trees and Zipping (2002)",
+        "Shannon Information and Kolmogorov Complexity (2004)"
+      ],
+      "status": "Related-work interpretation, not a new experiment"
+    },
+    "method_discussions": {
+      "architecture_distance": "experiments/e33.html#architecture-distance",
+      "status": "KL, JS, TV, and Wasserstein outlined; no new distance measurement"
+    },
+    "excluded": [
+      "Unstable deep-tail MNIST volume estimates",
+      "Unresolved deletion-effect claims"
+    ],
+    "source_sha256": {
+      "supplementary/updates_20261123/INDEX_zh.md": "bc905bc9401c327eadde493015b2df89e7b420336dd788a3f5d82395a31327af",
+      "supplementary/updates_20261123/INDEX_en.md": "fb6a97ad76e2353f3922c30c75c478223058ba088f7aecec1977b210e21311cf",
+      "supplementary/updates_20261123/scaffolding/README_zh.md": "f5b5b210c3a997bbf59415f47426d8dea5fce503cbb35fd9e65a77e5b118f3f2",
+      "supplementary/updates_20261123/scaffolding/README_en.md": "78c25307993ddd77568a6cd40dee6a2124ea9658ec12696c13af314e98a5b653",
+      "supplementary/updates_20261123/same_quotient/README_zh.md": "282b024512fce9387b27e4350300b91360ff0f5969f4b1f00d71de7a1fac572a",
+      "supplementary/updates_20261123/same_quotient/README_en.md": "9c23e6c6e6caf4d8eece22a424e8a0adaf3972e3e01d6cd3068ff9608c4a961a",
+      "supplementary/updates_20261123/architecture/README_zh.md": "a46205edca37b699b65fc42c7a03b1d565913a4e9d3d41882f12b60782d3873a",
+      "supplementary/updates_20261123/architecture/README_en.md": "e310641366aa5c0b29addef3e01aa55379a709afce475760b142355d7db1f828",
+      "supplementary/updates_20261123/seed_baseline/README_zh.md": "4e9d412ef9ba58bd272c86aa9103c9587f5ec1b89558d38c2a8cf38dfa80bfaa",
+      "supplementary/updates_20261123/seed_baseline/README_en.md": "72094d921aebcc6a4623bdf2b9e49b49620f429f5f4b02221ef5413ed311b941",
+      "supplementary/updates_20261123/norm_response/README_zh.md": "baf74bc8a88ade063dbf5ccfa07fe4731e6061741f12ade96049ade63669c3a6",
+      "supplementary/updates_20261123/norm_response/README_en.md": "b2711260a04d4bb8cc07071936c042c302f9316e874e920c7f97282a9a2d3595",
+      "supplementary/updates_20261123/mnist/README_zh.md": "ca8652ffcbfea725e3c6180933d1f253c34540bb5373b707213d2e09c83b83f2",
+      "supplementary/updates_20261123/mnist/README_en.md": "d5f99f26d8a3e94dbc1cb7b2b82fc0627322dd9ba4e4abe1baee8c4af43c6fde",
+      "supplementary/updates_20261123/pseudolabel/README_zh.md": "771695416d3a2a7f97cdd5fb28400ee17abcc03437f2ba4ad36d85cc67bb510f",
+      "supplementary/updates_20261123/pseudolabel/README_en.md": "ff36121afd78760ae7c7abdefb3aab1a5aaea63cfd57e0880f8d55e53084e853",
+      "supplementary/updates_20261123/SOURCES_zh.md": "359eadaa61c93ffc4746c3b600e4fc952e33272dacc5f4154ecf8d427dc567cf",
+      "supplementary/updates_20261123/SOURCES_en.md": "8c4c2f3c8befc146bb3205c1db08f650b84ff1e79a5ac9afc38edbccf0a7775c",
+      "supplementary/updates_20261123/figures/architecture.png": "72e471e8cfd6f09831437581ea892e8b7fedb44de66456b617c200c5ba1d7c1d",
+      "supplementary/updates_20261123/figures/scaffolding.png": "4853e762b3a3cf7126d06074591aba5a56cfdb68423891686d88a71d230d1a7e",
+      "supplementary/updates_20261123/figures/same_quotient.png": "fb15a145fa60298f40e45b8d7fc3bd84972a915a9f70e9fa7d6eac9d1e995536",
+      "supplementary/updates_20261123/figures/norm_response.png": "b75e8fca88d4cddd3ae109a08849bfd98f9b7367a2e154c7ef0891d8014af0b1",
+      "supplementary/updates_20261123/figures/seed_baseline.png": "7920f3e66ac5a0c19647486c0e7fef389de97d4c0edbc3426988ce5485b75839",
+      "supplementary/updates_20261123/figures/mnist.png": "6bd016ed2e13f60cc29ec2b6edb2f319eb5d5494f1307b076ff91c7235b4bafd",
+      "supplementary/updates_20261123/figures/pseudolabel.png": "4b2b386ddc342c4d414dd281aeeaed961c735ac1fe2968b87f06ce35165fcb08",
+      "supplementary/updates_20261123/results.json": "de9cf408edb5c173e1e87fd02150b10f68c3cabc47787566eb71cb6fc467e6d1",
+      "supplementary/updates_20261123/provenance.json": "580459fa963c11b96ee11b2255d6a68500e872c5a68f86d267f46929e0843155",
+      "supplementary/updates_20261123/sources.zip": "fc776ea3ee9849d2c7e2a4e4edb379e75d14df4d46619c78756d76bf8c9996e9",
+      "supplementary/updates_20261123/seed_baseline.csv": "7cd1c687bfde7f1139e76e013e4d9720e3db0bfaf980b28fe0e5da0b10b682ff",
+      "supplementary/updates_20261123/seed_baseline.json": "1ba53fc76f2577a2c11377e8d62608999224da1a919b007da586a4ef062adf6f",
+      "supplementary/updates_20261123/recompute_seed_baseline.py": "4169196b262a32341688fb49ca6035a4dacade526365f7ea0199d817424d9819"
+    }
+  },
+  "experiment_count": 40,
   "experiments": [
     {
       "id": "E01",
@@ -401,6 +485,20 @@
       "title_en": "Width, depth, and relative target mass",
       "page_zh": "experiments/e38.html",
       "page_en": "en/experiments/e38.html"
+    },
+    {
+      "id": "E39",
+      "title_zh": "MNIST十分类、错标与逐样本loss",
+      "title_en": "MNIST classification, label noise, and per-example loss",
+      "page_zh": "experiments/e39.html",
+      "page_en": "en/experiments/e39.html"
+    },
+    {
+      "id": "E40",
+      "title_zh": "伪标签自训练与loss筛噪",
+      "title_en": "Self-training and loss-based pseudo-label filtering",
+      "page_zh": "experiments/e40.html",
+      "page_en": "en/experiments/e40.html"
     }
   ]
 }

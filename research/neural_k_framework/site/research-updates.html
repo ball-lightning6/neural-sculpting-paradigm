@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link active" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="post-upload.html">提交后增量</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link active" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/research-updates.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -59,7 +59,7 @@
           <h1>本轮研究进展</h1>
           <p class="article-description">10月27日之后的主干澄清、实验结果、负结果与尚未验证的方向。</p>
         </header>
-        <div class="article-body"><nav class="ledger-path"><a href="research-updates.html">本轮进展总览</a></nav><p>给网络一串二进制数字，让它报出这个数除以 3 的余数。只告诉它每道题的最后答案，是一种教法；还告诉它读到每个位置时的余数，是另一种。<strong>考试时两组都看不到中间答案。后一种教法能不能让网络少做一些练习题，也学会处理新题？</strong></p>
+        <div class="article-body"><nav class="ledger-path"><a href="research-updates.html">本轮进展总览</a></nav><nav class="ledger-path latest-update" aria-label="11月23日：新增实验与复核"><a href="research-updates-latest.html"><strong>11月23日：新增实验与复核</strong></a><span>架构与编码、解耦提示、同商约束、MNIST及伪标签。</span></nav><p>给网络一串二进制数字，让它报出这个数除以 3 的余数。只告诉它每道题的最后答案，是一种教法；还告诉它读到每个位置时的余数，是另一种。<strong>考试时两组都看不到中间答案。后一种教法能不能让网络少做一些练习题，也学会处理新题？</strong></p>
 <p>在 14 位任务上，两组网络看了相同的 2048 道训练题，最后都把训练题答对了。差别出在<strong>没见过的题</strong>：只学最后答案的一组平均答对 80.16%，加中间答案的一组答对 99.14%。输入题目没有增加，增加的是每道题给出的监督。这是本轮的一项实际训练结果。<a href="update-scaffolding.html">为什么要做这个对照，以及 16 位时怎样</a>。</p>
 <p>这次有新实验，但没有新设 E39：它们接在原有实验后面。下面先讲这些实验共同追问什么，再分别列结果和脚本。表中标为“八月回查”的宽度实验不是新跑的。</p>
 <h2 id="1-三个因素与两项必要条件">1 三个因素与两项必要条件</h2>

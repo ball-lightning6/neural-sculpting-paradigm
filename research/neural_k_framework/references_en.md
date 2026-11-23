@@ -329,3 +329,36 @@ Yiding Jiang, Vaishnavh Nagarajan, Christina Baek, J. Zico Kolter. **Assessing G
 
 - [Original arXiv paper](https://arxiv.org/abs/2106.13799)
 - **Role on this site:** Relates unlabeled disagreement and external test error through ensemble calibration conditions; high agreement alone does not guarantee correct generalization.
+
+## 11. Joint compression and conditional description cost
+
+### R43 · Benedetto, Caglioti, and Loreto (2002) {#language-trees-zipping}
+
+Dario Benedetto, Emanuele Caglioti, Vittorio Loreto. **Language Trees and Zipping.** *Physical Review Letters* 88(4):048702 (2002). DOI: 10.1103/PhysRevLett.88.048702.
+
+- [Original paper](https://arxiv.org/abs/cond-mat/0108530)
+- **Role on this site:** The [E39 discussion](experiments/e39.html#conditional-code-cost) uses incremental coding cost as context for background dependence. Actual gzip increments, relative-entropy estimates, and Neural K differences are different measurements; text similarity alone does not establish historical ancestry.
+- Introduction: [3Blue1Brown, Part 2](https://www.youtube.com/watch?v=GlYgs6v2YfU); the mathematical method is attributed to the original paper above.
+
+### R44 · Grünwald and Vitányi (2004) {#shannon-kolmogorov}
+
+Peter Grünwald, Paul Vitányi. **Shannon Information and Kolmogorov Complexity.** arXiv:cs/0410002 (2004).
+
+- [Original paper](https://arxiv.org/abs/cs/0410002)
+- **Role on this site:** E39 uses its prefix-complexity chain rule and algorithmic mutual information to distinguish descriptions of individual objects from distributional averages. Arbitrary neural priors are not identified with universal algorithmic probability.
+
+## 12. Distribution distances and architecture comparison
+
+### R45 · Endres and Schindelin (2003) {#js-distance}
+
+Dominik M. Endres, Johannes E. Schindelin. **A New Metric for Probability Distributions.** *IEEE Transactions on Information Theory* 49(7):1858–1860 (2003). DOI: 10.1109/TIT.2003.813506.
+
+- [Author's institutional repository](https://research-repository.st-andrews.ac.uk/handle/10023/1591)
+- **Role on this site:** The [E33 distance discussion](experiments/e33.html#architecture-distance) uses the metric property of the square root of JS divergence, not of JS itself or asymmetric KL.
+
+### R46 · UC Berkeley STAT260 notes {#tv-wasserstein}
+
+**Lectures 15–16: Resilience Beyond TV Distance.** UC Berkeley STAT260 course notes; the file is undated.
+
+- [Original course notes](https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf)
+- **Role on this site:** E33 distinguishes TV event-probability differences from Wasserstein optimal transport, which requires a ground distance between functions or joint outputs.

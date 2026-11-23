@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link" href="../experiments/index.html">实验索引</a><a class="top-link active" href="../post-upload.html">提交后增量</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link" href="../experiments/index.html">实验索引</a><a class="top-link active" href="../research-updates-latest.html">研究进展</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="../en/experiments/e36.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -37,6 +37,12 @@
         <div class="sidebar-label">本页目录</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#sgd-self-comparison">先让SGD与自己比较</a><ul>
+<li><a href="#同一张图-投给标签1的比例相差多少">同一张图，投给标签1的比例相差多少</a></li>
+<li><a href="#这不是模型准确率的波动范围">这不是模型准确率的波动范围</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">此前实验与原始说明</a></li>
 <li><a href="#运行">运行</a></li>
 <li><a href="#核心结果">核心结果</a></li>
 <li><a href="#两个代码疑点的实际裁决">两个代码疑点的实际裁决</a><ul>
@@ -72,7 +78,43 @@
           <h1>E36 Peleg/G&amp;C 与跨方法训练对照</h1>
           <p class="article-description">E36 Peleg/G&amp;C 与跨方法训练对照的完整协议、结果和边界。</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="../update-consensus.html">小训练集共识与训练分布边界</a><a href="../update-related-work.html">相关工作与比较边界</a></nav><p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="../update-consensus.html">小训练集共识与训练分布边界</a><a href="../update-related-work.html">相关工作与比较边界</a></nav><p><a href="../research-updates-latest.html">本次增补总览</a></p>
+<h2 id="sgd-self-comparison">先让SGD与自己比较</h2>
+<p>E36中，低BCE静态采样对窄CNN的平均测试准确率预测很接近，但逐张图片的标签频率仍不同。<strong>要理解这种差距，先问：同一个训练协议，换一批SGD初态，预测频率本身会差多少？</strong></p>
+<p>这次只读旧预测，没有新增训练或SMC。九组条件均为32个MNIST二分类训练样本、BCE≤0.003、2048张测试图；每组128个SGD初始化及4个原SMC池。</p>
+<h3 id="同一张图-投给标签1的比例相差多少">同一张图，投给标签1的比例相差多少</h3>
+<table>
+<thead>
+<tr>
+<th>比较</th>
+<th style="text-align: right;">逐图频率平均绝对差 / 百分点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>64个SGD种子 vs 另外64个</td>
+<td style="text-align: right;">4.22</td>
+</tr>
+<tr>
+<td>SMC vs 随机64个SGD种子</td>
+<td style="text-align: right;">5.37</td>
+</tr>
+<tr>
+<td>SMC vs 全部128个SGD种子</td>
+<td style="text-align: right;">4.93</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/updates_20261123/figures/seed_baseline.png" target="_blank" rel="noopener"><img src="../assets/updates_20261123/figures/seed_baseline.png" alt="逐图分歧的抽样规模对照" loading="lazy"></a><figcaption>逐图分歧的抽样规模对照</figcaption></figure>
+<p>第一行是对现有128个种子的所有等分方式求平均，不是挑一次拆分；用超几何分布精确计算各图贡献。第三行保留更多SGD种子，不能直接与第一行当作同规模比较。第二行控制了这一点，九组中每组SMC–SGD差异都高于SGD–SGD。</p>
+<h3 id="这不是模型准确率的波动范围">这不是模型准确率的波动范围</h3>
+<p>一个指标看“每个模型能考多少分”，另一个看“很多模型在同一道题上怎样投票”。本页测后者，不需要真实测试标签，也不表示两个模型只在4.22%的图片上有分歧。</p>
+<p><strong>有限种子已经会带来几个百分点的频率差异，但不能把4.22直接从4.93或5.37中扣掉。</strong> 两种比较依赖不同的经验对象；SMC粒子还具有相关性和可能的共同偏差。这项对照没有证明SGD等于静态采样，也没有把剩余误差唯一归因于优化器。</p>
+<p>原来平均准确率误差约0.74个百分点的结果仍保留；它与逐图频率存在更大差别并不矛盾。下方历史报告继续提供G&amp;C、低loss与训练的原始对照。</p>
+<p><a href="../assets/updates_20261123/seed_baseline.csv">逐条件数值</a> · <a href="../assets/updates_20261123/recompute_seed_baseline.py">从旧归档复算</a> · <a href="../assets/updates_20261123/provenance.json">来源与SHA256</a></p>
+<hr>
+<h2 id="earlier-record">此前实验与原始说明</h2>
+<p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
 <p>首轮已完成。先读<a href="../../experiments/experiment_36_peleg_g_and_c_validation/CONCLUSION.md">结论</a>或<a href="../../experiments/experiment_36_peleg_g_and_c_validation/analysis/REPORT.md">完整表格</a>。不是全论文复现，只有一个16样本训练集。</p>
 <h2 id="运行">运行</h2>
 <p><code>experiment.py</code>集中实现训练与SMC，配置在顶部，无argparse。需要PyTorch GPU版、torchvision、NumPy；分析另需Matplotlib。预检还依赖同目录<code>upstream</code>中的作者数据类，因此本轮是完整目录可运行，不是已经制作好的单文件迁移包。默认物理GPU1 RTX3080，所有数学和采样设置见<a href="../../experiments/experiment_36_peleg_g_and_c_validation/PROTOCOL.md">协议</a>。</p>

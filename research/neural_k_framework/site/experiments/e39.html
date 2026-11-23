@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="硬阈值SMC与训练对照、错标诊断、体积边界，以及联合压缩的条件成本联系。">
+  <title>E39 MNIST十分类、错标与逐样本loss · Neural K 研究档案</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../assets/site.js"></script>
+</head>
+<body data-page-kind="experiment">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="../index.html" aria-label="返回研究主文">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K 研究档案</span>
+      </a>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link active" href="../experiments/index.html">实验索引</a><a class="top-link" href="../research-updates-latest.html">研究进展</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
+      <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="../en/experiments/e39.html" lang="en">EN</a></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>目录</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="本页目录">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">本页目录</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#目的-可表示的解-不等于典型会选中的解">目的：可表示的解，不等于典型会选中的解</a></li>
+<li><a href="#先做没有错标的十分类对照">先做没有错标的十分类对照</a></li>
+<li><a href="#错标并非网络根本拟合不了">错标并非网络根本拟合不了</a></li>
+<li><a href="#1000样本的四组增删对照-只保留探索边界">1000样本的四组增删对照：只保留探索边界</a></li>
+<li><a href="#同一批粒子的逐样本ce更有诊断性">同一批粒子的逐样本CE更有诊断性</a></li>
+<li><a href="#conditional-code-cost">相关工作：联合压缩与新增样本成本</a><ul>
+<li><a href="#与算法互信息的联系">与算法互信息的联系</a></li>
+<li><a href="#本实验能借用什么-不能借用什么">本实验能借用什么，不能借用什么</a></li>
+</ul>
+</li>
+<li><a href="#复查与范围">复查与范围</a></li>
+</ul>
+</div>
+</nav>
+        <div class="sidebar-label experiment-label">提交后增量实验</div><nav class="experiment-nav"><a class="experiment-nav-link" href="../experiments/e31.html"><span>E31</span><span>Loss 与幅度对齐</span></a><a class="experiment-nav-link" href="../experiments/e32.html"><span>E32</span><span>随机记忆与跨层标定</span></a><a class="experiment-nav-link" href="../experiments/e33.html"><span>E33</span><span>跨架构联合输出体积</span></a><a class="experiment-nav-link" href="../experiments/e34.html"><span>E34</span><span>条件规则决斗</span></a><a class="experiment-nav-link" href="../experiments/e35.html"><span>E35</span><span>Mod97 冻结函数决斗</span></a><a class="experiment-nav-link" href="../experiments/e36.html"><span>E36</span><span>Peleg/G&amp;C 与跨方法训练对照</span></a><a class="experiment-nav-link" href="../experiments/e37.html"><span>E37</span><span>测度鲁棒性与 Gaussian 对应</span></a><a class="experiment-nav-link" href="../experiments/e38.html"><span>E38</span><span>宽深扫描与相对目标质量</span></a><a class="experiment-nav-link" href="../experiments/e39.html"><span>E39</span><span>MNIST十分类、错标与逐样本loss</span></a><a class="experiment-nav-link" href="../experiments/e40.html"><span>E40</span><span>伪标签自训练与loss筛噪</span></a></nav>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">实验档案 · 2026-11-23</div>
+          <h1>E39 MNIST十分类、错标与逐样本loss</h1>
+          <p class="article-description">硬阈值SMC与训练对照、错标诊断、体积边界，以及联合压缩的条件成本联系。</p>
+        </header>
+        <div class="article-body"><p><strong>在真实图像上，低loss静态采样的平均分类表现接近普通训练；错标会带来明显的拟合困难，并留下逐样本loss信号。</strong> 但本轮没有得到足够稳定的绝对体积，不能用精确的巨大倍率来解释泛化。</p>
+<h2 id="目的-可表示的解-不等于典型会选中的解">目的：可表示的解，不等于典型会选中的解</h2>
+<p>满足有限训练集loss的解，可能包含泛化好与泛化差的不同函数。<strong>因此，任意找到一个低loss解不等于解释了泛化；不泛化的解仍可能在网络的表示范围内。</strong> 本实验关心候选区域内部的测度权重，以及按这些权重加权预测或抽样时的典型表现，而不只是好解是否存在。加权或抽样本身也不自动保证泛化，还要看泛化好的候选是否占主导。</p>
+<p>在这一框架语言下，真实训练可看作由随机初始化、数据顺序及优化动力学诱导的非均匀抽样；Solomonoff归纳预测则对相容程序按先验权重作混合预测。两者都需要考虑候选的权重，区别在于抽取解与加权预测。<strong>这不等于已证明SGD就是本实验指定静态测度的条件采样。</strong> 本页比较它们的预测表现，训练分布与静态分布的联系仍是要检验的内容，见<a href="../ait-connections.html">算法信息论主线</a>。</p>
+<h2 id="先做没有错标的十分类对照">先做没有错标的十分类对照</h2>
+<p>每类200张，共2000张MNIST训练图片；网络是2410参数的两层CNN。SMC从分层Gaussian先验独立开始，目标为“平均训练CE≤阈值”，每次提案都使用完整训练集。没有SGD预热、冻结特征提取器、HMC likelihood加权或额外hard-fit条件。</p>
+<p>两个采样池各1024粒子；SGD和Adam各64个初始化。以下是官方10000张独立测试图上，<strong>单个网络准确率的平均</strong>，不是集成投票。</p>
+<table>
+<thead>
+<tr>
+<th>训练CE上界</th>
+<th style="text-align: right;">SMC池0</th>
+<th style="text-align: right;">SMC池1</th>
+<th style="text-align: right;">SGD</th>
+<th style="text-align: right;">Adam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.30</td>
+<td style="text-align: right;">88.37%</td>
+<td style="text-align: right;">88.90%</td>
+<td style="text-align: right;">88.84%</td>
+<td style="text-align: right;">88.67%</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td style="text-align: right;">92.32%</td>
+<td style="text-align: right;">93.13%</td>
+<td style="text-align: right;">92.09%</td>
+<td style="text-align: right;">92.07%</td>
+</tr>
+<tr>
+<td>0.03</td>
+<td style="text-align: right;">93.31%</td>
+<td style="text-align: right;">93.57%</td>
+<td style="text-align: right;">92.81%</td>
+<td style="text-align: right;">92.83%</td>
+</tr>
+<tr>
+<td>0.01</td>
+<td style="text-align: right;">93.48%</td>
+<td style="text-align: right;">93.81%</td>
+<td style="text-align: right;">93.11%</td>
+<td style="text-align: right;">93.13%</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/updates_20261123/figures/mnist.png" target="_blank" rel="noopener"><img src="../assets/updates_20261123/figures/mnist.png" alt="十分类预测与错标loss诊断" loading="lazy"></a><figcaption>十分类预测与错标loss诊断</figcaption></figure>
+<p>真实训练每10步记录首次过线，SMC来自整个子水平事件，实际CE并非完全相同。另筛选0.0099—0.0100窄区间后，SMC均值几乎不变，但SGD/Adam只剩5/10个种子，因此没有把这个筛选子集冒充全部种子的严格等loss比较。</p>
+<p>两池在0.01处的逐图标签分布平均TV为0.06686，与各池对SGD的差距相近。<strong>平均准确率接近不等于完整分布相同，也不能认证体积估计准确。</strong> 从0.03到0.01，测试准确率略升，测试CE反而上升；两项指标不混用。</p>
+<h2 id="错标并非网络根本拟合不了">错标并非网络根本拟合不了</h2>
+<p>另将固定500张图片加入原2000张，对比给它们真标签或指定错标签。三个配对初态、组内相同数据顺序：</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>加真标签达到总CE≤0.01的步数</th>
+<th>加错标签达到同门槛的步数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全批量Adam</td>
+<td>85、115、99</td>
+<td>4276、&gt;8000、7155</td>
+</tr>
+<tr>
+<td>SGD，batch250</td>
+<td>920、1150、980</td>
+<td>全部&gt;30000</td>
+</tr>
+</tbody>
+</table>
+<p><code>&gt;</code>表示预算内未达到，不是测出的完成值。独立拟合检查还找到总CE=0.009819、原2000张和新增500张都分类正确的权重，说明本模型能实现这种拟合。训练慢与采样困难不能直接换算成同一复杂度。</p>
+<h2 id="1000样本的四组增删对照-只保留探索边界">1000样本的四组增删对照：只保留探索边界</h2>
+<table>
+<thead>
+<tr>
+<th>组别</th>
+<th>训练约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基集</td>
+<td>1000张真标</td>
+</tr>
+<tr>
+<td>加真标</td>
+<td>同一基集＋固定50张真标</td>
+</tr>
+<tr>
+<td>加错标</td>
+<td>同一基集＋同样50张指定错标</td>
+</tr>
+<tr>
+<td>删真标</td>
+<td>从加错标组随机删50张原真标，保留950真＋50错</td>
+</tr>
+</tbody>
+</table>
+<p>各组均要求本组平均CE≤0.1。已完成的普通与加强预算中，加错标组都比真标组有更高的估计成本，<strong>但加强预算仍显著改变数值，一致性检查尚未全部通过</strong>。本页不列绝对K或精确体积倍率；删除50张真标的细微效应也不列为已确认结论。数千bit失稳的更早深尾版本不进入公开证据。</p>
+<p>不同样本数使用相同平均CE门槛时，事件不一定严格嵌套。不能仅凭“删了样本”就把这一协议当作固定总loss预算下的集合包含实验。规则或噪声的边际成本也依赖已有训练集：难例可能包含尚未被充分支持的真实规律。</p>
+<h2 id="同一批粒子的逐样本ce更有诊断性">同一批粒子的逐样本CE更有诊断性</h2>
+<p>对每张图先平均粒子CE，再按高到低排序。两次加强预算运行的事后诊断如下，真/错标身份只用于评价：</p>
+<table>
+<thead>
+<tr>
+<th>组别</th>
+<th style="text-align: right;">错标平均CE / 真标平均CE</th>
+<th style="text-align: right;">识别错标AUROC</th>
+<th style="text-align: right;">最高CE的50张中真正错标数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000真＋50错</td>
+<td style="text-align: right;">12.0倍</td>
+<td style="text-align: right;">0.980</td>
+<td style="text-align: right;">35</td>
+</tr>
+<tr>
+<td>950真＋50错</td>
+<td style="text-align: right;">11.0倍</td>
+<td style="text-align: right;">0.979</td>
+<td style="text-align: right;">34</td>
+</tr>
+</tbody>
+</table>
+<p>这表明高loss可以作为便宜的候选噪声信号，不需要为每张图重新做增删采样。但它不是完美分类器，也不证明精确条件分布具有相同数值；结果仍依赖已有采样的代表性。真正执行筛噪后的训练收益见<a href="../experiments/e40.html">E40</a>。</p>
+<h2 id="conditional-code-cost">相关工作：联合压缩与新增样本成本</h2>
+<p><strong>问题不只是“这批数据本身有多复杂”，还有“已有A之后，加入b还需要付出多少成本”。</strong> 这也是本实验比较同一批新图像的真、错标签时，想分辨的背景依赖。</p>
+<p>Benedetto、Caglioti与Loreto的《Language Trees and Zipping》（2002）用长文本A后接短片段b的压缩增量比较文本；估计相对熵时，还减去b在其自身语言背景B下的编码成本。本文讨论由<a href="https://www.youtube.com/watch?v=GlYgs6v2YfU" target="_blank" rel="noopener">3Blue1Brown系列第二期</a>引出，方法依据是<a href="https://arxiv.org/pdf/cond-mat/0108530#page=2" target="_blank" rel="noopener">原论文公式（1）</a>。</p>
+<p>令C为实际压缩后的bit数，串接写成<span class="math-inline">$A\Vert b$</span>：</p>
+<p>$$\Delta C(b\mid A)=C(A\Vert b)-C(A).$$</p>
+<p>这个增量接近“借用A的编码方式描述b”的成本，<strong>本身不是KL散度</strong>。设<span class="math-inline">$P_B$</span>为固定长度片段的真实分布，<span class="math-inline">$Q_A$</span>为A背景下的编码模型，理想概率码满足：</p>
+<p>$$\mathbb E_{b\sim P_B}[-\log_2 Q_A(b)]=H(P_B)+D_{\mathrm{KL}}(P_B\Vert Q_A).$$</p>
+<p>右边分别是数据自身的平均成本和模型不匹配的额外成本。实际gzip有有限窗口、边界开销和适应过程，不能把每次文件长度差当成精确交叉熵；相似性聚类也不独立证明语言的历史亲缘。</p>
+<h3 id="与算法互信息的联系">与算法互信息的联系</h3>
+<p>在通用前缀复杂度下，联合描述满足：</p>
+<p>$$K(A,b)-K(A)=K(b\mid A^*)+O(1).$$</p>
+<p>这里<span class="math-inline">$A^*$</span>是A的最短程序；若条件只给A，通常须保留对数级误差。算法互信息则衡量联合描述相对于分别描述节省了多少：</p>
+<p>$$I_{\mathrm{alg}}(A:b)=K(A)+K(b)-K(A,b)+O(1).$$</p>
+<p>所以条件成本问“还要付多少”，互信息问“省下多少”，KL问“用错概率模型平均多付多少”。它们有联系，但不能互换；算法量与Shannon量的期望关系还需交代分布及其描述成本。<a href="https://arxiv.org/pdf/cs/0410002" target="_blank" rel="noopener">Grünwald与Vitányi，第2.3及3节</a></p>
+<h3 id="本实验能借用什么-不能借用什么">本实验能借用什么，不能借用什么</h3>
+<p>我们测量的是给定架构、先验与loss条件下的Neural K，不是gzip码长，也不是通用K。若以归一化参考测度<span class="math-inline">$\mu$</span>定义<span class="math-inline">$K_\mu(E)=-\log_2\mu(E)$</span>，并且新增约束确实通过交集加入，则在相关概率为正时直接有：</p>
+<p>$$K_\mu(E_A\cap E_b)-K_\mu(E_A)=-\log_2\mu(E_b\mid E_A).$$</p>
+<p>这是由定义得到的条件概率恒等式。<strong>当前各组固定平均CE上限的协议并不自动满足这个交集形式</strong>，因此它只给出严谨的概念参照，不把尚未稳定的K差值认证为条件信息量。</p>
+<p>我们的解释是：与已有规律一致的新标签可能复用表示；例外标签可能需要额外区分输入并记住标签，因此同一批标签的成本依赖已有背景。这个解释不能保证每个真标签都便宜、每个错标签都昂贵，也不能用高loss排除“尚未学会的真实规律”。这里引用联合压缩作为已有研究脉络，不宣称它已经证明神经网络体积机制，更不据此修复采样误差。</p>
+<h2 id="复查与范围">复查与范围</h2>
+<p>预测文件重新计数、独立NumPy卷积前向、结果包CRC和已完成池的权重指纹均有核验。1024个相关粒子不是1024个独立有效样本，多池重复也不是全局混合证明。原始图像、模型权重、粒子和不稳定体积表不包含在网页材料包。</p>
+<p><a href="../assets/updates_20261123/results.json">本页数字表</a> · <a href="../assets/updates_20261123/provenance.json">数据来源与指纹</a> · <a href="../assets/updates_20261123/sources.zip">所选源码快照</a> · <a href="../experiments/e36.html">E36采样与训练对照</a></p></div>
+        <footer class="article-footer"><a href="../research-updates-latest.html">返回本次增补总览</a></footer>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

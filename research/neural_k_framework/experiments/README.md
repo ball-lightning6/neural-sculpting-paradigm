@@ -69,12 +69,14 @@
 | E36 | Peleg/G&C与跨方法训练对照 | [原实验](experiment_36_peleg_g_and_c_validation/README.md) / [2026-10扩展](experiment_36_peleg_g_and_c_validation/VALIDATION_EXTENSION_20261027.md) |
 | E37 | 测度鲁棒性与固定半径 | [原实验](experiment_37_measure_robustness/README.md) / [固定半径增补](experiment_37_measure_robustness/FIXED_RADIUS_20261027.md) |
 | E38 | 宽深扫描与相对目标质量 | [实验目录](experiment_38_width_depth_volume/README.md) |
+| E39 | MNIST十分类、错标与逐样本loss | [中文说明](../supplementary/updates_20261123/mnist/README_zh.md) / [English](../supplementary/updates_20261123/mnist/README_en.md) |
+| E40 | 伪标签自训练与loss筛噪 | [中文说明](../supplementary/updates_20261123/pseudolabel/README_zh.md) / [English](../supplementary/updates_20261123/pseudolabel/README_en.md) |
 
-E01--E30保留历史选择性整理范围；后续网站编号延续至E38，不意味着每项增量都已
+E01--E30保留历史选择性整理范围；后续网站编号延续至E40，不意味着每项增量都已
 进入正式短论文。事后整理的协议必须标明日期和性质，文件名不构成预注册证明。
 其它开发目录中的探索不自动进入本证据包。
 
-## 2026年11月专题增补
+## 2026年11月6日专题增补
 
 本轮不新增E编号。[工作总览](../research_updates_20261106_zh.md)汇总2026-10-27之后的工作，以下专题分别接回既有实验；报告区分已完成、部分完成、未收敛与未执行的部分：
 
@@ -86,3 +88,9 @@ E01--E30保留历史选择性整理范围；后续网站编号延续至E38，不
 | E30、E31 | MSE幅度和高低范数惩罚训练 | [报告与汇总核验](../supplementary/updates_20261106/training_controls/README_zh.md) |
 
 公开包的`--public-only`模式验证小型结果表和文字汇总的一致性，并不声称仅凭这些材料即可重跑训练或SMC。完整原始结果审计需要各报告列出的本地来源。历史冻结脚本与结果不因本轮解释修订而改写。
+
+## 2026年11月23日增补
+
+[中文总览](../site/research-updates-latest.html) / [English overview](../site/en/research-updates-latest.html)。E16加入Rule110中间监督，E31加入同商混合，E33加入输入排列与架构对照，E36加入SGD自身分歧基线，E37加入范数响应；新问题使用E39--E40。
+
+双语源稿、图表与数值位于[本轮补充目录](../supplementary/updates_20261123/INDEX_zh.md)。不发布失稳的深尾MNIST绝对体积估计，不把尚未分辨的删样本效应写成定论。源码快照不是完整一键复现环境，具体依赖与原始数据限制见[材料说明](../supplementary/updates_20261123/SOURCES_zh.md)。

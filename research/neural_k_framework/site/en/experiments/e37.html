@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K Research Archive</span>
       </a>
-      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link" href="../experiments/index.html">Experiments</a><a class="top-link active" href="../post-upload.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link" href="../experiments/index.html">Experiments</a><a class="top-link active" href="../research-updates-latest.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
       <nav class="language-switch" aria-label="Language"><a href="../../experiments/e37.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>Contents</span>
@@ -37,6 +37,15 @@
         <div class="sidebar-label">On this page</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#norm-response">Norm and complexity: an overall trend is not a per-function law</a><ul>
+<li><a href="#why-the-earlier-gaussian-reference-remains-informative">Why the earlier Gaussian reference remains informative</a></li>
+<li><a href="#separate-three-quantities">Separate three quantities</a></li>
+<li><a href="#a-strong-catalogue-wide-trend-with-exceptions">A strong catalogue-wide trend, with exceptions</a></li>
+<li><a href="#measuring-the-pair-at-fixed-norm">Measuring the pair at fixed norm</a></li>
+<li><a href="#avoiding-a-circular-explanation">Avoiding a circular explanation</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">Earlier experiments and original account</a></li>
 <li><a href="#1-separate-the-questions-first">1. Separate the Questions First</a></li>
 <li><a href="#2-correction-to-the-gaussian-endpoint-experiment">2. Correction to the Gaussian Endpoint Experiment</a></li>
 <li><a href="#3-euclidean-recheck-inside-a-fixed-norm-ball">3. Euclidean Recheck inside a Fixed-Norm Ball</a></li>
@@ -71,7 +80,90 @@
           <h1>E37 Measure robustness and Gaussian alignment</h1>
           <p class="article-description">Full protocol, results, and boundaries for E37 Measure robustness and Gaussian alignment.</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="November 2026 supplement"><span>November 2026 supplement</span><a href="../update-geometry.html">Contraction, radial mixtures, and local geometry</a></nav><p><strong>October 2026 update:</strong> The original report is retained; <a href="#update-20261027">jump to the added experiments, checks, and limitations</a>.</p>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="November 2026 supplement"><span>November 2026 supplement</span><a href="../update-geometry.html">Contraction, radial mixtures, and local geometry</a></nav><p><a href="../research-updates-latest.html">Overview of this update</a></p>
+<h2 id="norm-response">Norm and complexity: an overall trend is not a per-function law</h2>
+<p><strong>A preference for smaller norms usually penalizes high-contraction-rate rules more strongly, but one coefficient does not determine every rule's response.</strong> We reanalyze the existing 4-bit catalogue, then sample a selected counterexample pair under fixed-radius and Gaussian measures. The original measure-dependent score is not used to explain itself without an independent comparison.</p>
+<h3 id="why-the-earlier-gaussian-reference-remains-informative">Why the earlier Gaussian reference remains informative</h3>
+<p>The concern was possible circularity: a Gaussian favors smaller norms, so measuring complexity under it and then attributing a simplicity preference to norm penalties might count the same bias twice. <strong>Defining complexity relative to a measure is not contradictory; inferring a cross-measure conclusion from that definition alone would be insufficient.</strong> Changing the measure or fixing the norm provides an independent check.</p>
+<p>The <a href="../experiments/e37.html#update-20261027">earlier multi-measure and fixed-radius comparisons</a> show relatively robust leading complexity orderings on the measured rule panels, with low-loss contraction also occurring outside Gaussian measures. In the present pair, A remains more probable than B across the measured radii. Earlier broad orderings and the proposed direction of the mechanism therefore need not be discarded because of this subtlety: they have cross-measure support rather than merely restating Gaussian weighting.</p>
+<p>This robustness concerns broad orderings in the tested range, <strong>not invariance of absolute K, every rule pair, or every local contraction coefficient</strong>. The present work clarifies that distinction, preserving stable trends while showing how radial weighting and local loss windows can alter particular responses.</p>
+<h3 id="separate-three-quantities">Separate three quantities</h3>
+<ul>
+<li>Cost <code>K=-log₂V</code> at a fixed loss threshold: how rare the event currently is.</li>
+<li>A window contraction coefficient c: how quickly cost grows as accuracy requirements tighten.</li>
+<li>Response to norm weighting: which rule benefits when parameter sampling changes at a fixed output requirement.</li>
+</ul>
+<p>Starting from a unit Gaussian and adding normalized weight <code>exp(-λr²)</code> gives the local identity</p>
+<p>$$\frac{d}{d\lambda}\log\frac{V_f}{V_g}=-\mathbb E[r^2\mid E_f]+\mathbb E[r^2\mid E_g].$$</p>
+<p>This is reference-measure reweighting, not SGD dynamics. Fixed-sphere sampling is a separate measurement.</p>
+<h3 id="a-strong-catalogue-wide-trend-with-exceptions">A strong catalogue-wide trend, with exceptions</h3>
+<p>The original protocol uses a 4→16→1 tanh network, 0/1 inputs, and a Gaussian over standardized parameters. There are 1,991 complete symmetry-orbit curves, representing 65,512 functions, each with eight replicas. The window is BCE 0.01→0.001; c uses the existing logit-difficulty coordinate.</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th style="text-align: right;">Rank correlation: c versus conditional mean squared norm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All 1,991 complete curves</td>
+<td style="text-align: right;">0.994129</td>
+</tr>
+<tr>
+<td>998 curves without internal warnings</td>
+<td style="text-align: right;">0.996106</td>
+</tr>
+</tbody>
+</table>
+<p>This is not an independent measurement of Kolmogorov complexity or strict preservation of every pair's order. A counterexample is A=<code>0x0018</code>, B=<code>0x0FFA</code>: their old Gaussian coefficients are 143.500 and 129.662, yet A has lower conditional mean squared norm at BCE≤0.001. A therefore benefits relative to B from a small increase in the high-norm penalty.</p>
+<h3 id="measuring-the-pair-at-fixed-norm">Measuring the pair at fixed norm</h3>
+<p>Uniform sampling on each sphere, at the same BCE upper bound 0.001:</p>
+<table>
+<thead>
+<tr>
+<th>Radius R</th>
+<th style="text-align: right;">A's mass advantage over B / bits</th>
+<th style="text-align: right;">A window coefficient</th>
+<th style="text-align: right;">B window coefficient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>34</td>
+<td style="text-align: right;">32.978</td>
+<td style="text-align: right;">76.927</td>
+<td style="text-align: right;">81.674</td>
+</tr>
+<tr>
+<td>40</td>
+<td style="text-align: right;">18.002</td>
+<td style="text-align: right;">23.288</td>
+<td style="text-align: right;">24.297</td>
+</tr>
+<tr>
+<td>64</td>
+<td style="text-align: right;">11.123</td>
+<td style="text-align: right;">6.541</td>
+<td style="text-align: right;">7.229</td>
+</tr>
+<tr>
+<td>96</td>
+<td style="text-align: right;">8.672</td>
+<td style="text-align: right;">3.286</td>
+<td style="text-align: right;">3.778</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../../assets/updates_20261123/figures/norm_response.png" target="_blank" rel="noopener"><img src="../../assets/updates_20261123/figures/norm_response.png" alt="Mass and contraction on fixed-radius spheres" loading="lazy"></a><figcaption>Mass and contraction on fixed-radius spheres</figcaption></figure>
+<p>A is more frequent at all these radii, but its relative advantage decreases with radius. Its full-window sphere coefficient is lower than B's, opposite to the Gaussian-window ordering. An independently strengthened R40 run preserves the direction.</p>
+<p><strong>Window ordering, local ordering, and ordering after radial mixing are distinct.</strong> In the final 0.0016→0.001 segment, R36 shows a signal of faster A contraction, whereas R34/R64/R96 show the reverse. The earlier statement that all spheres share an order applies only to full-window fits, not every loss location. The radius grid also misses much of the Gaussian conditional support at shallower nodes, so it cannot reconstruct the full Gaussian integral.</p>
+<h3 id="avoiding-a-circular-explanation">Avoiding a circular explanation</h3>
+<p>Freeze the original Gaussian score before testing its predictions under new norm conditions, and separately report scores remeasured under each new measure. That exposes both successes and exceptions instead of renaming the simpler rule after each outcome. The overall trend survives, but norm and complexity are not defined as identical quantities.</p>
+<p>Eighteen formal conditions completed. Two R32 pilots stalled and were not treated as zero mass or impossibility. Independent forward/radius checks passed. Replicas and stronger budgets support the reported trends, not a proof of global mixing. <a href="../../assets/updates_20261123/results.json">Numbers and provenance</a> · <a href="../../assets/updates_20261123/sources.zip">Source snapshots</a></p>
+<hr>
+<h2 id="earlier-record">Earlier experiments and original account</h2>
+<p><strong>October 2026 update:</strong> The original report is retained; <a href="#update-20261027">jump to the added experiments, checks, and limitations</a>.</p>
 <p>Date: 2026-09-21</p>
 <p>This report closes a necessary gap: is Neural K “volume” Euclidean volume, Gaussian probability, or another reference measure? If changing the measure made the conclusion disappear, the volume picture could merely be an artifact of initialization density. If absolute values change while the complexity direction remains, measure dependence and simplicity bias are distinct layers.</p>
 <h2 id="1-separate-the-questions-first">1. Separate the Questions First</h2>

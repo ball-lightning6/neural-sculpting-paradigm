@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # generate_mnist_ca_110.py
+"""标准Rule110生成器；旧版查表实际为Rule118，历史数据和权重保持原义。"""
 import os
 import gzip
 import numpy as np
 from PIL import Image
 
 # ---------- 参数 ----------
-OUT_DIR = './autodl-tmp/mnist_ca110_240x240'
+OUT_DIR = './autodl-tmp/mnist_ca110_standard_240x240'
 CELL_W = 40
 GRID = 6
 PIX_W = GRID * CELL_W          # 240
@@ -36,8 +37,8 @@ def rule110_step(state):
     left = np.roll(state, 1)
     right = np.roll(state, -1)
     triple = left * 4 + state * 2 + right   # 0-7
-    # Rule110: 0,1,1,0,1,1,1,0  (位0是111, 位7是000)
-    table = np.array([0,1,1,0,1,1,1,0], dtype=np.uint8)
+    # triple按000..111递增，对应规则编号的低位到高位。
+    table = ((RULE >> np.arange(8)) & 1).astype(np.uint8)
     return table[triple]
 
 def state_to_img(state, use_mnist, mnist_img=None):

@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link active" href="post-upload.html">提交后增量</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link active" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/post-upload-e33.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -37,6 +37,14 @@
         <div class="sidebar-label">本页目录</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#architecture-encoding">同样的规则，换个排列，架构优势会翻转</a><ul>
+<li><a href="#先看已经拟合后的未见题表现">先看已经拟合后的未见题表现</a></li>
+<li><a href="#样本门槛也发生了换序">样本门槛也发生了换序</a></li>
+<li><a href="#加法补充-架构与输入编码需要一起比较">加法补充：架构与输入编码需要一起比较</a></li>
+<li><a href="#architecture-distance">方法讨论：怎样衡量两个架构的距离</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">此前实验与原始说明</a></li>
 <li><a href="#默认实验">默认实验</a></li>
 <li><a href="#输出">输出</a></li>
 <li><a href="#暂停与续跑">暂停与续跑</a></li>
@@ -97,7 +105,122 @@
           <h1>跨架构bit规则体积曲线</h1>
           <p class="article-description">不同网络架构下的规则联合输出体积、收缩曲线和采样可行性。</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="update-geometry.html">收缩、径向混合与局部几何</a></nav><p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="update-geometry.html">收缩、径向混合与局部几何</a></nav><p><a href="research-updates-latest.html">本次增补总览</a></p>
+<h2 id="architecture-encoding">同样的规则，换个排列，架构优势会翻转</h2>
+<p><strong>CNN并不是只能学局部共享规则，但它更容易利用按邻接关系摆好的输入。</strong> 这轮把普通MLP与一维ConvNeXt式小网络放在同一任务上，再固定打乱输入和输出位置。规则和信息量没变，改变的是信息呈现方式。</p>
+<p>框架上的解释是：不同架构将参数测度分配到函数空间的方式不同，因此函数的体积分布及Neural K顺序也可能不同。<strong>这类似于不同程序语言或编码：都能表达某个函数，不代表表达它的相对成本相同。</strong> 所以不同任务或输入编码下，架构的数据转折门槛可以反转，不必存在一个对所有任务都最省数据的架构排序。本轮训练对照与这个解释相容，但门槛还受优化影响，不能单凭训练曲线反推出精确体积。</p>
+<h3 id="先看已经拟合后的未见题表现">先看已经拟合后的未见题表现</h3>
+<p>16位、单步Rule30，训练384题。每个输入输出都由16个bit组成，只有整串全对才算答对。先用三个seed探索预算，再以五份新训练集及初态确认。</p>
+<table>
+<thead>
+<tr>
+<th>输入排列</th>
+<th style="text-align: right;">MLP测试整串准确率</th>
+<th style="text-align: right;">CNN测试整串准确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原始邻接排列</td>
+<td style="text-align: right;">81.25% ± 2.60%</td>
+<td style="text-align: right;">99.98% ± 0.03%</td>
+</tr>
+<tr>
+<td>同一个固定乱序</td>
+<td style="text-align: right;">81.25% ± 2.60%</td>
+<td style="text-align: right;">36.50% ± 7.57%</td>
+</tr>
+</tbody>
+</table>
+<p>这些重复都把训练题全部答对，训练BCE低于0.001。较大数据量8192题时，两种架构对两种排列都在三个先导重复中达到测试整串100%。因此，不能把乱序CNN的劣势解释成“该架构根本不能表示或学习这条规则”。</p>
+<figure class="result-figure"><a href="assets/updates_20261123/figures/architecture.png" target="_blank" rel="noopener"><img src="assets/updates_20261123/figures/architecture.png" alt="同信息、不同排列的架构对照" loading="lazy"></a><figcaption>同信息、不同排列的架构对照</figcaption></figure>
+<h3 id="样本门槛也发生了换序">样本门槛也发生了换序</h3>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th style="text-align: right;">MLP操作性转折范围</th>
+<th style="text-align: right;">CNN操作性转折范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原始Rule30</td>
+<td style="text-align: right;">456—480题</td>
+<td style="text-align: right;">288—312题</td>
+</tr>
+<tr>
+<td>固定乱序Rule30</td>
+<td style="text-align: right;">456—480题</td>
+<td style="text-align: right;">1040—1048题</td>
+</tr>
+</tbody>
+</table>
+<p>通过标准为：训练全对、BCE≤0.001、验证整串准确率≥95%，连续三个评估点且三个seed均满足；最多6000次更新。这些是有限预算下的转折范围，不是精确临界常数，也不保证相邻样本数严格单调。</p>
+<p>MLP的固定排列可以由首尾层参数重编号吸收，配对初态也按这个对应构造；它在两种排列下近乎不变是预期。CNN保留全连接读出，没有把非平移共享任务排除出函数类。</p>
+<h3 id="加法补充-架构与输入编码需要一起比较">加法补充：架构与输入编码需要一起比较</h3>
+<p>同一8-bit加8-bit任务，2048题、五个配对重复：</p>
+<table>
+<thead>
+<tr>
+<th>布局</th>
+<th style="text-align: right;">MLP</th>
+<th style="text-align: right;">CNN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同数位双通道</td>
+<td style="text-align: right;">91.90%</td>
+<td style="text-align: right;">99.44%</td>
+</tr>
+<tr>
+<td>同数位交错、单通道</td>
+<td style="text-align: right;">91.91%</td>
+<td style="text-align: right;">96.65%</td>
+</tr>
+<tr>
+<td>前8位A、后8位B，单通道</td>
+<td style="text-align: right;">91.90%</td>
+<td style="text-align: right;">91.53%</td>
+</tr>
+</tbody>
+</table>
+<p>后两行CNN形状和参数数相同，仅排列不同；五对重复都是交错更好。双通道行同时改变了输入形状和读出参数量，只作参照。降低学习率并延长预算后，布局差异仍在；拼接CNN的精确门槛未可靠定位，因为大数据档仍有未完全拟合的运行。</p>
+<p><strong>这给出了架构偏好的行为证据，而不是本轮直接测得Neural K换序。</strong> 固定编码、模型、数据与优化预算下的样本需求，不应直接等同于静态复杂度。它与E33已有的静态跨架构结果相互补充。</p>
+<h3 id="architecture-distance">方法讨论：怎样衡量两个架构的距离</h3>
+<p>一种办法是先固定共同输入、输出编码、各架构的参考测度及相同loss条件，把两者都映射为同一观测空间上的函数或联合输出分布P、Q，再比较分布。参数维数和重参数化不同，不能直接把两组权重的KL当成架构距离。</p>
+<table>
+<thead>
+<tr>
+<th>比较方法</th>
+<th>主要含义与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KL散度</td>
+<td>用Q的概率编码P产生的结果，平均多付多少成本；有方向性，支持不匹配时可为无穷，不是对称距离</td>
+</tr>
+<tr>
+<td>Jensen–Shannon距离</td>
+<td>取标准JS散度的平方根，得到对称、有界的距离；能比较不重叠的支持</td>
+</tr>
+<tr>
+<td>总变差TV</td>
+<td>衡量同一候选事件的概率最多能相差多少；直观，但不区分两个不同函数是只差一位还是差很多位</td>
+</tr>
+<tr>
+<td>Wasserstein距离</td>
+<td>先定义函数之间的基础距离，例如共同输入上输出的Hamming距离，再算分布之间搬移概率质量的最小成本</td>
+</tr>
+</tbody>
+</table>
+<p>JS的度量性质见<a href="https://research-repository.st-andrews.ac.uk/handle/10023/1591" target="_blank" rel="noopener">Endres与Schindelin（2003）</a>；TV和Wasserstein的区别见<a href="https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf" target="_blank" rel="noopener">Berkeley讲义</a>。这里只提出可用的比较方法，<strong>没有新增架构距离测量</strong>。逐输入的预测边缘分布可以作为较便宜的比较，但会丢失联合输出的相关结构；有限规则表的复杂度秩相关也只是相似性代理。得到的是指定任务、测度和精度下的距离，而非架构唯一固有的距离。</p>
+<p>协议：MLP为两层128宽GELU+LayerNorm；CNN为3个一维残差块，保留全局读出。AdamW、无weight decay、batch256；训练/验证/测试按输入ID隔离。已穷举核验标签与排列，原代码和结果未覆盖。<a href="assets/updates_20261123/results.json">数字与来源</a> · <a href="assets/updates_20261123/sources.zip">源码快照包</a></p>
+<hr>
+<h2 id="earlier-record">此前实验与原始说明</h2>
+<p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
 <p><strong>9月12日运行中修订：最大BCE路线出现包含关系报警，先暂停。</strong>
 已有运行请Ctrl+C等待保存结束，然后使用[兼容续跑版]。
 它只继续平均BCE与native-MSE，科学配置/目录不变，不删除或重跑已有结果。

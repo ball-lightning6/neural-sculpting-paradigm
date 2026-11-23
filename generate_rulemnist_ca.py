@@ -1,4 +1,5 @@
 # generate_rulemnist_ca.py
+"""标准Rule30/110生成器；旧版查表实际为Rule120/118，历史结果不改标。"""
 import os, gzip, types, sys
 import numpy as np
 from PIL import Image
@@ -7,8 +8,8 @@ from PIL import Image
 # sys.modules['torch.onnx'] = types.ModuleType('torch.onnx')
 
 RULE_MAP = {0: 30, 1: 110}   # 后续扩 2-9
-RULES = {30: [0,0,0,1,1,1,1,0],   # Rule30
-         110:[0,1,1,0,1,1,1,0]}   # Rule110
+# 邻域整数0..7对应000..111，直接提取规则编号的二进制位。
+RULES = {rule: [(rule >> i) & 1 for i in range(8)] for rule in (30, 110)}
 
 def rule_step(state, rule_bits):
     """通用 1-D CA 一步"""
@@ -38,7 +39,7 @@ def state_mask_to_img(base_img: Image.Image, state_36, inv=False):
     return Image.fromarray(canvas, mode='L')
 
 def build_set(images, labels, N, split_name, rng, steps=3):
-    out_dir = f'./autodl-tmp/rulemnist_ca_{steps}step/{split_name}'
+    out_dir = f'./autodl-tmp/rulemnist_ca_standard_{steps}step/{split_name}'
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(os.path.join(out_dir,'input'), exist_ok=True)
     os.makedirs(os.path.join(out_dir,'output'), exist_ok=True)
@@ -48,7 +49,6 @@ def build_set(images, labels, N, split_name, rng, steps=3):
         label = rng.choice([0, 1])
         base_img = mnist_img_by_label(images, labels, label, rng)
         base_img = base_img.resize((240,240))
-        base_img.save('111.png')
         # print(base_img.shape,base_img.dtype)
         s0 = rng.randint(0, 2, 36, dtype=np.uint8)
 
@@ -59,7 +59,7 @@ def build_set(images, labels, N, split_name, rng, steps=3):
             s = rule_step(s, rule_bits)
 
         # 3. 生成输入/输出图像
-        img_in  = state_mask_to_img(base_img, s0, inv=False)   # 1 保持，0 反色
+        img_in  = state_mask_to_img(base_img, s0, inv=False)   # 0保持，1反色
         img_out = state_mask_to_img(base_img, s,  inv=False)   # 同上，但用演化后状态
         img_in.save(f'{out_dir}/input/{i:06d}.png')
         img_out.save(f'{out_dir}/output/{i:06d}.png')
@@ -82,7 +82,7 @@ def main():
     build_set(train_im, train_lb, 200000, 'train', rng, steps=3)
     print('Building val...')
     build_set(test_im, test_lb, 3000, 'val', rng, steps=3)
-    print('All done ->', os.path.abspath('./rulemnist_ca_3step'))
+    print('All done ->', os.path.abspath('./autodl-tmp/rulemnist_ca_standard_3step'))
 
 if __name__ == '__main__':
     main()

@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K Research Archive</span>
       </a>
-      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="index.html">Research</a><a class="top-link" href="theory-core.html">Core Theory</a><a class="top-link" href="experiments/index.html">Experiments</a><a class="top-link" href="post-upload.html">Updates</a><a class="top-link active" href="references.html">References</a><a class="top-link" href="evidence-ledger.html">Evidence</a></nav>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="index.html">Research</a><a class="top-link" href="theory-core.html">Core Theory</a><a class="top-link" href="experiments/index.html">Experiments</a><a class="top-link" href="research-updates-latest.html">Updates</a><a class="top-link active" href="references.html">References</a><a class="top-link" href="evidence-ledger.html">Evidence</a></nav>
       <nav class="language-switch" aria-label="Language"><a href="../references.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>Contents</span>
@@ -110,6 +110,16 @@
 <li><a href="#r42-jiang-et-al-2021">R42 · Jiang et al. (2021)</a></li>
 </ul>
 </li>
+<li><a href="#11-joint-compression-and-conditional-description-cost">11. Joint compression and conditional description cost</a><ul>
+<li><a href="#language-trees-zipping">R43 · Benedetto, Caglioti, and Loreto (2002)</a></li>
+<li><a href="#shannon-kolmogorov">R44 · Grünwald and Vitányi (2004)</a></li>
+</ul>
+</li>
+<li><a href="#12-distribution-distances-and-architecture-comparison">12. Distribution distances and architecture comparison</a><ul>
+<li><a href="#js-distance">R45 · Endres and Schindelin (2003)</a></li>
+<li><a href="#tv-wasserstein">R46 · UC Berkeley STAT260 notes</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </nav>
@@ -124,7 +134,7 @@
           <h1>References and Their Citation Relationships to This Site</h1>
           <p class="article-description">External research cited by this website, with full metadata, primary-paper links, and the role of each citation.</p>
         </header>
-        <div class="article-body"><div class="reference-summary"><strong>42</strong><span>explicit bibliographic entries grouped by their role in this archive.</span></div><blockquote>
+        <div class="article-body"><div class="reference-summary"><strong>46</strong><span>explicit bibliographic entries grouped by their role in this archive.</span></div><blockquote>
 <p>This page only includes methodological and theoretical work that the current website explicitly mentions or directly relies on. For paper links, journal, conference, PMLR, JMLR, OpenReview, ML Anthology, or arXiv primary pages are preferred.</p>
 </blockquote>
 <h2 id="related-work-update-20261106">2026-11-06 Targeted Verification Entry</h2>
@@ -423,6 +433,33 @@
 <ul>
 <li><a href="https://arxiv.org/abs/2106.13799" target="_blank" rel="noopener">Original arXiv paper</a></li>
 <li><strong>Role on this site:</strong> Relates unlabeled disagreement and external test error through ensemble calibration conditions; high agreement alone does not guarantee correct generalization.</li>
+</ul>
+<h2 id="11-joint-compression-and-conditional-description-cost">11. Joint compression and conditional description cost</h2>
+<h3 id="language-trees-zipping">R43 · Benedetto, Caglioti, and Loreto (2002)</h3>
+<p>Dario Benedetto, Emanuele Caglioti, Vittorio Loreto. <strong>Language Trees and Zipping.</strong> <em>Physical Review Letters</em> 88(4):048702 (2002). DOI: 10.1103/PhysRevLett.88.048702.</p>
+<ul>
+<li><a href="https://arxiv.org/abs/cond-mat/0108530" target="_blank" rel="noopener">Original paper</a></li>
+<li><strong>Role on this site:</strong> The <a href="experiments/e39.html#conditional-code-cost">E39 discussion</a> uses incremental coding cost as context for background dependence. Actual gzip increments, relative-entropy estimates, and Neural K differences are different measurements; text similarity alone does not establish historical ancestry.</li>
+<li>Introduction: <a href="https://www.youtube.com/watch?v=GlYgs6v2YfU" target="_blank" rel="noopener">3Blue1Brown, Part 2</a>; the mathematical method is attributed to the original paper above.</li>
+</ul>
+<h3 id="shannon-kolmogorov">R44 · Grünwald and Vitányi (2004)</h3>
+<p>Peter Grünwald, Paul Vitányi. <strong>Shannon Information and Kolmogorov Complexity.</strong> arXiv:cs/0410002 (2004).</p>
+<ul>
+<li><a href="https://arxiv.org/abs/cs/0410002" target="_blank" rel="noopener">Original paper</a></li>
+<li><strong>Role on this site:</strong> E39 uses its prefix-complexity chain rule and algorithmic mutual information to distinguish descriptions of individual objects from distributional averages. Arbitrary neural priors are not identified with universal algorithmic probability.</li>
+</ul>
+<h2 id="12-distribution-distances-and-architecture-comparison">12. Distribution distances and architecture comparison</h2>
+<h3 id="js-distance">R45 · Endres and Schindelin (2003)</h3>
+<p>Dominik M. Endres, Johannes E. Schindelin. <strong>A New Metric for Probability Distributions.</strong> <em>IEEE Transactions on Information Theory</em> 49(7):1858–1860 (2003). DOI: 10.1109/TIT.2003.813506.</p>
+<ul>
+<li><a href="https://research-repository.st-andrews.ac.uk/handle/10023/1591" target="_blank" rel="noopener">Author's institutional repository</a></li>
+<li><strong>Role on this site:</strong> The <a href="experiments/e33.html#architecture-distance">E33 distance discussion</a> uses the metric property of the square root of JS divergence, not of JS itself or asymmetric KL.</li>
+</ul>
+<h3 id="tv-wasserstein">R46 · UC Berkeley STAT260 notes</h3>
+<p><strong>Lectures 15–16: Resilience Beyond TV Distance.</strong> UC Berkeley STAT260 course notes; the file is undated.</p>
+<ul>
+<li><a href="https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf" target="_blank" rel="noopener">Original course notes</a></li>
+<li><strong>Role on this site:</strong> E33 distinguishes TV event-probability differences from Wasserstein optimal transport, which requires a ground distance between functions or joint outputs.</li>
 </ul></div>
 
       </article>

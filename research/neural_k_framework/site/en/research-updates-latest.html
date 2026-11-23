@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="November experiments, additions to earlier pages, and the limits of the evidence, organized by question.">
+  <title>From supervision to noise detection: November research update · Neural K Research Archive</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../assets/site.js"></script>
+</head>
+<body data-page-kind="research-update">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="Back to the research narrative">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K Research Archive</span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="index.html">Research</a><a class="top-link" href="theory-core.html">Core Theory</a><a class="top-link" href="experiments/index.html">Experiments</a><a class="top-link active" href="research-updates-latest.html">Updates</a><a class="top-link" href="references.html">References</a><a class="top-link" href="evidence-ledger.html">Evidence</a></nav>
+      <nav class="language-switch" aria-label="Language"><a href="../research-updates-latest.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>Contents</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="On this page">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">On this page</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#choose-a-question">Choose a question</a></li>
+<li><a href="#what-these-additions-establish">What these additions establish</a></li>
+<li><a href="#how-mnist-volume-evidence-is-handled">How MNIST volume evidence is handled</a></li>
+<li><a href="#evidence-and-checks">Evidence and checks</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="experiments/index.html">All experiments</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">Research update · 2026-11-23</div>
+          <h1>From supervision to noise detection: November research update</h1>
+          <p class="article-description">November experiments, additions to earlier pages, and the limits of the evidence, organized by question.</p>
+        </header>
+        <div class="article-body"><p>What changes when the same task uses a different input layout, an intermediate training hint, or the model's own predictions as new targets? This update focuses on controlled comparisons. <strong>Five additions extend existing experiments; two distinct questions receive new IDs. A continuation run does not become a new experiment by itself.</strong></p>
+<h2 id="choose-a-question">Choose a question</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Main observation</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Can rearranging the same information reverse an architecture's advantage?</td>
+<td>CNN needs fewer samples for ordered Rule30, but MLP needs fewer after a fixed shuffle; addition layout also matters</td>
+<td><a href="experiments/e33.html#architecture-encoding">E33: architecture and encoding</a></td>
+</tr>
+<tr>
+<td>Why teach intermediate steps when direct learning already works?</td>
+<td>Supervising step 3 of a six-step Rule110 task advances learning in three paired runs</td>
+<td><a href="experiments/e16.html#rule110-intermediate">E16: intermediate supervision</a></td>
+</tr>
+<tr>
+<td>Can structured extra constraints shorten delayed generalization?</td>
+<td>Three same-quotient runs reach 99% on original test questions within 2,500–3,000 steps</td>
+<td><a href="experiments/e31.html#same-quotient">E31: same-quotient inputs</a></td>
+</tr>
+<tr>
+<td>Does Gaussian weighting manufacture the complexity ordering?</td>
+<td>Cross-measure and fixed-norm controls support broad orderings while local responses remain distinct</td>
+<td><a href="experiments/e37.html#norm-response">E37: norm response</a></td>
+</tr>
+<tr>
+<td>How should disagreement between sampling and training be interpreted?</td>
+<td>A within-SGD baseline contextualizes per-image disagreement; matching mean accuracy is weaker than matching distributions</td>
+<td><a href="experiments/e36.html#sgd-self-comparison">E36: within-SGD baseline</a></td>
+</tr>
+<tr>
+<td>Why study the candidate distribution if low-loss solutions exist?</td>
+<td>Separate representability from typical weighted or sampled predictions, and inspect per-example loss under label noise</td>
+<td><a href="experiments/e39.html">E39: MNIST and noise</a></td>
+</tr>
+<tr>
+<td>Can a model benefit from its predictions without new true labels?</td>
+<td>Self-training helps; loss-based masking helps further, beyond an equal-size random masking control</td>
+<td><a href="experiments/e40.html">E40: pseudo-label filtering</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-these-additions-establish">What these additions establish</h2>
+<p><strong>Representability, successful learning, and speed are different questions.</strong> The architecture comparison includes larger-data capability checks. The direct Rule110 baseline also eventually learns well: intermediate hints are useful beyond rescuing an unsuccessful learner. Neither experiment measures Neural K directly, so its sample threshold or update count is not a complexity measurement.</p>
+<p><strong>Extra constraints can come from known structure or from a model's predictions.</strong> Same-quotient mixing adds no new original-task labels. Pseudo-label training does not use the new examples' true labels. Both nevertheless change the objective, input coverage, or sample weighting. The former uses a historical baseline; the latter uses paired branches with the same parent state and update budget.</p>
+<p><strong>High loss is a diagnostic, not a definition of noise.</strong> A correct but difficult example may have high loss, and an incorrect label can become confidently memorized. E40 ranks relative losses and masks only selected bits of new pseudo-labels. Original true labels remain intact.</p>
+<h2 id="how-mnist-volume-evidence-is-handled">How MNIST volume evidence is handled</h2>
+<p>Deep-tail runs with discrepancies of thousands of bits are not presented as evidence or converted into precise volume ratios. The completed 1,000-example comparisons consistently place mislabeled cases at higher cost, but stronger sampling budgets still change estimates. The small effect of deleting 50 true-labeled examples remains unresolved. E39 separates these exploratory observations from independently recomputed prediction and loss statistics.</p>
+<h2 id="evidence-and-checks">Evidence and checks</h2>
+<p>E39 also discusses <a href="experiments/e39.html#conditional-code-cost">joint compression and incremental sample cost</a>, connecting <em>Language Trees and Zipping</em> (2002) to conditional coding, cross-entropy/KL, algorithmic mutual information, and the distinct Neural K measure. This is related-work context, not a new experiment or a certificate of sampling accuracy.</p>
+<p>E33 adds a <a href="experiments/e33.html#architecture-distance">method discussion on architecture distances</a>: architectures act as different reference languages whose induced distributions can be compared on a common observation space. KL, JS, TV, and Wasserstein are outlined; no distance measurement has been performed.</p>
+<ul>
+<li><a href="../assets/updates_20261123/results.json">Curated numerical tables</a> and <a href="../assets/updates_20261123/provenance.json">source provenance with SHA256</a>.</li>
+<li><a href="../assets/updates_20261123/evidence.zip">Lightweight evidence package</a>: bilingual accounts, tables, figures, and selected recomputation code; no model weights, SMC particles, or private conversations.</li>
+<li><a href="../assets/updates_20261123/recompute_seed_baseline.py">E36 prediction reanalysis</a>: reads the original result archive without retraining.</li>
+<li><a href="research-updates.html">Earlier November update</a> and <a href="experiments/index.html">all E01–E40 experiments</a>.</li>
+</ul>
+<p>Each account starts with its question, comparison, and result before discussing scope. Text was prepared by AI from frozen research records and awaits author review. This website update runs no new training or sampling.</p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

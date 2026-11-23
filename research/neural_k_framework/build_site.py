@@ -14,6 +14,7 @@ from markdown import Markdown
 from markdown.extensions.toc import TocExtension
 
 from experiments_en import EXPERIMENTS_EN
+import site_updates_20261123 as recent_updates
 
 
 ROOT = Path(__file__).resolve().parent
@@ -71,6 +72,7 @@ NOVEMBER_EXPERIMENT_LINKS = {
 
 
 def november_experiment_notice(slug: str, language: str, prefix: str) -> str:
+    related = recent_updates.related_notice(slug, language, prefix)
     if slug == "e11":
         label = ("看两条 loss 曲线：哪些种子最终在整个验证集上全对？" if language == "zh"
                  else "Compare the loss curves: which runs eventually get every validation example right?")
@@ -81,11 +83,11 @@ def november_experiment_notice(slug: str, language: str, prefix: str) -> str:
         return f'<p class="ledger-path"><a href="{prefix}width-double-descent.html#rule30-width-transition">{label}</a></p>'
     targets = NOVEMBER_EXPERIMENT_LINKS.get(slug, ())
     if not targets:
-        return ""
+        return related
     titles = {row[1]: row[2 if language == "zh" else 3] for row in NOVEMBER_PAGES}
     label = "2026年11月增补" if language == "zh" else "November 2026 supplement"
     links = "".join(f'<a href="{prefix}{target}">{html.escape(titles[target])}</a>' for target in targets)
-    return f'<nav class="ledger-path" id="update-20261106" aria-label="{label}"><span>{label}</span>{links}</nav>'
+    return related + f'<nav class="ledger-path" id="update-20261106" aria-label="{label}"><span>{label}</span>{links}</nav>'
 
 
 # 提交后新增的公开实验使用连续E编号，不把内部探索目录名当作实验编号。
@@ -95,8 +97,8 @@ POST_UPLOAD_EXPERIMENTS = (
         "Loss 与幅度对齐",
         "Loss and output amplitude",
         "experiments/e31.html",
-        "原版 grokking、目标幅度，以及 XOR/XOR-OR 幅度对齐的前瞻换序验证。",
-        "Original grokking, target amplitude, and a prospective XOR/XOR-OR ordering-reversal test.",
+        "原版grokking、目标幅度、XOR/XOR-OR换序，以及无幅度正则的同商混合输入。",
+        "Original grokking, amplitude controls, XOR/XOR-OR reversals, and same-quotient inputs without amplitude regularization.",
     ),
     (
         "E32",
@@ -111,8 +113,8 @@ POST_UPLOAD_EXPERIMENTS = (
         "跨架构联合输出体积",
         "Cross-architecture output volume",
         "experiments/e33.html",
-        "跨架构联合输出体积、外部复杂度代理与逻辑成本证书的对应和局部倒序。",
-        "Cross-architecture output volume, external complexity proxies, and logical-cost certificates with local reversals.",
+        "跨架构体积与外部复杂度校准；Rule30输入shuffle和加法布局带来的样本需求换序。",
+        "Cross-architecture volume and complexity calibration, plus sample-efficiency reversals under Rule30 shuffling and addition layouts.",
     ),
     (
         "E34",
@@ -135,16 +137,16 @@ POST_UPLOAD_EXPERIMENTS = (
         "Peleg/G&C 与跨方法训练对照",
         "Peleg/G&C and cross-method training comparisons",
         "experiments/e36.html",
-        "58 条件 CV、直接 G&C、SGD/Adam/STP 对照及宽 CNN 的协议敏感边界。",
-        "58 CV conditions, direct G&C, SGD/Adam/STP comparisons, and protocol-sensitive limits in wider CNNs.",
+        "58条件、G&C与SGD/Adam/STP对照、宽CNN边界；新增SGD自身分歧基线。",
+        "58 conditions, G&C and SGD/Adam/STP comparisons, wider-CNN limits, and a within-SGD disagreement baseline.",
     ),
     (
         "E37",
         "测度鲁棒性与 Gaussian 对应",
         "Measure robustness and Gaussian alignment",
         "experiments/e37.html",
-        "多测度规则排序与固定半径球面收缩；区分共同趋势、半径依赖和未达条件。",
-        "Rule ordering across measures and fixed-radius spherical contraction, separating shared trends, radius dependence, and unreached conditions.",
+        "多测度排序、固定半径收缩与范数响应；区分总体相关、局部反例和测度依赖。",
+        "Rule ordering, fixed-radius contraction, and norm response, distinguishing broad correlations, local exceptions, and measure dependence.",
     ),
     (
         "E38",
@@ -154,7 +156,7 @@ POST_UPLOAD_EXPERIMENTS = (
         "五配置、19目标的完整SMC扫描，检验共同BCE阈值下的相对质量随宽度变化。",
         "A complete five-configuration, 19-target SMC scan of relative mass at a common BCE threshold.",
     ),
-)
+) + recent_updates.NEW_EXPERIMENTS
 
 
 # 10月补证并入原编号；这里只指定源稿，不把工作目录或研究主题变成新实验编号。
@@ -543,7 +545,7 @@ def topbar(prefix: str, active: str, language: str, switch_href: str) -> str:
             ("paper", f"{prefix}index.html", "Research"),
             ("core", f"{prefix}theory-core.html", "Core Theory"),
             ("experiments", f"{prefix}experiments/index.html", "Experiments"),
-            ("post-upload", f"{prefix}post-upload.html", "Updates"),
+            ("post-upload", f"{prefix}research-updates-latest.html", "Updates"),
             ("references", f"{prefix}references.html", "References"),
             ("ledger", f"{prefix}evidence-ledger.html", "Evidence"),
         ]
@@ -560,7 +562,7 @@ def topbar(prefix: str, active: str, language: str, switch_href: str) -> str:
             ("paper", f"{prefix}index.html", "研究主文"),
             ("core", f"{prefix}theory-core.html", "理论核心"),
             ("experiments", f"{prefix}experiments/index.html", "实验索引"),
-            ("post-upload", f"{prefix}post-upload.html", "提交后增量"),
+            ("post-upload", f"{prefix}research-updates-latest.html", "研究进展"),
             ("references", f"{prefix}references.html", "参考文献"),
             ("ledger", f"{prefix}evidence-ledger.html", "证据总账"),
         ]
@@ -691,11 +693,11 @@ def build_paper(experiments: list[Experiment]) -> None:
     body, toc = render_markdown(strip_first_h1(source))
     metrics = """
     <div class="metric-strip" aria-label="文档概览">
-      <div><strong>38</strong><span>组已编号证据单元</span></div>
+      <div><strong>40</strong><span>组已编号证据单元</span></div>
       <div><strong>30</strong><span>组历史档案实验</span></div>
-      <div><strong>8</strong><span>组提交后增量实验</span></div>
+      <div><strong>10</strong><span>组提交后增量实验</span></div>
       <div><strong>4</strong><span>类10月新增补证</span></div>
-      <div><strong>4</strong><span>张关键结果图</span></div>
+      <div><strong>4</strong><span>张主文结果图</span></div>
     </div>
     """
     disclosure = """
@@ -707,7 +709,7 @@ def build_paper(experiments: list[Experiment]) -> None:
       <p>需要核查或寻找更详细解释时，请优先查看研究证据总账、各实验详情页、原始实验脚本及其完整说明。作者之后会继续修改当前网页，并推进正式论文写作。</p>
       <div class="disclosure-links">
         <a href="evidence-ledger.html">查看研究证据总账</a>
-        <a href="experiments/index.html">查看 E01–E38 实验与脚本</a>
+        <a href="experiments/index.html">查看 E01–E40 实验与脚本</a>
       </div>
     </aside>
     """
@@ -721,7 +723,7 @@ def build_paper(experiments: list[Experiment]) -> None:
       <a href="ait-connections.html">神经网络泛化与算法信息论</a>
     </nav>
     """
-    body = disclosure + core_entry + metrics + body
+    body = recent_updates.latest_notice("zh", "") + disclosure + core_entry + metrics + body
     page = page_template(
         title=title,
         description="用实验转折讲清训练 loss、函数体积、优化器运输与 Neural K-profile。",
@@ -732,7 +734,7 @@ def build_paper(experiments: list[Experiment]) -> None:
         active="paper",
         page_kind="paper",
         switch_href="en/index.html",
-        article_footer='<footer class="article-footer"><a href="experiments/index.html">继续查看 E01–E38 实验索引 →</a></footer>',
+        article_footer='<footer class="article-footer"><a href="experiments/index.html">继续查看 E01–E40 实验索引 →</a></footer>',
     )
     (SITE_ROOT / "index.html").write_text(page, encoding="utf-8")
 
@@ -895,11 +897,12 @@ def post_upload_page(
     source = append_october_extension(source, outfile, language)
     if link_base:
         source = rewrite_post_upload_links(source, link_base, f"{prefix}assets/post_upload")
-    body, toc = render_markdown(strip_first_h1(source))
-    overview_label = "返回增量总览 →" if language == "zh" else "Back to the increments overview →"
-    nav_base = nav_prefix if nav_prefix is not None else prefix
     slug = Path(outfile).stem.removeprefix("post-upload-")
     slug = "e36" if slug == "peleg" else slug
+    nav_base = nav_prefix if nav_prefix is not None else prefix
+    source = recent_updates.prepend_extension(source, slug, language, prefix, nav_base)
+    body, toc = render_markdown(strip_first_h1(source))
+    overview_label = "返回增量总览 →" if language == "zh" else "Back to the increments overview →"
     body = november_experiment_notice(slug, language, nav_base) + body
     page = page_template(
         title=first_heading(source, fallback),
@@ -927,7 +930,7 @@ def build_post_upload() -> None:
         return
     source = read_text(POST_UPLOAD / "POST_UPLOAD_EXPERIMENTS_ZH.md")
     notice = """
-    <div class="notice warning"><strong>提交后增量</strong><span>本组页面对应 2026-09-02 短论文提交之后新增的理论与实验材料。新增实验使用 E31–E38 公共编号，前三项关联既有 E15/E23 等证据。</span></div>
+    <div class="notice warning"><strong>历史增量总览</strong><span>此处保留2026年9至10月的E31–E38材料。最新增补与E39–E40请从上方研究进展进入。</span></div>
     """
     links = """
     <div class="metric-strip" aria-label="增量入口">
@@ -955,7 +958,7 @@ def build_post_upload() -> None:
         title=first_heading(source, "提交后增量"),
         description="2026-09-02 短论文提交之后的新增理论与实验：MDL—grokking、规则对决、幅度对齐、随机记忆、跨架构、架构估计器与 Peleg 复核。",
         eyebrow="提交后增量 · 2026-09至10",
-        body=notice + links + body,
+        body=recent_updates.latest_notice("zh", "") + notice + links + body,
         sidebar=toc_sidebar(toc, '<a class="sidebar-action" href="index.html">返回研究主文 →</a>'),
         prefix="",
         active="post-upload",
@@ -1111,7 +1114,7 @@ def build_post_upload_en() -> None:
         raise RuntimeError(f"缺少英文增量总览完整翻译：{overview_path}")
     source = read_text(overview_path)
     notice = """
-    <div class="notice warning"><strong>Post-upload increments</strong><span>This group of pages covers new theory and experimental material completed after the 2026-09-02 preprint. New experiments use the public numbering E31–E38; the first three connect to existing evidence such as E15/E23.</span></div>
+    <div class="notice warning"><strong>Historical increment overview</strong><span>This page preserves the September–October E31–E38 material. Use the update link above for the latest additions and E39–E40.</span></div>
     """
     links = """
     <div class="metric-strip" aria-label="Increment entries">
@@ -1139,7 +1142,7 @@ def build_post_upload_en() -> None:
         title=first_heading(source, "Post-upload increments"),
         description="Theory and experiments added after the 2026-09-02 preprint: MDL-grokking, rule duels, amplitude alignment, random memory, cross-architecture volume, architecture estimator, and the Peleg/G&C recheck.",
         eyebrow="Post-upload increments · 2026-09 to 10",
-        body=notice + links + body,
+        body=recent_updates.latest_notice("en", "") + notice + links + body,
         sidebar=toc_sidebar(toc, '<a class="sidebar-action" href="index.html">Back to the research narrative →</a>', language="en"),
         prefix="../",
         nav_prefix="",
@@ -1345,13 +1348,16 @@ def build_experiment_pages(experiments: list[Experiment]) -> None:
     cards = []
     for experiment in experiments:
         scripts = f"{len(experiment.scripts)} 个复现脚本"
-        search_text = html.escape(f"{experiment.code} {experiment.title} {experiment.purpose}".lower())
+        purpose = experiment.purpose
+        if experiment.number == 16:
+            purpose += " 新增Rule110中间监督：直接学习成功时的训练加速。"
+        search_text = html.escape(f"{experiment.code} {experiment.title} {purpose}".lower())
         cards.append(
             f"""
             <article class="experiment-card" data-experiment-card data-search-text="{search_text}">
               <div class="experiment-card-top"><span class="experiment-code">{experiment.code}</span><span>{scripts}</span></div>
               <h2><a href="{experiment.slug}">{html.escape(experiment.title.split('：', 1)[-1])}</a></h2>
-              <p>{html.escape(experiment.purpose)}</p>
+              <p>{html.escape(purpose)}</p>
               <a class="card-link" href="{experiment.slug}">查看实验说明 →</a>
             </article>
             """
@@ -1374,7 +1380,7 @@ def build_experiment_pages(experiments: list[Experiment]) -> None:
       <input id="experiment-search" type="search" placeholder="输入 E23、parity、MNIST…" data-experiment-search autocomplete="off">
       <span class="search-count" data-search-count>{total_experiments} / {total_experiments}</span>
     </div>
-    <p><a href="../research-updates.html"><strong>本轮新增的实验、结果和 Python 脚本</strong></a>：从给网络中间答案的算术实验说起。这些对照沿用原编号，列表仍是 E01–E38。</p>
+    <p><a href="../research-updates-latest.html"><strong>11月23日研究增补</strong></a>：五项对照并入原页，新增E39—E40，先读问题与主要结果，再查看协议和边界。</p>
     {october_navigation("zh", "../")}
     <div class="experiment-grid">{''.join(cards)}</div>
     <section class="supplement-experiments">
@@ -1385,7 +1391,7 @@ def build_experiment_pages(experiments: list[Experiment]) -> None:
     <p class="empty-search" data-empty-search hidden>没有匹配的实验。</p>
     """
     index_page = page_template(
-        title="E01–E38 实验索引",
+        title="E01–E40 实验索引",
         description="每页合并实验目的、具体操作、判决标准、结果、边界和复现脚本。",
         eyebrow=f"实验档案 · {total_experiments} 组编号证据单元",
         body=index_body,
@@ -1399,6 +1405,7 @@ def build_experiment_pages(experiments: list[Experiment]) -> None:
 
     for index, experiment in enumerate(experiments):
         source = combined_experiment_markdown(experiment)
+        source = recent_updates.prepend_extension(source, f"e{experiment.number:02d}", "zh", "../", "../")
         body, toc = render_markdown(source)
         script_links = "".join(
             f'<a href="../../experiments/{experiment.directory.name}/{script.name}">{html.escape(script.name)}</a>'
@@ -1552,11 +1559,11 @@ def build_paper_en(experiments: list[Experiment], output: Path) -> None:
     body, toc = render_markdown(strip_first_h1(source))
     metrics = """
     <div class="metric-strip" aria-label="Document overview">
-      <div><strong>38</strong><span>numbered evidence units</span></div>
+      <div><strong>40</strong><span>numbered evidence units</span></div>
       <div><strong>30</strong><span>historical archive experiments</span></div>
-      <div><strong>8</strong><span>post-upload experiments</span></div>
+      <div><strong>10</strong><span>post-upload experiments</span></div>
       <div><strong>4</strong><span>areas of October evidence</span></div>
-      <div><strong>4</strong><span>result figures</span></div>
+      <div><strong>4</strong><span>narrative result figures</span></div>
     </div>
     """
     disclosure = """
@@ -1568,7 +1575,7 @@ def build_paper_en(experiments: list[Experiment], output: Path) -> None:
       <p>For verification or fuller context, consult the evidence ledger, experiment detail pages, original scripts, and preserved result notes. The author intends to continue revising the website and developing a formal paper.</p>
       <div class="disclosure-links">
         <a href="evidence-ledger.html">Open the evidence ledger</a>
-        <a href="experiments/index.html">Browse E01–E38 and scripts</a>
+        <a href="experiments/index.html">Browse E01–E40 and scripts</a>
       </div>
     </aside>
     """
@@ -1586,7 +1593,7 @@ def build_paper_en(experiments: list[Experiment], output: Path) -> None:
         title=title,
         description="An experiment-led account of training loss, function volume, optimizer transport, and the Neural K-profile.",
         eyebrow="Research narrative · English edition",
-        body=disclosure + core_entry + metrics + body,
+        body=recent_updates.latest_notice("en", "") + disclosure + core_entry + metrics + body,
         sidebar=toc_sidebar(toc, '<a class="sidebar-action" href="experiments/index.html">Browse all experiments →</a>', language="en"),
         prefix="../",
         nav_prefix="",
@@ -1594,7 +1601,7 @@ def build_paper_en(experiments: list[Experiment], output: Path) -> None:
         page_kind="paper",
         language="en",
         switch_href="../index.html",
-        article_footer='<footer class="article-footer"><a href="experiments/index.html">Continue to the E01–E38 experiment index →</a></footer>',
+        article_footer='<footer class="article-footer"><a href="experiments/index.html">Continue to the E01–E40 experiment index →</a></footer>',
     )
     (output / "index.html").write_text(page, encoding="utf-8")
 
@@ -1701,12 +1708,15 @@ def build_experiment_pages_en(experiments: list[Experiment], output: Path) -> No
     for experiment in experiments:
         translated = EXPERIMENTS_EN[experiment.number]
         script_label = f"{len(experiment.scripts)} reproduction script" + ("s" if len(experiment.scripts) != 1 else "")
-        search_text = html.escape(f'{experiment.code} {translated["title"]} {translated["purpose"]}'.lower())
+        purpose = translated["purpose"]
+        if experiment.number == 16:
+            purpose += " Added: Rule110 intermediate supervision when direct learning succeeds."
+        search_text = html.escape(f'{experiment.code} {translated["title"]} {purpose}'.lower())
         cards.append(
             f'<article class="experiment-card" data-experiment-card data-search-text="{search_text}">'
             f'<div class="experiment-card-top"><span class="experiment-code">{experiment.code}</span><span>{script_label}</span></div>'
             f'<h2><a href="{experiment.slug}">{html.escape(translated["title"])}</a></h2>'
-            f'<p>{html.escape(translated["purpose"])}</p>'
+            f'<p>{html.escape(purpose)}</p>'
             f'<a class="card-link" href="{experiment.slug}">Open experiment details →</a></article>'
         )
     total_experiments = len(experiments) + len(POST_UPLOAD_EXPERIMENTS)
@@ -1724,7 +1734,7 @@ def build_experiment_pages_en(experiments: list[Experiment], output: Path) -> No
       <input id="experiment-search-en" type="search" placeholder="Try E23, parity, MNIST…" data-experiment-search autocomplete="off">
       <span class="search-count" data-search-count>{total_experiments} / {total_experiments}</span>
     </div>
-    <p><a href="../research-updates.html"><strong>New experiments, results and Python scripts</strong></a>: start with an arithmetic task that supplies intermediate answers during training. These comparisons extend existing entries, so the list still runs from E01 to E38.</p>
+    <p><a href="../research-updates-latest.html"><strong>November 23 research update</strong></a>: five additions extend existing pages; E39–E40 cover two new questions. Start with the questions and results, then inspect protocols and limits.</p>
     {october_navigation("en", "../")}
     <div class="experiment-grid">{''.join(cards)}</div>
     <section class="supplement-experiments">
@@ -1735,7 +1745,7 @@ def build_experiment_pages_en(experiments: list[Experiment], output: Path) -> No
     <p class="empty-search" data-empty-search hidden>No matching experiment.</p>
     """
     index_page = page_template(
-        title="E01–E38 Experiment Index",
+        title="E01–E40 Experiment Index",
         description="Each page combines the motivation, actual design, decision criteria, results, limits, and source-script links.",
         eyebrow=f"Experiment archive · {total_experiments} numbered evidence units",
         body=index_body,
@@ -1751,7 +1761,8 @@ def build_experiment_pages_en(experiments: list[Experiment], output: Path) -> No
 
     for index, experiment in enumerate(experiments):
         translated = EXPERIMENTS_EN[experiment.number]
-        body, toc = render_markdown(english_experiment_markdown(experiment))
+        source = recent_updates.prepend_extension(english_experiment_markdown(experiment), f"e{experiment.number:02d}", "en", "../../", "../")
+        body, toc = render_markdown(source)
         script_links = "".join(
             f'<a href="../../../experiments/{experiment.directory.name}/{script.name}">{html.escape(script.name)}</a>'
             for script in experiment.scripts
@@ -1967,6 +1978,8 @@ def build_october_theory_pages() -> None:
             source_path = ROOT / f"{stem}_{language}.md"
             source = linked_markdown(source_path)
             body, toc = render_markdown(strip_first_h1(source))
+            if filename in {"research-updates.html", "update-scaffolding.html", "update-geometry.html", "update-consensus.html"}:
+                body = recent_updates.latest_notice(language, "") + body
             is_chinese = language == "zh"
             title = title_zh if is_chinese else title_en
             back = "返回理论核心 →" if is_chinese else "Back to core theory →"
@@ -2002,6 +2015,47 @@ def build_october_theory_pages() -> None:
                 switch_href=f"en/{filename}" if is_chinese else f"../{filename}",
             )
             (output / filename).write_text(page, encoding="utf-8")
+
+
+def build_recent_pages() -> None:
+    """新问题独立编号，既有问题的补充由原实验页面承载。"""
+    for language in ("zh", "en"):
+        is_chinese = language == "zh"
+        output = SITE_ROOT if is_chinese else SITE_ROOT / "en"
+        prefix = "" if is_chinese else "../"
+        source = recent_updates.document("", language, prefix, "")
+        body, toc = render_markdown(strip_first_h1(source))
+        label = "全部实验" if is_chinese else "All experiments"
+        page = page_template(
+            title=first_heading(source, "研究增补" if is_chinese else "Research update"),
+            description=("按问题整理11月的新实验、原页补充与证据边界。" if is_chinese else
+                         "November experiments, additions to earlier pages, and the limits of the evidence, organized by question."),
+            eyebrow="研究进展 · 2026-11-23" if is_chinese else "Research update · 2026-11-23",
+            body=body,
+            sidebar=toc_sidebar(toc, f'<a class="sidebar-action" href="experiments/index.html">{label}</a>', language),
+            prefix=prefix, nav_prefix="", active="post-upload", page_kind="research-update",
+            language=language,
+            switch_href="en/research-updates-latest.html" if is_chinese else "../research-updates-latest.html",
+        )
+        (output / "research-updates-latest.html").write_text(page, encoding="utf-8")
+        for code, title_zh, title_en, href, summary_zh, summary_en in recent_updates.NEW_EXPERIMENTS:
+            slug = code.lower()
+            asset_prefix = "../" if is_chinese else "../../"
+            source = recent_updates.document(recent_updates.NEW_TOPICS[slug], language, asset_prefix, "../")
+            body, toc = render_markdown(strip_first_h1(source))
+            overview_label = "返回本次增补总览" if is_chinese else "Back to this update"
+            page = page_template(
+                title=f"{code} {title_zh if is_chinese else title_en}",
+                description=summary_zh if is_chinese else summary_en,
+                eyebrow="实验档案 · 2026-11-23" if is_chinese else "Experiment archive · 2026-11-23",
+                body=body,
+                sidebar=toc_sidebar(toc, post_upload_experiment_nav("../", language), language),
+                prefix=asset_prefix, nav_prefix="../", active="experiments", page_kind="experiment",
+                language=language,
+                switch_href=f"../en/{href}" if is_chinese else f"../../{href}",
+                article_footer=f'<footer class="article-footer"><a href="../research-updates-latest.html">{overview_label}</a></footer>',
+            )
+            (output / href).write_text(page, encoding="utf-8")
 
 
 def prepare_site_root() -> None:
@@ -2063,6 +2117,7 @@ def write_manifest(experiments: list[Experiment]) -> None:
             "experiment_links": NOVEMBER_EXPERIMENT_LINKS,
             "new_experiment_ids": [],
         },
+        "november_23_2026_update": recent_updates.manifest(),
         "experiment_count": len(experiment_items),
         "experiments": experiment_items,
     }
@@ -2103,12 +2158,14 @@ def main() -> None:
         str(path) for folder, names in READER_ASSETS.items() for name in names
         if not (path := ROOT / "assets" / folder / name).is_file()
     )
+    missing_extensions.extend(str(path) for path in recent_updates.required_files() if not path.is_file())
     if missing_extensions:
         raise RuntimeError(f"新增双语源稿未齐，不清理现有站点：{missing_extensions}")
     prepare_site_root()
     copy_assets()
     copy_public_theory_sources()
     copy_november_assets()
+    recent_updates.copy_assets(SITE_ROOT)
     build_paper(experiments)
     build_ledger(experiments)
     build_references()
@@ -2118,6 +2175,7 @@ def main() -> None:
     build_english_site(experiments)
     build_canonical_increment_pages()
     build_october_theory_pages()
+    build_recent_pages()
     write_manifest(experiments)
     normalize_generated_html()
     html_count = len(list(SITE_ROOT.rglob("*.html")))

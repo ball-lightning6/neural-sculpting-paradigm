@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K Research Archive</span>
       </a>
-      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link" href="../experiments/index.html">Experiments</a><a class="top-link active" href="../post-upload.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link" href="../experiments/index.html">Experiments</a><a class="top-link active" href="../research-updates-latest.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
       <nav class="language-switch" aria-label="Language"><a href="../../experiments/e33.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>Contents</span>
@@ -37,6 +37,14 @@
         <div class="sidebar-label">On this page</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#architecture-encoding">Rearranging the same rule reverses an architecture advantage</a><ul>
+<li><a href="#unseen-questions-after-fitting-the-training-set">Unseen questions after fitting the training set</a></li>
+<li><a href="#the-sample-threshold-reverses-as-well">The sample threshold reverses as well</a></li>
+<li><a href="#addition-compare-the-encoding-as-well-as-the-architecture">Addition: compare the encoding as well as the architecture</a></li>
+<li><a href="#architecture-distance">Method discussion: distances between architectures</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">Earlier experiments and original account</a></li>
 <li><a href="#default-experiment">Default experiment</a></li>
 <li><a href="#outputs">Outputs</a></li>
 <li><a href="#pausing-and-resuming">Pausing and resuming</a></li>
@@ -97,7 +105,122 @@
           <h1>E33 Cross-architecture joint output</h1>
           <p class="article-description">Full protocol, results, and boundaries for E33 Cross-architecture joint output.</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="November 2026 supplement"><span>November 2026 supplement</span><a href="../update-geometry.html">Contraction, radial mixtures, and local geometry</a></nav><p><strong>October 2026 update:</strong> The original report is retained; <a href="#update-20261027">jump to the added experiments, checks, and limitations</a>.</p>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="November 2026 supplement"><span>November 2026 supplement</span><a href="../update-geometry.html">Contraction, radial mixtures, and local geometry</a></nav><p><a href="../research-updates-latest.html">Overview of this update</a></p>
+<h2 id="architecture-encoding">Rearranging the same rule reverses an architecture advantage</h2>
+<p><strong>A CNN is not restricted to locally shared rules, but benefits when the input exposes the relevant neighborhood.</strong> This experiment compares an MLP with a small one-dimensional ConvNeXt-style network, then applies a fixed permutation to input and output positions. The rule and available information stay the same; their presentation changes.</p>
+<p>The framework interpretation is that architectures distribute parameter-measure mass differently over functions, potentially changing function volumes and Neural K orderings. <strong>This resembles different programming languages or codes: being able to express the same function does not give it the same relative cost.</strong> Sample-transition orderings can therefore reverse across tasks or encodings, without requiring a universally most data-efficient architecture. These training comparisons are compatible with that interpretation, but optimization also affects the thresholds, so curves alone do not determine exact volumes.</p>
+<h3 id="unseen-questions-after-fitting-the-training-set">Unseen questions after fitting the training set</h3>
+<p>The task is one step of Rule30 on a 16-bit ring, with 384 training inputs. A question is correct only if all 16 output bits match. Three seeds explored the budget; five fresh dataset/initialization pairs confirmed the result.</p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th style="text-align: right;">MLP test exact accuracy</th>
+<th style="text-align: right;">CNN test exact accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original neighborhood order</td>
+<td style="text-align: right;">81.25% ± 2.60%</td>
+<td style="text-align: right;">99.98% ± 0.03%</td>
+</tr>
+<tr>
+<td>The same fixed shuffle</td>
+<td style="text-align: right;">81.25% ± 2.60%</td>
+<td style="text-align: right;">36.50% ± 7.57%</td>
+</tr>
+</tbody>
+</table>
+<p>All confirmation runs fit every training answer with BCE below 0.001. At 8,192 training inputs, both architectures reach 100% test exact accuracy under both layouts in the three pilot runs. The shuffled CNN's small-data disadvantage is therefore not evidence that its function class excludes the rule or that learning is impossible.</p>
+<figure class="result-figure"><a href="../../assets/updates_20261123/figures/architecture.png" target="_blank" rel="noopener"><img src="../../assets/updates_20261123/figures/architecture.png" alt="Architecture comparison under two layouts" loading="lazy"></a><figcaption>Architecture comparison under two layouts</figcaption></figure>
+<h3 id="the-sample-threshold-reverses-as-well">The sample threshold reverses as well</h3>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th style="text-align: right;">MLP operational transition</th>
+<th style="text-align: right;">CNN operational transition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordered Rule30</td>
+<td style="text-align: right;">456–480 inputs</td>
+<td style="text-align: right;">288–312 inputs</td>
+</tr>
+<tr>
+<td>Fixed-shuffle Rule30</td>
+<td style="text-align: right;">456–480 inputs</td>
+<td style="text-align: right;">1,040–1,048 inputs</td>
+</tr>
+</tbody>
+</table>
+<p>Success requires perfect training classification, BCE≤0.001, and validation exact accuracy≥95% for three consecutive evaluations in all three seeds, within 6,000 updates. These are finite-budget transition ranges, not exact critical constants; nearby sample sizes are not strictly monotone.</p>
+<p>For the MLP, the permutation can be absorbed by reindexing the first and last layers. Paired initializations use that correspondence, so its near-invariance is expected. The CNN retains a fully connected readout rather than excluding non-translation-equivariant targets.</p>
+<h3 id="addition-compare-the-encoding-as-well-as-the-architecture">Addition: compare the encoding as well as the architecture</h3>
+<p>The same 8-bit-plus-8-bit addition task, 2,048 inputs and five paired repetitions:</p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th style="text-align: right;">MLP</th>
+<th style="text-align: right;">CNN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Corresponding digits in two channels</td>
+<td style="text-align: right;">91.90%</td>
+<td style="text-align: right;">99.44%</td>
+</tr>
+<tr>
+<td>Interleaved digits in one channel</td>
+<td style="text-align: right;">91.91%</td>
+<td style="text-align: right;">96.65%</td>
+</tr>
+<tr>
+<td>Eight A bits followed by eight B bits</td>
+<td style="text-align: right;">91.90%</td>
+<td style="text-align: right;">91.53%</td>
+</tr>
+</tbody>
+</table>
+<p>The last two CNNs have identical shapes and parameter counts; only layout changes. Interleaving wins in all five pairs. The two-channel reference also changes input shape and readout size. The layout effect remains after jointly reducing learning rates and increasing budgets. A precise threshold for the concatenated CNN was not established because some larger-data runs still failed to fit fully.</p>
+<p><strong>This is behavioral evidence of architecture-dependent preferences, not a new measurement of Neural K ordering.</strong> Sample requirements under a fixed encoding, model, and optimization budget are not identical to static complexity. The result complements E33's existing static comparisons.</p>
+<h3 id="architecture-distance">Method discussion: distances between architectures</h3>
+<p>One approach fixes common inputs, output encoding, each architecture's reference measure, and a common loss condition, then compares induced function or joint-output distributions P and Q on the same observation space. Weight vectors have different dimensions and parameterizations; their KL cannot simply be treated as an architecture distance.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Interpretation and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KL divergence</td>
+<td>Average excess cost of encoding P outcomes using Q; directional, potentially infinite under support mismatch, and not a symmetric metric</td>
+</tr>
+<tr>
+<td>Jensen–Shannon distance</td>
+<td>The square root of standard JS divergence is a symmetric, bounded metric, including for disjoint supports</td>
+</tr>
+<tr>
+<td>Total variation, TV</td>
+<td>The largest probability difference for a common event; it does not distinguish functions differing in one output bit from those differing in many</td>
+</tr>
+<tr>
+<td>Wasserstein distance</td>
+<td>Define a ground distance between functions, such as output Hamming distance on common inputs, then minimize the cost of transporting probability mass</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="https://research-repository.st-andrews.ac.uk/handle/10023/1591" target="_blank" rel="noopener">Endres and Schindelin (2003)</a> for the JS metric and <a href="https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf" target="_blank" rel="noopener">Berkeley lecture notes</a> for TV and Wasserstein. These are possible methods, <strong>not new architecture-distance measurements</strong>. Per-input predictive marginals are a cheaper comparison but lose joint-output correlations. Complexity rank correlations on a finite rule panel are also only similarity proxies. Any resulting distance is conditional on the task, measure, and precision, not an intrinsic unique distance between architectures.</p>
+<p>Protocol: two 128-wide GELU/LayerNorm MLP layers; a CNN with three one-dimensional residual blocks and a global readout; AdamW without weight decay, batch 256. Input IDs separate train, validation, and test. Labels and permutations were exhaustively checked; original code and results remain unchanged. <a href="../../assets/updates_20261123/results.json">Numbers and provenance</a> · <a href="../../assets/updates_20261123/sources.zip">Source snapshots</a></p>
+<hr>
+<h2 id="earlier-record">Earlier experiments and original account</h2>
+<p><strong>October 2026 update:</strong> The original report is retained; <a href="#update-20261027">jump to the added experiments, checks, and limitations</a>.</p>
 <p><strong>September 12 mid-run revision: an inclusion-relation alarm appeared on the max-BCE route; paused for now.</strong>
 For runs already in progress, press Ctrl+C and wait for saving to finish, then use the [resume-compatible version].
 It only continues mean BCE and native-MSE; the scientific configuration and directories are unchanged, and existing results are neither deleted nor rerun.

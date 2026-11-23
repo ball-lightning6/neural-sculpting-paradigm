@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link" href="../experiments/index.html">实验索引</a><a class="top-link active" href="../post-upload.html">提交后增量</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link" href="../experiments/index.html">实验索引</a><a class="top-link active" href="../research-updates-latest.html">研究进展</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="../en/experiments/e37.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -37,6 +37,15 @@
         <div class="sidebar-label">本页目录</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#norm-response">范数与复杂度：总体趋势不等于逐函数定律</a><ul>
+<li><a href="#为什么此前用gaussian测度仍有依据">为什么此前用Gaussian测度仍有依据</a></li>
+<li><a href="#三个量先分开">三个量先分开</a></li>
+<li><a href="#全表趋势很强-但确有例外">全表趋势很强，但确有例外</a></li>
+<li><a href="#固定范数后再看这两条规则">固定范数后再看这两条规则</a></li>
+<li><a href="#避免循环解释的做法">避免循环解释的做法</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">此前实验与原始说明</a></li>
 <li><a href="#1-先把问题分开">1. 先把问题分开</a></li>
 <li><a href="#2-gaussian-端点实验的纠偏">2. Gaussian 端点实验的纠偏</a></li>
 <li><a href="#3-固定范数球内的欧式复测">3. 固定范数球内的欧式复测</a></li>
@@ -71,7 +80,90 @@
           <h1>E37 测度鲁棒性与 Gaussian 对应</h1>
           <p class="article-description">E37 测度鲁棒性与 Gaussian 对应的完整协议、结果和边界。</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="../update-geometry.html">收缩、径向混合与局部几何</a></nav><p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="../update-geometry.html">收缩、径向混合与局部几何</a></nav><p><a href="../research-updates-latest.html">本次增补总览</a></p>
+<h2 id="norm-response">范数与复杂度：总体趋势不等于逐函数定律</h2>
+<p><strong>低范数偏好通常更强地压制高收缩系数规则，但一个系数不足以确定每条规则的范数响应。</strong> 这次先复算已有4-bit全表，再挑出一对反例做新的固定球面与Gaussian采样，避免只用同一测度下的复杂度给自身作解释。</p>
+<h3 id="为什么此前用gaussian测度仍有依据">为什么此前用Gaussian测度仍有依据</h3>
+<p>此前的疑问是：Gaussian本身偏好较小范数，如果用它测复杂度，再说范数惩罚偏好简单规则，会不会把同一种偏好解释了两次？<strong>复杂度相对于测度定义本身没有矛盾，关键是不能仅凭这个定义推出跨测度的结论。</strong> 需要换参考测度或固定范数，观察主要顺序是否仍在。</p>
+<p><a href="../experiments/e37.html#update-20261027">此前的多测度与固定半径对照</a>显示，在所测规则面板中，主要复杂度排序对这些变化相当稳健，低loss收缩也不是Gaussian独有。本轮的一对规则在已测多个半径上仍保持A的质量大于B。因此此前用Gaussian得到的主要排序与机制方向，不必因这个微妙处而整体推翻；它们有独立测度对照支持，而不只是Gaussian权重的同义反复。</p>
+<p>这种鲁棒性主要针对所测范围内的总体顺序，<strong>不要求绝对K、每一对规则或每个局部收缩系数都不变</strong>。本轮的目的正是把这个区别讲清楚：保留稳定的主干，同时指出径向重加权和局部窗口仍会改变具体响应。</p>
+<h3 id="三个量先分开">三个量先分开</h3>
+<ul>
+<li>固定loss阈值下的成本 <code>K=-log₂V</code>：当前事件有多罕见。</li>
+<li>一个loss窗口的收缩系数c：要求更精确时，成本增加多快。</li>
+<li>改变范数权重的响应：固定输出要求后，换一种抽参数方式，谁更受益。</li>
+</ul>
+<p>以单位Gaussian先验为参照，加入归一化权重 <code>exp(-λr²)</code>，有局部恒等式：</p>
+<p>$$\frac{d}{d\lambda}\log\frac{V_f}{V_g}=-\mathbb E[r^2\mid E_f]+\mathbb E[r^2\mid E_g].$$</p>
+<p>这里是参考测度的重加权，不是SGD动力学；固定球面比较则是另一种独立测量。</p>
+<h3 id="全表趋势很强-但确有例外">全表趋势很强，但确有例外</h3>
+<p>沿用4→16→1 tanh、0/1输入、标准化Gaussian参数测度。1991条完整对称轨道可展开为65512个函数；每条8副本。窗口是BCE 0.01→0.001，c按既有的logit难度坐标拟合。</p>
+<table>
+<thead>
+<tr>
+<th>统计范围</th>
+<th style="text-align: right;">c与条件平均平方范数的排序相关</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全部1991条完整曲线</td>
+<td style="text-align: right;">0.994129</td>
+</tr>
+<tr>
+<td>998条全程无内部报警曲线</td>
+<td style="text-align: right;">0.996106</td>
+</tr>
+</tbody>
+</table>
+<p>相关性不是独立的Kolmogorov复杂度证明，也不是所有规则严格同序。一个反例是A=<code>0x0018</code>、B=<code>0x0FFA</code>：旧Gaussian下c分别为143.500、129.662，但在BCE≤0.001时，A的条件平均平方范数反而较低，因此小幅加强高范数惩罚时A相对受益。</p>
+<h3 id="固定范数后再看这两条规则">固定范数后再看这两条规则</h3>
+<p>保持同一个BCE上限0.001，在各半径球面均匀采样：</p>
+<table>
+<thead>
+<tr>
+<th>半径R</th>
+<th style="text-align: right;">A相对B的质量优势 / bit</th>
+<th style="text-align: right;">A窗口系数</th>
+<th style="text-align: right;">B窗口系数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>34</td>
+<td style="text-align: right;">32.978</td>
+<td style="text-align: right;">76.927</td>
+<td style="text-align: right;">81.674</td>
+</tr>
+<tr>
+<td>40</td>
+<td style="text-align: right;">18.002</td>
+<td style="text-align: right;">23.288</td>
+<td style="text-align: right;">24.297</td>
+</tr>
+<tr>
+<td>64</td>
+<td style="text-align: right;">11.123</td>
+<td style="text-align: right;">6.541</td>
+<td style="text-align: right;">7.229</td>
+</tr>
+<tr>
+<td>96</td>
+<td style="text-align: right;">8.672</td>
+<td style="text-align: right;">3.286</td>
+<td style="text-align: right;">3.778</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/updates_20261123/figures/norm_response.png" target="_blank" rel="noopener"><img src="../assets/updates_20261123/figures/norm_response.png" alt="固定球面上的质量与收缩系数" loading="lazy"></a><figcaption>固定球面上的质量与收缩系数</figcaption></figure>
+<p>A在这些半径上都更常见，但半径越大，它的相对优势越小。球面上的整段系数又是A低于B，与Gaussian窗口排序相反。R40独立增强预算保留这个方向。</p>
+<p><strong>不同半径的窗口排序、同一半径的局部排序、径向混合后的排序不能互换。</strong> 进一步检查0.0016→0.001末段，R36出现A收缩更快的信号，R34/R64/R96则相反。此前“所有球面都同序”的说法仅适用于整窗口拟合，不能推广到每个loss位置。球面网格也未覆盖Gaussian在较浅节点的主要半径范围，不能据此重建完整Gaussian积分。</p>
+<h3 id="避免循环解释的做法">避免循环解释的做法</h3>
+<p>先冻结原Gaussian指标，再检查其对新范数干预的预测；同时公开新测度下重新测量的顺序。这样可以看见预测成功和失败，而不是每遇到反例就重新命名“简单”。结果保留总体趋势，也保留局部反例，不把范数与复杂度定义成同一个量。</p>
+<p>本轮18个正式条件完成，R32两个先导停滞，未计为零体积或不可表示。独立前向及半径核验通过，多池与增强预算支持所报趋势，但不构成全局混合证明。<a href="../assets/updates_20261123/results.json">数字与来源</a> · <a href="../assets/updates_20261123/sources.zip">源码快照包</a></p>
+<hr>
+<h2 id="earlier-record">此前实验与原始说明</h2>
+<p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
 <p>日期：2026-09-21</p>
 <p>这份报告补上一个不能省略的漏洞：Neural K 的“体积”究竟是欧式体积、Gaussian 概率，还是别的参考测度？如果换测度后结论完全消失，原来的体积解释就可能只是初始化密度造成的假象；如果绝对数值改变而复杂度方向仍保留，才可以说明测度依赖与简单性偏置是两个层次。</p>
 <h2 id="1-先把问题分开">1. 先把问题分开</h2>

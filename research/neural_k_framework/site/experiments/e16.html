@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link active" href="../experiments/index.html">实验索引</a><a class="top-link" href="../post-upload.html">提交后增量</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link active" href="../experiments/index.html">实验索引</a><a class="top-link" href="../research-updates-latest.html">研究进展</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="../en/experiments/e16.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -37,6 +37,13 @@
         <div class="sidebar-label">本页目录</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#rule110-intermediate">本来就能学会，中间提示仍能加速</a><ul>
+<li><a href="#三个配对初始化都更早达到高准确率">三个配对初始化都更早达到高准确率</a></li>
+<li><a href="#它区分了什么">它区分了什么</a></li>
+<li><a href="#协议与不隐藏的波动">协议与不隐藏的波动</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">此前实验与原始说明</a></li>
 <li><a href="#overview">实验概览</a></li>
 <li><a href="#目的">目的</a></li>
 <li><a href="#文件">文件</a></li>
@@ -56,7 +63,7 @@
 </ul>
 </div>
 </nav>
-        <div class="sidebar-label experiment-label">全部实验</div><nav class="experiment-nav"><a class="experiment-nav-link" href="e01.html"><span>E01</span><span>静态硬条件化不足以描述训练函数分布</span></a><a class="experiment-nav-link" href="e02.html"><span>E02</span><span>Rule-bit 反事实不变性与训练 loss 中心原则</span></a><a class="experiment-nav-link" href="e03.html"><span>E03</span><span>函数系综动力学与网络参考语言</span></a><a class="experiment-nav-link" href="e04.html"><span>E04</span><span>在 Mingard 2025协议中延长 post-fit 观察</span></a><a class="experiment-nav-link" href="e05.html"><span>E05</span><span>固定 NTK 足够时的特征学习</span></a><a class="experiment-nav-link" href="e06.html"><span>E06</span><span>连续 loss 条件下的静态函数质量</span></a><a class="experiment-nav-link" href="e07.html"><span>E07</span><span>函数 ID 迁移与 matched-loss 静态对照</span></a><a class="experiment-nav-link" href="e08.html"><span>E08</span><span>共享中间表示与有限容量压力</span></a><a class="experiment-nav-link" href="e09.html"><span>E09</span><span>MNIST 80%隐藏标签噪声长训</span></a><a class="experiment-nav-link" href="e10.html"><span>E10</span><span>4-bit raw-BCE 简单/复杂规则竞争</span></a><a class="experiment-nav-link" href="e11.html"><span>E11</span><span>Rule30 数据量与训练/验证梯度对齐</span></a><a class="experiment-nav-link" href="e12.html"><span>E12</span><span>AND shortcut 的静态 loss 几何</span></a><a class="experiment-nav-link" href="e13.html"><span>E13</span><span>AND shortcut 的 SGD 运输与单样本干预</span></a><a class="experiment-nav-link" href="e14.html"><span>E14</span><span>加权 Rule-bit 的 loss 阶段函数换序</span></a><a class="experiment-nav-link" href="e15.html"><span>E15</span><span>Mod97 grokking 的完整函数与边缘凝聚</span></a><a class="experiment-nav-link active" href="e16.html"><span>E16</span><span>Parity 终点偏好、全局入口与局部恢复</span></a><a class="experiment-nav-link" href="e17.html"><span>E17</span><span>静态低-loss 质量与 optimizer 运输</span></a><a class="experiment-nav-link" href="e18.html"><span>E18</span><span>高函数共识与符号可读性</span></a><a class="experiment-nav-link" href="e19.html"><span>E19</span><span>完整真值表规则的 loss-resolved 体积</span></a><a class="experiment-nav-link" href="e20.html"><span>E20</span><span>Full-rule、固定 D 与 hard-margin 测度闭环</span></a><a class="experiment-nav-link" href="e21.html"><span>E21</span><span>Agreement 控制与共识复杂度前沿</span></a><a class="experiment-nav-link" href="e22.html"><span>E22</span><span>逐样本自由能与信息不变量</span></a><a class="experiment-nav-link" href="e23.html"><span>E23</span><span>完整目标体积前瞻预测数据相变</span></a><a class="experiment-nav-link" href="e24.html"><span>E24</span><span>深尾 Neural K-profile 与排序交叉</span></a><a class="experiment-nav-link" href="e25.html"><span>E25</span><span>MNIST 样本复杂度与静态体积分支预测</span></a><a class="experiment-nav-link" href="e26.html"><span>E26</span><span>MNIST平衡无标签划分的静态体积</span></a><a class="experiment-nav-link" href="e27.html"><span>E27</span><span>Grokking前后的未见函数Agreement</span></a><a class="experiment-nav-link" href="e28.html"><span>E28</span><span>MNIST 50k likelihood加权后验HMC与同协议Adam</span></a><a class="experiment-nav-link" href="e29.html"><span>E29</span><span>Dead bit的loss-resolved静态预测</span></a><a class="experiment-nav-link" href="e30.html"><span>E30</span><span>Weight decay重塑完整静态函数地形</span></a></nav><div class="sidebar-label experiment-label">提交后增量实验</div><nav class="experiment-nav"><a class="experiment-nav-link" href="../experiments/e31.html"><span>E31</span><span>Loss 与幅度对齐</span></a><a class="experiment-nav-link" href="../experiments/e32.html"><span>E32</span><span>随机记忆与跨层标定</span></a><a class="experiment-nav-link" href="../experiments/e33.html"><span>E33</span><span>跨架构联合输出体积</span></a><a class="experiment-nav-link" href="../experiments/e34.html"><span>E34</span><span>条件规则决斗</span></a><a class="experiment-nav-link" href="../experiments/e35.html"><span>E35</span><span>Mod97 冻结函数决斗</span></a><a class="experiment-nav-link" href="../experiments/e36.html"><span>E36</span><span>Peleg/G&amp;C 与跨方法训练对照</span></a><a class="experiment-nav-link" href="../experiments/e37.html"><span>E37</span><span>测度鲁棒性与 Gaussian 对应</span></a><a class="experiment-nav-link" href="../experiments/e38.html"><span>E38</span><span>宽深扫描与相对目标质量</span></a></nav>
+        <div class="sidebar-label experiment-label">全部实验</div><nav class="experiment-nav"><a class="experiment-nav-link" href="e01.html"><span>E01</span><span>静态硬条件化不足以描述训练函数分布</span></a><a class="experiment-nav-link" href="e02.html"><span>E02</span><span>Rule-bit 反事实不变性与训练 loss 中心原则</span></a><a class="experiment-nav-link" href="e03.html"><span>E03</span><span>函数系综动力学与网络参考语言</span></a><a class="experiment-nav-link" href="e04.html"><span>E04</span><span>在 Mingard 2025协议中延长 post-fit 观察</span></a><a class="experiment-nav-link" href="e05.html"><span>E05</span><span>固定 NTK 足够时的特征学习</span></a><a class="experiment-nav-link" href="e06.html"><span>E06</span><span>连续 loss 条件下的静态函数质量</span></a><a class="experiment-nav-link" href="e07.html"><span>E07</span><span>函数 ID 迁移与 matched-loss 静态对照</span></a><a class="experiment-nav-link" href="e08.html"><span>E08</span><span>共享中间表示与有限容量压力</span></a><a class="experiment-nav-link" href="e09.html"><span>E09</span><span>MNIST 80%隐藏标签噪声长训</span></a><a class="experiment-nav-link" href="e10.html"><span>E10</span><span>4-bit raw-BCE 简单/复杂规则竞争</span></a><a class="experiment-nav-link" href="e11.html"><span>E11</span><span>Rule30 数据量与训练/验证梯度对齐</span></a><a class="experiment-nav-link" href="e12.html"><span>E12</span><span>AND shortcut 的静态 loss 几何</span></a><a class="experiment-nav-link" href="e13.html"><span>E13</span><span>AND shortcut 的 SGD 运输与单样本干预</span></a><a class="experiment-nav-link" href="e14.html"><span>E14</span><span>加权 Rule-bit 的 loss 阶段函数换序</span></a><a class="experiment-nav-link" href="e15.html"><span>E15</span><span>Mod97 grokking 的完整函数与边缘凝聚</span></a><a class="experiment-nav-link active" href="e16.html"><span>E16</span><span>Parity 终点偏好、全局入口与局部恢复</span></a><a class="experiment-nav-link" href="e17.html"><span>E17</span><span>静态低-loss 质量与 optimizer 运输</span></a><a class="experiment-nav-link" href="e18.html"><span>E18</span><span>高函数共识与符号可读性</span></a><a class="experiment-nav-link" href="e19.html"><span>E19</span><span>完整真值表规则的 loss-resolved 体积</span></a><a class="experiment-nav-link" href="e20.html"><span>E20</span><span>Full-rule、固定 D 与 hard-margin 测度闭环</span></a><a class="experiment-nav-link" href="e21.html"><span>E21</span><span>Agreement 控制与共识复杂度前沿</span></a><a class="experiment-nav-link" href="e22.html"><span>E22</span><span>逐样本自由能与信息不变量</span></a><a class="experiment-nav-link" href="e23.html"><span>E23</span><span>完整目标体积前瞻预测数据相变</span></a><a class="experiment-nav-link" href="e24.html"><span>E24</span><span>深尾 Neural K-profile 与排序交叉</span></a><a class="experiment-nav-link" href="e25.html"><span>E25</span><span>MNIST 样本复杂度与静态体积分支预测</span></a><a class="experiment-nav-link" href="e26.html"><span>E26</span><span>MNIST平衡无标签划分的静态体积</span></a><a class="experiment-nav-link" href="e27.html"><span>E27</span><span>Grokking前后的未见函数Agreement</span></a><a class="experiment-nav-link" href="e28.html"><span>E28</span><span>MNIST 50k likelihood加权后验HMC与同协议Adam</span></a><a class="experiment-nav-link" href="e29.html"><span>E29</span><span>Dead bit的loss-resolved静态预测</span></a><a class="experiment-nav-link" href="e30.html"><span>E30</span><span>Weight decay重塑完整静态函数地形</span></a></nav><div class="sidebar-label experiment-label">提交后增量实验</div><nav class="experiment-nav"><a class="experiment-nav-link" href="../experiments/e31.html"><span>E31</span><span>Loss 与幅度对齐</span></a><a class="experiment-nav-link" href="../experiments/e32.html"><span>E32</span><span>随机记忆与跨层标定</span></a><a class="experiment-nav-link" href="../experiments/e33.html"><span>E33</span><span>跨架构联合输出体积</span></a><a class="experiment-nav-link" href="../experiments/e34.html"><span>E34</span><span>条件规则决斗</span></a><a class="experiment-nav-link" href="../experiments/e35.html"><span>E35</span><span>Mod97 冻结函数决斗</span></a><a class="experiment-nav-link" href="../experiments/e36.html"><span>E36</span><span>Peleg/G&amp;C 与跨方法训练对照</span></a><a class="experiment-nav-link" href="../experiments/e37.html"><span>E37</span><span>测度鲁棒性与 Gaussian 对应</span></a><a class="experiment-nav-link" href="../experiments/e38.html"><span>E38</span><span>宽深扫描与相对目标质量</span></a><a class="experiment-nav-link" href="../experiments/e39.html"><span>E39</span><span>MNIST十分类、错标与逐样本loss</span></a><a class="experiment-nav-link" href="../experiments/e40.html"><span>E40</span><span>伪标签自训练与loss筛噪</span></a></nav>
       </div>
     </aside>
 
@@ -67,7 +74,54 @@
           <h1>E16：Parity 终点偏好、全局入口与局部恢复</h1>
           <p class="article-description">E16 通过 leave-one-out、随机半空间、错误点揭示和 prefix scaffold 四层干预，区分：</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="../update-scaffolding.html">解耦提示、样本效率与可达性</a></nav><div class="source-bar"><span>复现脚本</span><div><a href="../../experiments/experiment_16_parity_reachability/experiment_parity12_half_space_generalization.py">experiment_parity12_half_space_generalization.py</a><a href="../../experiments/experiment_16_parity_reachability/experiment_parity16_scaffold_perturb_recovery.py">experiment_parity16_scaffold_perturb_recovery.py</a><a href="../../experiments/experiment_16_parity_reachability/experiment_parity_leave_one_out_dimension_scan.py">experiment_parity_leave_one_out_dimension_scan.py</a></div></div><h2 id="overview">实验概览</h2>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="../update-scaffolding.html">解耦提示、样本效率与可达性</a></nav><div class="source-bar"><span>复现脚本</span><div><a href="../../experiments/experiment_16_parity_reachability/experiment_parity12_half_space_generalization.py">experiment_parity12_half_space_generalization.py</a><a href="../../experiments/experiment_16_parity_reachability/experiment_parity16_scaffold_perturb_recovery.py">experiment_parity16_scaffold_perturb_recovery.py</a><a href="../../experiments/experiment_16_parity_reachability/experiment_parity_leave_one_out_dimension_scan.py">experiment_parity_leave_one_out_dimension_scan.py</a></div></div><p><a href="../research-updates-latest.html">本次增补总览</a></p>
+<h2 id="rule110-intermediate">本来就能学会，中间提示仍能加速</h2>
+<p>以前的长Mod3任务容易让人以为，解耦只是用来救活原本训练不了的任务。这次改用普通MLP可以直接学会的任务：<strong>输入30位初态，预测标准Rule110演化6步后的状态；辅助组额外学习第3步，考试时拿走提示。</strong></p>
+<p>两组看同样65536个训练输入，共享每对初态和batch顺序。模型都有相同的辅助头；直接组不对辅助头计算loss。主任务BCE系数始终为1，辅助组另加系数为1的中间BCE，因此输入数没增加，但监督信息增加了。</p>
+<h3 id="三个配对初始化都更早达到高准确率">三个配对初始化都更早达到高准确率</h3>
+<table>
+<thead>
+<tr>
+<th>初始化</th>
+<th style="text-align: right;">直接组首次达到验证90%</th>
+<th style="text-align: right;">中间监督组</th>
+<th style="text-align: right;">提前步数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td style="text-align: right;">3600</td>
+<td style="text-align: right;">3100</td>
+<td style="text-align: right;">500</td>
+</tr>
+<tr>
+<td>1</td>
+<td style="text-align: right;">3800</td>
+<td style="text-align: right;">3200</td>
+<td style="text-align: right;">600</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">3400</td>
+<td style="text-align: right;">3100</td>
+<td style="text-align: right;">300</td>
+</tr>
+</tbody>
+</table>
+<p>准确率要求30位全部正确，评估间隔100步。减少约9%—16%的更新；要求连续三次评估达到90%时，提前方向仍一致。</p>
+<figure class="result-figure"><a href="../assets/updates_20261123/figures/scaffolding.png" target="_blank" rel="noopener"><img src="../assets/updates_20261123/figures/scaffolding.png" alt="中间监督与直接学习的完整曲线" loading="lazy"></a><figcaption>中间监督与直接学习的完整曲线</figcaption></figure>
+<p>6000步固定末点，独立8192题测试集的整串准确率平均为：<strong>直接组99.3327%，提示组99.7965%</strong>。直接组同样能学好，所以结果不是“没有提示就不会”。</p>
+<h3 id="它区分了什么">它区分了什么</h3>
+<p><strong>可直接学会，不代表中间信息没有价值；最终能力相近，也不代表学习过程相同。</strong> 本实验把解耦的用途从明显的优化困难扩展到已经可学的任务。它支持把任务要求与学习过程的难易分开讨论。</p>
+<p>但这不是两者完全独立的证明：辅助标签既改变训练约束，也改变梯度和候选偏好；本轮没有测Neural K，也没有无关辅助标签对照，不能宣称目标复杂度完全不变或机制已经唯一确定。</p>
+<h3 id="协议与不隐藏的波动">协议与不隐藏的波动</h3>
+<p>三层512宽MLP，GELU、LayerNorm，575036参数；AdamW、weight decay=0、batch256。验证2048题、测试8192题与训练输入隔离；只有一份训练集、三个初始化。</p>
+<p>首轮lr=0.001时，提示组在2000步验证91.23%，直接组78.97%，但3000步提示组回落到78.16%，低于直接组88.10%。因此两组一起降到0.0005并从配对初态重跑6000步，得到上表。低学习率复核也有中途回落，图保留完整轨迹。减少更新数不是已经测定的单模型墙钟加速倍数。</p>
+<p>独立布尔规则核验、配对初态与梯度检查、完整测试复算均通过。<a href="../assets/updates_20261123/results.json">数字与来源</a> · <a href="../assets/updates_20261123/sources.zip">源码快照包</a> · <a href="../update-scaffolding.html">此前Mod3样本效率</a></p>
+<hr>
+<h2 id="earlier-record">此前实验与原始说明</h2>
+<h2 id="overview">实验概览</h2>
 <h2 id="目的">目的</h2>
 <p>E16 通过 leave-one-out、随机半空间、错误点揭示和 prefix scaffold 四层干预，区分：</p>
 <ol>

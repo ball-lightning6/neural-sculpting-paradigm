@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="post-upload.html">提交后增量</a><a class="top-link active" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link" href="research-updates-latest.html">研究进展</a><a class="top-link active" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/references.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -110,6 +110,16 @@
 <li><a href="#r42-jiang-等-2021">R42 · Jiang 等（2021）</a></li>
 </ul>
 </li>
+<li><a href="#十一-联合压缩与条件描述成本">十一、联合压缩与条件描述成本</a><ul>
+<li><a href="#language-trees-zipping">R43 · Benedetto、Caglioti与Loreto（2002）</a></li>
+<li><a href="#shannon-kolmogorov">R44 · Grünwald与Vitányi（2004）</a></li>
+</ul>
+</li>
+<li><a href="#十二-分布距离与架构比较方法">十二、分布距离与架构比较方法</a><ul>
+<li><a href="#js-distance">R45 · Endres与Schindelin（2003）</a></li>
+<li><a href="#tv-wasserstein">R46 · UC Berkeley STAT260讲义</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </nav>
@@ -126,7 +136,7 @@
         </header>
         <div class="article-body">
     <div class="reference-summary">
-      <strong>42</strong>
+      <strong>46</strong>
       <span>条明确书目，按函数先验、Grokking/特征学习、算法信息/MDL、平坦性/SLT和主动学习分组。</span>
     </div>
     <blockquote>
@@ -428,6 +438,33 @@
 <ul>
 <li><a href="https://arxiv.org/abs/2106.13799" target="_blank" rel="noopener">arXiv原文</a></li>
 <li><strong>本站引用关系</strong>：将无标签分歧与外部测试错误联系到系综校准条件；高agreement本身不自动保证正确泛化。</li>
+</ul>
+<h2 id="十一-联合压缩与条件描述成本">十一、联合压缩与条件描述成本</h2>
+<h3 id="language-trees-zipping">R43 · Benedetto、Caglioti与Loreto（2002）</h3>
+<p>Dario Benedetto, Emanuele Caglioti, Vittorio Loreto. <strong>Language Trees and Zipping.</strong> <em>Physical Review Letters</em> 88(4):048702 (2002). DOI: 10.1103/PhysRevLett.88.048702.</p>
+<ul>
+<li><a href="https://arxiv.org/abs/cond-mat/0108530" target="_blank" rel="noopener">原论文</a></li>
+<li><strong>本站引用关系</strong>：<a href="experiments/e39.html#conditional-code-cost">E39相关讨论</a>借用追加数据的编码成本作为背景依赖的参照。实际gzip增量、相对熵估计与Neural K差值不是同一个测量，文本相似性也不独立证明历史亲缘。</li>
+<li>导读：<a href="https://www.youtube.com/watch?v=GlYgs6v2YfU" target="_blank" rel="noopener">3Blue1Brown系列第二期</a>；数学方法引用以上原论文。</li>
+</ul>
+<h3 id="shannon-kolmogorov">R44 · Grünwald与Vitányi（2004）</h3>
+<p>Peter Grünwald, Paul Vitányi. <strong>Shannon Information and Kolmogorov Complexity.</strong> arXiv:cs/0410002 (2004).</p>
+<ul>
+<li><a href="https://arxiv.org/abs/cs/0410002" target="_blank" rel="noopener">原论文</a></li>
+<li><strong>本站引用关系</strong>：E39使用其条件前缀复杂度链式关系与算法互信息定义，区分具体对象的描述成本和分布平均量；不把任意神经先验当作通用算法概率。</li>
+</ul>
+<h2 id="十二-分布距离与架构比较方法">十二、分布距离与架构比较方法</h2>
+<h3 id="js-distance">R45 · Endres与Schindelin（2003）</h3>
+<p>Dominik M. Endres, Johannes E. Schindelin. <strong>A New Metric for Probability Distributions.</strong> <em>IEEE Transactions on Information Theory</em> 49(7):1858–1860 (2003). DOI: 10.1109/TIT.2003.813506.</p>
+<ul>
+<li><a href="https://research-repository.st-andrews.ac.uk/handle/10023/1591" target="_blank" rel="noopener">作者机构原文入口</a></li>
+<li><strong>本站引用关系</strong>：<a href="experiments/e33.html#architecture-distance">E33架构距离讨论</a>采用JS散度平方根的度量性质；没有把JS散度本身或非对称KL直接称为度量。</li>
+</ul>
+<h3 id="tv-wasserstein">R46 · UC Berkeley STAT260讲义</h3>
+<p><strong>Lectures 15–16: Resilience Beyond TV Distance.</strong> UC Berkeley STAT260课程讲义，文件未标年份。</p>
+<ul>
+<li><a href="https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf" target="_blank" rel="noopener">课程原文</a></li>
+<li><strong>本站引用关系</strong>：E33区分TV的事件概率差与Wasserstein的最优运输成本，说明后者必须先指定函数或联合输出之间的基础距离。</li>
 </ul></div>
 
       </article>

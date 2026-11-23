@@ -23,7 +23,7 @@
         <span class="mark-block">NK</span>
         <span class="mark-text">Neural K 研究档案</span>
       </a>
-      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link active" href="post-upload.html">提交后增量</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link active" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
       <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/post-upload-e31.html" lang="en">EN</a></nav>
       <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
         <span aria-hidden="true">☰</span><span>目录</span>
@@ -37,6 +37,13 @@
         <div class="sidebar-label">本页目录</div>
         <nav class="toc"><div class="toc">
 <ul>
+<li><a href="#same-quotient">同商混合输入：不加幅度正则，也能缩短泛化等待</a><ul>
+<li><a href="#新约束从哪里来">新约束从哪里来</a></li>
+<li><a href="#泛化很早出现">泛化很早出现</a></li>
+<li><a href="#如何理解">如何理解</a></li>
+</ul>
+</li>
+<li><a href="#earlier-record">此前实验与原始说明</a></li>
 <li><a href="#2026-11-06-修订-幅度正则的机制解释">2026-11-06 修订：幅度正则的机制解释</a></li>
 <li><a href="#核心实验链">核心实验链</a></li>
 <li><a href="#公开报告入口">公开报告入口</a></li>
@@ -97,7 +104,62 @@
           <h1>E31：Loss、目标幅度与 grokking</h1>
           <p class="article-description">raw MSE、BCE 幅度对齐和目标幅度如何改变规则恢复与 grokking。</p>
         </header>
-        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="update-training-controls.html">目标幅度与范数训练干预</a><a href="interpretation-update.html">测度、幅度、复杂度与预测</a></nav><p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
+        <div class="article-body"><nav class="ledger-path" id="update-20261106" aria-label="2026年11月增补"><span>2026年11月增补</span><a href="update-training-controls.html">目标幅度与范数训练干预</a><a href="interpretation-update.html">测度、幅度、复杂度与预测</a></nav><p><a href="research-updates-latest.html">本次增补总览</a></p>
+<h2 id="same-quotient">同商混合输入：不加幅度正则，也能缩短泛化等待</h2>
+<p><strong>主要目的是突破原题样本空间较小的限制，通过扩展输入增加可训练样本和约束，进一步筛选候选函数。</strong> 不是把原来的算术函数换成更容易的函数，而是让只在有限原题上碰巧成立的竞争解释更难同时满足扩展任务。</p>
+<p>原题不是普通除法取余，而是在模97算术中求商q，使 <code>b*q ≡ a (mod 97)</code>，其中b不为0。9312道原题固定划成6518训练、2794测试。</p>
+<p>这次保留原Power两层Transformer、初始化seed和优化配置，只训练新增的混合组，<strong>没有幅度正则或weight decay</strong>。原题基线来自此前无正则的<code>ce_stable</code>运行，不是本次同时重跑。</p>
+<h3 id="新约束从哪里来">新约束从哪里来</h3>
+<p>仅从原训练集取两道商相同、分母不同且不互为相反数的题。分子位置的两个one-hot相加，分母位置也相加，目标仍是共同的商；每个不同符号的系数为1，不除以2。原题和混合题一起训练。</p>
+<p>例如把两个同商例子的输入叠加，是人为规定的一种扩展任务。它没有提供原测试题标签，也不等于增加21万条独立算术事实。审计穷举核验了214413个合法混合输入的商唯一性，全部配对仅来自训练题。</p>
+<h3 id="泛化很早出现">泛化很早出现</h3>
+<table>
+<thead>
+<tr>
+<th>Seed</th>
+<th style="text-align: right;">首次原训练题全对</th>
+<th style="text-align: right;">首次原测试≥99%</th>
+<th style="text-align: right;">首次原测试全对</th>
+<th style="text-align: right;">最后记录的原测试准确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td style="text-align: right;">2000</td>
+<td style="text-align: right;">3000</td>
+<td style="text-align: right;">12000</td>
+<td style="text-align: right;">99.89263%</td>
+</tr>
+<tr>
+<td>1</td>
+<td style="text-align: right;">2500</td>
+<td style="text-align: right;">2500</td>
+<td style="text-align: right;">5500</td>
+<td style="text-align: right;">100.00000%</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">3000</td>
+<td style="text-align: right;">3000</td>
+<td style="text-align: right;">6000</td>
+<td style="text-align: right;">100.00000%</td>
+</tr>
+</tbody>
+</table>
+<p>历史无正则基线到150550步，三个seed均未达到原测试99%；混合组在2500—3000步就达到。对照只比较同一原题任务的指标，不把混合总loss与原题loss混用。</p>
+<figure class="result-figure"><a href="assets/updates_20261123/figures/same_quotient.png" target="_blank" rel="noopener"><img src="assets/updates_20261123/figures/same_quotient.png" alt="混合组与历史无正则基线" loading="lazy"></a><figcaption>混合组与历史无正则基线</figcaption></figure>
+<p>运行在23327步手动停止。后5000步内，seed0测试错误0—6题，另两个0—1题；曾经满分不等于永久稳定满分。测试集参与了过程观察及预设停止条件，因此不能称为从未用于任何决策的最终盲测。</p>
+<h3 id="如何理解">如何理解</h3>
+<p>新增输入约束了原题之外的行为，可能排除一些只在有限原题上奏效的竞争解。<strong>结果支持“改变约束方式，可以显著改变原任务的学习过程”，而不是证明原算术规则突然变简单。</strong></p>
+<p>混合组呈现的是<strong>相对温和的泛化gap</strong>：训练表现仍领先，留出集则较早追上。它既不是数据非常充分时训练与验证几乎同步的极端，也不是训练loss已很低、验证表现却长时间落后再突然追上的强烈grokking。这个中间状态更像<a href="width-double-descent.html#post-fit-generalization-lag">此前Rule30靠近数据转折区时，gap先扩大后收窄的过程</a>；两条loss都下降也可以有gap，关键是下降速度与追上的时间差。</p>
+<p>这构成一条行为证据：在本研究的解释中，原版grokking不必与合成任务视为本质不同的现象，扩展约束后可以表现为更温和的同类学习过程。这里强调的是进展与落差的相似性，不声称两条loss逐步同步，也没有证明两项实验的loss差值形状或内部动力学完全相同。</p>
+<p>但两符号相加还改变了输入幅度。约束扩展、输入尺度、梯度与特征学习的贡献没有单独分离；本轮没有测静态体积，也不能据此证明加上幅度正则一定更好。历史对照的评估频率和作业安排不同，不报告纯算法墙钟加速倍数。</p>
+<p>协议：455424参数、239-token词表、宽128、4头、两层；Adam lr=0.001、10步warmup、batch512；稳定CE与普通CE数学相同。没有AMP、TF32或梯度裁剪。三个seed共用原题划分，不是三份独立数据集。</p>
+<p>ZIP、核心源码指纹、原题划分和混合输入核验通过；CPU FP64独立前向复算全部9312道原题，与服务器错题数一致。<a href="assets/updates_20261123/results.json">数字与来源</a> · <a href="assets/updates_20261123/sources.zip">源码快照包</a></p>
+<hr>
+<h2 id="earlier-record">此前实验与原始说明</h2>
+<p><strong>2026年10月更新：</strong> 本页保留原报告；<a href="#update-20261027">跳转至新增实验、复核和边界</a>。</p>
 <p>公开实验 E31 的核心不是某一个孤立的 loss 对照，而是一条在同一 Power 架构 mod97 任务上逐步展开的证据链：<strong>原版 grokking + 幅度对齐正则 → 原始 MSE 的目标幅度对照 → 小型网络上的幅度系列与静态复核</strong>。它检验的是 loss 所选择的输出联合分布如何改变规则恢复，而不是把“训练 CE 越低”当成唯一解释。</p>
 <h2 id="2026-11-06-修订-幅度正则的机制解释">2026-11-06 修订：幅度正则的机制解释</h2>
 <p><strong>旧机制解释已修订，实际观察保留。</strong> 幅度正则首先约束跨样本的 margin 分散；多分类形式还包括实际训练标签相对各非目标类的 margin 差异。它既可能提高低 margin，也可能降低高 margin 或缩小整体输出尺度，不指定共同的高幅度。因此不能把它自动等同于普遍增强简单性偏置，也不能从绝对方差下降单独推出相对拟合更均衡或更多噪声记忆。</p>

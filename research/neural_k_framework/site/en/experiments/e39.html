@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hard-threshold SMC versus training, noise diagnostics, volume limits, and conditional coding in joint compression.">
+  <title>E39 MNIST classification, label noise, and per-example loss · Neural K Research Archive</title>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../../assets/site.js"></script>
+</head>
+<body data-page-kind="experiment">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="../index.html" aria-label="Back to the research narrative">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K Research Archive</span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link active" href="../experiments/index.html">Experiments</a><a class="top-link" href="../research-updates-latest.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
+      <nav class="language-switch" aria-label="Language"><a href="../../experiments/e39.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>Contents</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="On this page">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">On this page</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#purpose-representable-solutions-versus-typically-selected-solutions">Purpose: representable solutions versus typically selected solutions</a></li>
+<li><a href="#a-clean-ten-class-comparison-first">A clean ten-class comparison first</a></li>
+<li><a href="#incorrect-labels-are-not-simply-unrepresentable">Incorrect labels are not simply unrepresentable</a></li>
+<li><a href="#four-1-000-example-comparisons-exploratory-scope-only">Four 1,000-example comparisons: exploratory scope only</a></li>
+<li><a href="#per-example-ce-is-a-useful-diagnostic-in-the-saved-particles">Per-example CE is a useful diagnostic in the saved particles</a></li>
+<li><a href="#conditional-code-cost">Related work: joint compression and incremental sample cost</a><ul>
+<li><a href="#connection-to-algorithmic-mutual-information">Connection to algorithmic mutual information</a></li>
+<li><a href="#what-carries-over-to-this-experiment">What carries over to this experiment</a></li>
+</ul>
+</li>
+<li><a href="#checks-and-scope">Checks and scope</a></li>
+</ul>
+</div>
+</nav>
+        <div class="sidebar-label experiment-label">Post-upload experiments</div><nav class="experiment-nav"><a class="experiment-nav-link" href="../experiments/e31.html"><span>E31</span><span>Loss and output amplitude</span></a><a class="experiment-nav-link" href="../experiments/e32.html"><span>E32</span><span>Random memory and cross-depth calibration</span></a><a class="experiment-nav-link" href="../experiments/e33.html"><span>E33</span><span>Cross-architecture output volume</span></a><a class="experiment-nav-link" href="../experiments/e34.html"><span>E34</span><span>Conditional rule duel</span></a><a class="experiment-nav-link" href="../experiments/e35.html"><span>E35</span><span>Frozen functions around grokking</span></a><a class="experiment-nav-link" href="../experiments/e36.html"><span>E36</span><span>Peleg/G&amp;C and cross-method training comparisons</span></a><a class="experiment-nav-link" href="../experiments/e37.html"><span>E37</span><span>Measure robustness and Gaussian alignment</span></a><a class="experiment-nav-link" href="../experiments/e38.html"><span>E38</span><span>Width, depth, and relative target mass</span></a><a class="experiment-nav-link" href="../experiments/e39.html"><span>E39</span><span>MNIST classification, label noise, and per-example loss</span></a><a class="experiment-nav-link" href="../experiments/e40.html"><span>E40</span><span>Self-training and loss-based pseudo-label filtering</span></a></nav>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">Experiment archive · 2026-11-23</div>
+          <h1>E39 MNIST classification, label noise, and per-example loss</h1>
+          <p class="article-description">Hard-threshold SMC versus training, noise diagnostics, volume limits, and conditional coding in joint compression.</p>
+        </header>
+        <div class="article-body"><p><strong>On real images, low-loss static sampling gives mean classification performance close to ordinary training. Incorrect labels make fitting harder and leave a per-example loss signal.</strong> Absolute volume estimates are not stable enough for precise, enormous volume ratios to serve as evidence.</p>
+<h2 id="purpose-representable-solutions-versus-typically-selected-solutions">Purpose: representable solutions versus typically selected solutions</h2>
+<p>A finite training-loss constraint can admit functions with both good and poor generalization. <strong>Finding an arbitrary low-loss solution therefore does not explain generalization; poorly generalizing functions may remain representable.</strong> The question is how reference-measure mass is distributed inside the candidate region, and what predictions result from weighting or sampling those candidates, rather than whether a good solution exists. Weighting or sampling alone guarantees nothing: well-generalizing candidates must carry sufficiently dominant mass.</p>
+<p>In this framework, actual training can be viewed as nonuniform sampling induced by initialization, data order, and optimization dynamics. Solomonoff induction instead mixes the predictions of compatible programs using prior weights. Both accounts consider candidate weights, but selecting a solution and averaging predictions are different operations. <strong>This does not establish that SGD samples the particular static conditional measure used here.</strong> Comparing their predictions is part of testing that relationship; see the <a href="../ait-connections.html">AIT account</a>.</p>
+<h2 id="a-clean-ten-class-comparison-first">A clean ten-class comparison first</h2>
+<p>The training set contains 200 images per class, 2,000 in total. A two-layer CNN has 2,410 parameters. SMC starts independently from a layerwise Gaussian prior and targets mean training CE≤threshold, evaluating the full training set for each proposal. There is no SGD warm start, frozen feature extractor, HMC likelihood weighting, or extra hard-fit condition.</p>
+<p>Two pools have 1,024 particles each; SGD and Adam each have 64 initializations. The table reports <strong>mean individual-network accuracy</strong>, not voting accuracy, on all 10,000 independent official test images.</p>
+<table>
+<thead>
+<tr>
+<th>Training CE upper bound</th>
+<th style="text-align: right;">SMC pool 0</th>
+<th style="text-align: right;">SMC pool 1</th>
+<th style="text-align: right;">SGD</th>
+<th style="text-align: right;">Adam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.30</td>
+<td style="text-align: right;">88.37%</td>
+<td style="text-align: right;">88.90%</td>
+<td style="text-align: right;">88.84%</td>
+<td style="text-align: right;">88.67%</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td style="text-align: right;">92.32%</td>
+<td style="text-align: right;">93.13%</td>
+<td style="text-align: right;">92.09%</td>
+<td style="text-align: right;">92.07%</td>
+</tr>
+<tr>
+<td>0.03</td>
+<td style="text-align: right;">93.31%</td>
+<td style="text-align: right;">93.57%</td>
+<td style="text-align: right;">92.81%</td>
+<td style="text-align: right;">92.83%</td>
+</tr>
+<tr>
+<td>0.01</td>
+<td style="text-align: right;">93.48%</td>
+<td style="text-align: right;">93.81%</td>
+<td style="text-align: right;">93.11%</td>
+<td style="text-align: right;">93.13%</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../../assets/updates_20261123/figures/mnist.png" target="_blank" rel="noopener"><img src="../../assets/updates_20261123/figures/mnist.png" alt="Ten-class predictions and per-example noise diagnostics" loading="lazy"></a><figcaption>Ten-class predictions and per-example noise diagnostics</figcaption></figure>
+<p>Training saves the first crossing observed every ten steps; SMC samples the whole sublevel event. Actual CE distributions are not identical. Restricting to CE 0.0099–0.0100 barely changes SMC means, but retains only 5 SGD and 10 Adam seeds, not a full matched-loss comparison of all seeds.</p>
+<p>At 0.01, mean per-image label-distribution TV between pools is 0.06686, similar to their differences from SGD. <strong>Close mean accuracy neither establishes equal full distributions nor certifies volume accuracy.</strong> Test accuracy rises slightly from 0.03 to 0.01 while test CE rises too; these metrics are not interchangeable.</p>
+<h2 id="incorrect-labels-are-not-simply-unrepresentable">Incorrect labels are not simply unrepresentable</h2>
+<p>A separate paired comparison adds the same 500 images to the original 2,000, using true or assigned incorrect labels. Three paired initial states and matched within-optimizer data orders give:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Steps to total CE≤0.01, added true labels</th>
+<th>Steps to the same bound, added wrong labels</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full-batch Adam</td>
+<td>85, 115, 99</td>
+<td>4,276, &gt;8,000, 7,155</td>
+</tr>
+<tr>
+<td>SGD, batch 250</td>
+<td>920, 1,150, 980</td>
+<td>All &gt;30,000</td>
+</tr>
+</tbody>
+</table>
+<p><code>&gt;</code> is a budget-censored lower bound, not a measured completion step. An independent fit check finds weights with total CE=0.009819 and perfect classification of both the original 2,000 and the added 500 incorrect labels. The model can represent such a fit. Training time and sampling difficulty are not automatically the same complexity measure.</p>
+<h2 id="four-1-000-example-comparisons-exploratory-scope-only">Four 1,000-example comparisons: exploratory scope only</h2>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Training constraint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>1,000 true-labeled images</td>
+</tr>
+<tr>
+<td>Add true</td>
+<td>Same base plus 50 fixed true-labeled images</td>
+</tr>
+<tr>
+<td>Add wrong</td>
+<td>Same base plus the same 50 images with assigned wrong labels</td>
+</tr>
+<tr>
+<td>Drop true</td>
+<td>Randomly remove 50 original true-labeled images: 950 true plus 50 wrong</td>
+</tr>
+</tbody>
+</table>
+<p>Each group uses its own mean CE≤0.1. Completed ordinary and strengthened budgets place wrong-label groups at higher estimated cost than true-label groups, <strong>but budget increases still change the estimates substantially and consistency checks have not all passed</strong>. We publish no absolute K or precise volume ratios here, nor a confirmed small deletion effect. Earlier unstable deep-tail estimates differing by thousands of bits are excluded from the public evidence.</p>
+<p>Using the same mean CE bound across different sample counts does not ensure nested events. Deleting examples under this protocol is not a fixed-total-loss set-inclusion experiment. Marginal rule/noise cost also depends on the current dataset: a difficult example may carry a real pattern not yet sufficiently supported.</p>
+<h2 id="per-example-ce-is-a-useful-diagnostic-in-the-saved-particles">Per-example CE is a useful diagnostic in the saved particles</h2>
+<p>Average each image's CE over particles, then rank images by that score. True/wrong-label identities are used only for retrospective evaluation:</p>
+<table>
+<thead>
+<tr>
+<th>Strengthened run</th>
+<th style="text-align: right;">Mean wrong-label CE / mean true-label CE</th>
+<th style="text-align: right;">Noise-detection AUROC</th>
+<th style="text-align: right;">Actual wrong labels among the 50 highest-CE images</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1,000 true + 50 wrong</td>
+<td style="text-align: right;">12.0×</td>
+<td style="text-align: right;">0.980</td>
+<td style="text-align: right;">35</td>
+</tr>
+<tr>
+<td>950 true + 50 wrong</td>
+<td style="text-align: right;">11.0×</td>
+<td style="text-align: right;">0.979</td>
+<td style="text-align: right;">34</td>
+</tr>
+</tbody>
+</table>
+<p>High loss is a cheap candidate-noise signal that does not require a fresh add/remove sampling experiment per image. It is not a perfect classifier or a certified statistic of the exact conditional distribution; representativeness of the saved samples remains a limitation. Actual training interventions using loss filtering appear in <a href="../experiments/e40.html">E40</a>.</p>
+<h2 id="conditional-code-cost">Related work: joint compression and incremental sample cost</h2>
+<p><strong>The question is not only how complex a dataset is, but how much more it costs to describe b after A is available.</strong> This background dependence motivates comparing true and incorrect labels on the same added images.</p>
+<p>In <em>Language Trees and Zipping</em> (2002), Benedetto, Caglioti, and Loreto compare texts through the extra compressed length when a short b follows a long A. Their relative-entropy estimate also subtracts the cost of b under its own language background B. <a href="https://www.youtube.com/watch?v=GlYgs6v2YfU" target="_blank" rel="noopener">Part 2 of 3Blue1Brown's series</a> prompted this discussion; the method is specified in <a href="https://arxiv.org/pdf/cond-mat/0108530#page=2" target="_blank" rel="noopener">equation (1) of the original paper</a>.</p>
+<p>Let C be actual compressed length in bits and <span class="math-inline">$A\Vert b$</span> denote concatenation:</p>
+<p>$$\Delta C(b\mid A)=C(A\Vert b)-C(A).$$</p>
+<p>This approximates the cost of encoding b using A's coding model; <strong>the increment itself is not KL divergence</strong>. For a fixed-length block distribution <span class="math-inline">$P_B$</span> and coding model <span class="math-inline">$Q_A$</span>, ideal probability coding gives:</p>
+<p>$$\mathbb E_{b\sim P_B}[-\log_2 Q_A(b)]=H(P_B)+D_{\mathrm{KL}}(P_B\Vert Q_A).$$</p>
+<p>These terms separate the source's own average cost from the mismatch penalty. Real gzip has finite windows, boundary overhead, and adaptation, so each file-size difference is not exact cross-entropy. Similarity clustering also does not independently establish historical linguistic ancestry.</p>
+<h3 id="connection-to-algorithmic-mutual-information">Connection to algorithmic mutual information</h3>
+<p>Universal prefix complexity satisfies:</p>
+<p>$$K(A,b)-K(A)=K(b\mid A^*)+O(1).$$</p>
+<p>Here <span class="math-inline">$A^*$</span> is a shortest program for A; conditioning only on A generally requires logarithmic error terms. Algorithmic mutual information measures the saving from a joint rather than separate description:</p>
+<p>$$I_{\mathrm{alg}}(A:b)=K(A)+K(b)-K(A,b)+O(1).$$</p>
+<p>Conditional cost asks how much remains to be paid; mutual information asks how much is saved; KL asks how much extra is paid on average for a mismatched probability model. They are related, not interchangeable. Expectation relations between algorithmic and Shannon quantities must account for the distribution and its description cost. <a href="https://arxiv.org/pdf/cs/0410002" target="_blank" rel="noopener">Grünwald and Vitányi, Sections 2.3 and 3</a></p>
+<h3 id="what-carries-over-to-this-experiment">What carries over to this experiment</h3>
+<p>Our measured quantity is Neural K under an architecture, prior, and loss constraint, not gzip length or universal K. For a normalized reference measure <span class="math-inline">$\mu$</span>, define <span class="math-inline">$K_\mu(E)=-\log_2\mu(E)$</span>. If adding a constraint really means taking an intersection, then, for positive relevant probabilities:</p>
+<p>$$K_\mu(E_A\cap E_b)-K_\mu(E_A)=-\log_2\mu(E_b\mid E_A).$$</p>
+<p>This is a conditional-probability identity following from the definition. <strong>The current protocol fixes a mean CE bound separately in each group and does not automatically give this intersection.</strong> The identity provides a precise conceptual reference, not certification of unstable K differences as conditional information.</p>
+<p>Our interpretation is that labels consistent with an established pattern may reuse representations, while exceptions may require distinguishing inputs and remembering labels. The cost of the same labels can therefore depend on the background. This does not make every true label cheap or every wrong label expensive; high loss can also reveal a real pattern not yet learned. Joint compression is cited as prior context, not as proof of the neural-volume mechanism or a remedy for sampling error.</p>
+<h2 id="checks-and-scope">Checks and scope</h2>
+<p>Saved predictions were recounted, convolutional forwards independently checked in NumPy, and result archives and completed-pool weight fingerprints verified. The 1,024 correlated particles are not 1,024 independent effective samples, and repeated pools do not prove global mixing. Raw images, weights, particles, and unstable volume tables are not included in the website package.</p>
+<p><a href="../../assets/updates_20261123/results.json">Numerical tables</a> · <a href="../../assets/updates_20261123/provenance.json">Source provenance</a> · <a href="../../assets/updates_20261123/sources.zip">Selected source snapshots</a> · <a href="../experiments/e36.html">E36 sampling/training comparisons</a></p></div>
+        <footer class="article-footer"><a href="../research-updates-latest.html">Back to this update</a></footer>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-23",
+  "kind": "curated_summary_not_raw_samples",
+  "architecture": {
+    "training_inputs": 384,
+    "confirmation_pairs": 5,
+    "rows": [
+      {"layout": "ordered", "mlp_exact_percent": 81.25, "mlp_sd": 2.60, "cnn_exact_percent": 99.98, "cnn_sd": 0.03, "mlp_transition": [456, 480], "cnn_transition": [288, 312]},
+      {"layout": "fixed_shuffle", "mlp_exact_percent": 81.25, "mlp_sd": 2.60, "cnn_exact_percent": 36.50, "cnn_sd": 7.57, "mlp_transition": [456, 480], "cnn_transition": [1040, 1048]}
+    ],
+    "addition_inputs": 2048,
+    "addition_layouts": [
+      {"layout": "aligned_two_channels", "mlp": 91.90, "cnn": 99.44},
+      {"layout": "interleaved_single_channel", "mlp": 91.91, "cnn": 96.65},
+      {"layout": "concatenated_single_channel", "mlp": 91.90, "cnn": 91.53}
+    ],
+    "neural_k_measured": false
+  },
+  "scaffolding": {
+    "task": "30-bit periodic Rule110, 6 steps, intermediate supervision at step 3",
+    "training_inputs": 65536,
+    "validation_inputs": 2048,
+    "test_inputs": 8192,
+    "first_validation_90_steps": {"direct": [3600, 3800, 3400], "hint": [3100, 3200, 3100]},
+    "final_step": 6000,
+    "test_exact_percent": {"direct": 99.3327, "hint": 99.7965},
+    "neural_k_measured": false
+  },
+  "same_quotient": {
+    "original_train": 6518,
+    "original_test": 2794,
+    "mixed_inputs": 214413,
+    "seeds": [0, 1, 2],
+    "first_train_perfect": [2000, 2500, 3000],
+    "first_test_99": [3000, 2500, 3000],
+    "first_test_perfect": [12000, 5500, 6000],
+    "last_test_percent": [99.89263, 100.0, 100.0],
+    "stopped_step": 23327,
+    "baseline": "historical ce_stable, not a concurrent rerun",
+    "baseline_steps_without_test_99": 150550,
+    "test_used_for_monitoring_and_stopping": true,
+    "amplitude_regularization": false,
+    "weight_decay": 0
+  },
+  "norm_response": {
+    "complete_orbits": 1991,
+    "expanded_functions": 65512,
+    "spearman_all": 0.994129,
+    "spearman_no_warning": 0.996106,
+    "rule_A": "0x0018",
+    "rule_B": "0x0FFA",
+    "frozen_gaussian_coefficients": [143.500, 129.662],
+    "spheres": [
+      {"radius": 34, "A_mass_advantage_bits": 32.978, "c_A": 76.927, "c_B": 81.674},
+      {"radius": 36, "A_mass_advantage_bits": 22.390, "c_A": 41.691, "c_B": 43.168},
+      {"radius": 40, "A_mass_advantage_bits": 18.002, "c_A": 23.288, "c_B": 24.297},
+      {"radius": 48, "A_mass_advantage_bits": 14.268, "c_A": 12.537, "c_B": 13.300},
+      {"radius": 64, "A_mass_advantage_bits": 11.123, "c_A": 6.541, "c_B": 7.229},
+      {"radius": 80, "A_mass_advantage_bits": 9.829, "c_A": 4.364, "c_B": 4.962},
+      {"radius": 96, "A_mass_advantage_bits": 8.672, "c_A": 3.286, "c_B": 3.778}
+    ],
+    "unresolved_radii": [32],
+    "full_window_order_is_not_local_order": true
+  },
+  "mnist": {
+    "parameters": 2410,
+    "clean_train": 2000,
+    "test": 10000,
+    "particles_per_pool": 1024,
+    "training_seeds_per_optimizer": 64,
+    "clean_accuracy_percent": [
+      {"ce": 0.3, "pool0": 88.37, "pool1": 88.90, "sgd": 88.84, "adam": 88.67},
+      {"ce": 0.1, "pool0": 92.32, "pool1": 93.13, "sgd": 92.09, "adam": 92.07},
+      {"ce": 0.03, "pool0": 93.31, "pool1": 93.57, "sgd": 92.81, "adam": 92.83},
+      {"ce": 0.01, "pool0": 93.48, "pool1": 93.81, "sgd": 93.11, "adam": 93.13}
+    ],
+    "final_pool_label_tv": 0.06686,
+    "fit_time_steps": {"adam_true": [85, 115, 99], "adam_wrong": [4276, null, 7155], "adam_wrong_censor": 8000, "sgd_true": [920, 1150, 980], "sgd_wrong": [null, null, null], "sgd_wrong_censor": 30000},
+    "noise_diagnostics": [
+      {"case": "plus50_wrong", "ce_ratio_rounded": 12.0, "auc_rounded": 0.980, "wrong_in_top50": 35},
+      {"case": "drop50_true", "ce_ratio_rounded": 11.0, "auc_rounded": 0.979, "wrong_in_top50": 34}
+    ],
+    "noise_ce_upper_bound": 0.1,
+    "absolute_K_published": false,
+    "deletion_effect_confirmed": false,
+    "volume_consistency_passed": false
+  },
+  "pseudolabel": {
+    "datasets": 4,
+    "initializations_per_dataset": 4,
+    "original_true_labels_protected": true,
+    "mask_unit": "pseudo-label output bit, not whole example",
+    "mask_fraction": 0.2,
+    "baseline_848": {"initial_exact_percent": 94.4912, "continued_true": 95.2608, "self_training": 98.5315, "improved_pairs": 16},
+    "initial_true_labels": 784,
+    "total_updates": 130000,
+    "test_inputs": 32768,
+    "stages": ["Baseline", "Round 1", "Round 2", "Round 3", "Round 4", "Round 5", "Final tail"],
+    "exact_percent": {
+      "True labels only": [60.5560, 60.7687, 60.9562, 61.1099, 61.2267, 61.3197, 61.4893],
+      "Self-training": [60.5560, 64.0705, 66.1123, 67.0521, 67.6701, 68.0792, 67.9106],
+      "High-loss masking": [60.5560, 68.0811, 77.0601, 83.2098, 87.1372, 89.3908, 90.2149],
+      "Random masking": [60.5560, 64.7402, 67.0595, 68.3012, 69.0157, 69.4233, 69.4456]
+    },
+    "final_bit_percent": [97.88690, 98.28318, 99.61703, 98.38737],
+    "wrong_bit_recall_percent": [87.41, 89.97, 91.71, 92.97, 92.84],
+    "wrong_fraction_among_masked_percent": [9.54, 7.41, 4.98, 3.36, 2.41]
+  }
+}

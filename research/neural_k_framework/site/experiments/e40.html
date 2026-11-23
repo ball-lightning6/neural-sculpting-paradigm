@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="保留原始真标签，比较直接续训、自训练、高loss屏蔽和等量随机屏蔽。">
+  <title>E40 伪标签自训练与loss筛噪 · Neural K 研究档案</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../assets/site.js"></script>
+</head>
+<body data-page-kind="experiment">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="../index.html" aria-label="返回研究主文">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K 研究档案</span>
+      </a>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="../index.html">研究主文</a><a class="top-link" href="../theory-core.html">理论核心</a><a class="top-link active" href="../experiments/index.html">实验索引</a><a class="top-link" href="../research-updates-latest.html">研究进展</a><a class="top-link" href="../references.html">参考文献</a><a class="top-link" href="../evidence-ledger.html">证据总账</a></nav>
+      <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="../en/experiments/e40.html" lang="en">EN</a></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>目录</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="本页目录">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">本页目录</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#第一步-接近学会时-自训练有没有收益">第一步：接近学会时，自训练有没有收益</a></li>
+<li><a href="#第二步-更弱的起点-比较四种方法">第二步：更弱的起点，比较四种方法</a></li>
+<li><a href="#高loss能找到多少错误标签">高loss能找到多少错误标签</a></li>
+<li><a href="#能支持什么">能支持什么</a></li>
+</ul>
+</div>
+</nav>
+        <div class="sidebar-label experiment-label">提交后增量实验</div><nav class="experiment-nav"><a class="experiment-nav-link" href="../experiments/e31.html"><span>E31</span><span>Loss 与幅度对齐</span></a><a class="experiment-nav-link" href="../experiments/e32.html"><span>E32</span><span>随机记忆与跨层标定</span></a><a class="experiment-nav-link" href="../experiments/e33.html"><span>E33</span><span>跨架构联合输出体积</span></a><a class="experiment-nav-link" href="../experiments/e34.html"><span>E34</span><span>条件规则决斗</span></a><a class="experiment-nav-link" href="../experiments/e35.html"><span>E35</span><span>Mod97 冻结函数决斗</span></a><a class="experiment-nav-link" href="../experiments/e36.html"><span>E36</span><span>Peleg/G&amp;C 与跨方法训练对照</span></a><a class="experiment-nav-link" href="../experiments/e37.html"><span>E37</span><span>测度鲁棒性与 Gaussian 对应</span></a><a class="experiment-nav-link" href="../experiments/e38.html"><span>E38</span><span>宽深扫描与相对目标质量</span></a><a class="experiment-nav-link" href="../experiments/e39.html"><span>E39</span><span>MNIST十分类、错标与逐样本loss</span></a><a class="experiment-nav-link" href="../experiments/e40.html"><span>E40</span><span>伪标签自训练与loss筛噪</span></a></nav>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">实验档案 · 2026-11-23</div>
+          <h1>E40 伪标签自训练与loss筛噪</h1>
+          <p class="article-description">保留原始真标签，比较直接续训、自训练、高loss屏蔽和等量随机屏蔽。</p>
+        </header>
+        <div class="article-body"><p><strong>没有新增独立真标签，不等于继续训练的结果必然不变。</strong> 在一个样本不足的Rule30任务中，反复加入自身预测改善了泛化；再按相对loss屏蔽部分伪标签，改善更大。</p>
+<p>这项实验的出发点不是另立一种泛化理论，而是直接检验：<strong>把自己的预测加进训练集继续训练，会不会改善结果？</strong> 最初的猜想是“没有新信息，平均而言就不应改善”；配对实验的收益表明，这个推论需要修正。没有新增独立真标签，并不意味着现有信息的利用方式、训练约束和优化过程没有改变。</p>
+<p>任务是30位周期初态经过一步Rule30，输出30位终态。模型为41630参数的三层128宽MLP，GELU、LayerNorm；AdamW lr=0.001、weight decay=0、batch256，无幅度正则。</p>
+<h2 id="第一步-接近学会时-自训练有没有收益">第一步：接近学会时，自训练有没有收益</h2>
+<p>848条原始真标签，4份训练集各4个初始化，共16个父模型。先训练40000步，原训练集已经全对，盲测整串准确率平均94.49%。随后每轮增加2048个自身hard预测，冻结并累积，共五轮；每轮各组都训练10000步。</p>
+<table>
+<thead>
+<tr>
+<th>最终分支</th>
+<th style="text-align: right;">独立盲测30位全对率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只继续训练原真标签</td>
+<td style="text-align: right;">95.2608%</td>
+</tr>
+<tr>
+<td>累积自身伪标签</td>
+<td style="text-align: right;">98.5315%</td>
+</tr>
+</tbody>
+</table>
+<p>16对全部改善。这是有限预算下的自训练收益，不是无穷训练极限，也不证明从没有信息的地方创造了新事实。输入覆盖、监督权重、置信度和优化轨迹都发生了改变。</p>
+<h2 id="第二步-更弱的起点-比较四种方法">第二步：更弱的起点，比较四种方法</h2>
+<p>初始数据降到784条。独立pilot选择这一档，正式父模型先训练60000步；共同盲测起点约60.56%整串正确。每个父模型连同Adam状态复制为四支，仍是4份数据×4个初始化。</p>
+<p>每轮使用相同的2048个新输入，各伪标签组由自己的当前模型生成标签。筛噪组先联合训练5000步，再在本批61440个输出bit中屏蔽相对BCE最高的20%，随后训练5000步。随机组在同一时刻屏蔽同样数量。五轮后所有组再续训20000步，最终总计130000步。</p>
+<p><strong>屏蔽的是伪标签bit，不是整条样本；原真标签始终保留、不改标。</strong> 新样本真值只在筛选之后用于评估，未参与排序或修正。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th style="text-align: right;">盲测30位全对率</th>
+<th style="text-align: right;">盲测逐bit准确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>仅真标签续训</td>
+<td style="text-align: right;">61.4893%</td>
+<td style="text-align: right;">97.88690%</td>
+</tr>
+<tr>
+<td>累积自身伪标签</td>
+<td style="text-align: right;">67.9106%</td>
+<td style="text-align: right;">98.28318%</td>
+</tr>
+<tr>
+<td>高loss屏蔽20%</td>
+<td style="text-align: right;"><strong>90.2149%</strong></td>
+<td style="text-align: right;"><strong>99.61703%</strong></td>
+</tr>
+<tr>
+<td>等量随机屏蔽20%</td>
+<td style="text-align: right;">69.4456%</td>
+<td style="text-align: right;">98.38737%</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/updates_20261123/figures/pseudolabel.png" target="_blank" rel="noopener"><img src="../assets/updates_20261123/figures/pseudolabel.png" alt="四种方法的五轮学习与共同续训" loading="lazy"></a><figcaption>四种方法的五轮学习与共同续训</figcaption></figure>
+<p>高loss组比普通伪标签组提高22.30个百分点，比随机屏蔽提高20.77个百分点，两种比较都是16/16改善。普通伪标签比直接续训是15/16改善。随机对照表明，收益不能仅由减少伪标签数量或提高真标签相对权重解释。</p>
+<h2 id="高loss能找到多少错误标签">高loss能找到多少错误标签</h2>
+<p>五批中屏蔽20%的bit，识别并去掉了约87%—93%的错标。但错误原本占比很低：<strong>被屏蔽的bit中，真正错误的只有约2.4%—9.5%，多数仍是正确伪标签。</strong> 它是一个刻意激进的筛选，不是完美识别。</p>
+<p>此前848样本的诊断还发现，错误伪标签能够被训练到很高的错误置信度。因此不能用“错误标签一定低置信度”作保证；这里比较的是训练一段时间后对冻结伪标签的相对loss，效果最终由独立盲测检验。</p>
+<h2 id="能支持什么">能支持什么</h2>
+<p>一种可能的解释是：当初始数据已经包含较多指向真实规则的信息时，模型对新输入的预测大部分bit已正确。把它们作为固定标签继续训练，能扩展输入覆盖并强化原本不够确定的正确预测，收益可能超过部分错标的损害。这是对当前结果的机制猜想，尚未把各因素单独分离，也不能推出从任意弱的起点自训练都会有效。</p>
+<p>后续的“幅度筛选”承接了<a href="../experiments/e39.html">E39中区分规则与噪声的诊断思路</a>：先看哪些新增目标与已有学习结果持续不协调，再尝试屏蔽它们。这里具体按冻结伪标签的相对BCE排序，不是按logit绝对值越大越该删除。MNIST实验主要观察诊断信号，本实验则把信号用于实际训练干预，并加入随机屏蔽对照。</p>
+<p>这是一种无需新增真标签的闭环训练技巧。它改变了现有信息被使用的方式，并不替代真实数据，也没有证明所有任务上都会改善。高loss可能来自噪声，也可能来自真正困难的规律；原始可信监督受到保护是本协议的重要条件。</p>
+<p>不同分支后期会生成不同标签，因此比较的是整套自训练流程，不是固定教师标签上的单因素筛选。各组更新步数相同，但不是严格等计算量。16个初始化分属于4个数据集，不是16份独立数据集。</p>
+<p>新32768条盲测输入与旧实验输入严格去重；所有轮次结束后统一评分。真标签保护、筛选mask、教师预测和端点预测均独立复算通过。<a href="../assets/updates_20261123/results.json">数值表</a> · <a href="../assets/updates_20261123/provenance.json">来源与指纹</a> · <a href="../assets/updates_20261123/sources.zip">源码快照</a> · <a href="../experiments/e39.html">MNIST中的loss诊断</a></p></div>
+        <footer class="article-footer"><a href="../research-updates-latest.html">返回本次增补总览</a></footer>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

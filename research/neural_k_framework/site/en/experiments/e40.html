@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Preserving original labels while comparing continued training, self-training, loss filtering, and random masking.">
+  <title>E40 Self-training and loss-based pseudo-label filtering · Neural K Research Archive</title>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../../assets/site.js"></script>
+</head>
+<body data-page-kind="experiment">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="../index.html" aria-label="Back to the research narrative">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K Research Archive</span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="../index.html">Research</a><a class="top-link" href="../theory-core.html">Core Theory</a><a class="top-link active" href="../experiments/index.html">Experiments</a><a class="top-link" href="../research-updates-latest.html">Updates</a><a class="top-link" href="../references.html">References</a><a class="top-link" href="../evidence-ledger.html">Evidence</a></nav>
+      <nav class="language-switch" aria-label="Language"><a href="../../experiments/e40.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>Contents</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="On this page">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">On this page</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#first-self-training-near-successful-generalization">First: self-training near successful generalization</a></li>
+<li><a href="#second-four-methods-from-a-weaker-starting-point">Second: four methods from a weaker starting point</a></li>
+<li><a href="#how-many-incorrect-labels-are-identified">How many incorrect labels are identified?</a></li>
+<li><a href="#what-follows">What follows</a></li>
+</ul>
+</div>
+</nav>
+        <div class="sidebar-label experiment-label">Post-upload experiments</div><nav class="experiment-nav"><a class="experiment-nav-link" href="../experiments/e31.html"><span>E31</span><span>Loss and output amplitude</span></a><a class="experiment-nav-link" href="../experiments/e32.html"><span>E32</span><span>Random memory and cross-depth calibration</span></a><a class="experiment-nav-link" href="../experiments/e33.html"><span>E33</span><span>Cross-architecture output volume</span></a><a class="experiment-nav-link" href="../experiments/e34.html"><span>E34</span><span>Conditional rule duel</span></a><a class="experiment-nav-link" href="../experiments/e35.html"><span>E35</span><span>Frozen functions around grokking</span></a><a class="experiment-nav-link" href="../experiments/e36.html"><span>E36</span><span>Peleg/G&amp;C and cross-method training comparisons</span></a><a class="experiment-nav-link" href="../experiments/e37.html"><span>E37</span><span>Measure robustness and Gaussian alignment</span></a><a class="experiment-nav-link" href="../experiments/e38.html"><span>E38</span><span>Width, depth, and relative target mass</span></a><a class="experiment-nav-link" href="../experiments/e39.html"><span>E39</span><span>MNIST classification, label noise, and per-example loss</span></a><a class="experiment-nav-link" href="../experiments/e40.html"><span>E40</span><span>Self-training and loss-based pseudo-label filtering</span></a></nav>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">Experiment archive · 2026-11-23</div>
+          <h1>E40 Self-training and loss-based pseudo-label filtering</h1>
+          <p class="article-description">Preserving original labels while comparing continued training, self-training, loss filtering, and random masking.</p>
+        </header>
+        <div class="article-body"><p><strong>Adding no independent true labels does not imply that continued training must have unchanged performance.</strong> In a data-limited Rule30 task, repeated self-labeling improves generalization; masking selected high-loss pseudo-labels improves it further.</p>
+<p>The experiment did not begin as a separate theory of generalization. Its direct question was: <strong>does adding the model's own predictions to its training set improve subsequent training?</strong> The initial conjecture was that no new information should imply no average improvement. Gains in the paired experiment revise that inference: adding no independent true labels does not leave the use of existing information, training constraints, or optimization unchanged.</p>
+<p>The task maps a 30-bit periodic initial state to one Rule30 step. A three-hidden-layer, 128-wide GELU/LayerNorm MLP has 41,630 parameters. AdamW uses lr=0.001, weight decay=0, and batch 256, with no amplitude regularizer.</p>
+<h2 id="first-self-training-near-successful-generalization">First: self-training near successful generalization</h2>
+<p>There are 848 original true-labeled examples, four datasets and four initializations per dataset, giving 16 parent models. After 40,000 updates, training classification is perfect and mean blind-test exact accuracy is 94.49%. Each subsequent round adds 2,048 hard predictions, frozen and accumulated, for five rounds of 10,000 updates each in both branches.</p>
+<table>
+<thead>
+<tr>
+<th>Final branch</th>
+<th style="text-align: right;">Independent blind-test 30-bit exact accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Continue on original true labels only</td>
+<td style="text-align: right;">95.2608%</td>
+</tr>
+<tr>
+<td>Accumulate self-generated pseudo-labels</td>
+<td style="text-align: right;">98.5315%</td>
+</tr>
+</tbody>
+</table>
+<p>All 16 pairs improve. This is a finite-budget self-training gain, not an infinite-time limit or evidence that new facts arise without information. Input coverage, supervision weights, confidence, and optimization trajectories change.</p>
+<h2 id="second-four-methods-from-a-weaker-starting-point">Second: four methods from a weaker starting point</h2>
+<p>The original dataset is reduced to 784 examples, selected by a separate pilot. Formal parents train for 60,000 updates and start at about 60.56% blind-test exact accuracy. Each model and its Adam state are copied into four branches, again four datasets times four initializations.</p>
+<p>Each round supplies the same 2,048 new inputs, with each pseudo-label branch generating its own current labels. The filtering branch trains jointly for 5,000 updates, masks the highest-BCE 20% of the current batch's 61,440 output bits, then trains for another 5,000 updates. The random branch masks the same number at the same point. After five rounds, all branches continue for another 20,000 updates, reaching 130,000 total updates.</p>
+<p><strong>Masking applies to pseudo-label bits, not whole examples. Original true labels are never removed or changed.</strong> New-example truths are used only after selection for retrospective evaluation, not ranking or correction.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th style="text-align: right;">Blind-test 30-bit exact accuracy</th>
+<th style="text-align: right;">Blind-test bit accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Continue on true labels only</td>
+<td style="text-align: right;">61.4893%</td>
+<td style="text-align: right;">97.88690%</td>
+</tr>
+<tr>
+<td>Accumulate self-generated labels</td>
+<td style="text-align: right;">67.9106%</td>
+<td style="text-align: right;">98.28318%</td>
+</tr>
+<tr>
+<td>Mask highest-loss 20%</td>
+<td style="text-align: right;"><strong>90.2149%</strong></td>
+<td style="text-align: right;"><strong>99.61703%</strong></td>
+</tr>
+<tr>
+<td>Randomly mask 20%</td>
+<td style="text-align: right;">69.4456%</td>
+<td style="text-align: right;">98.38737%</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../../assets/updates_20261123/figures/pseudolabel.png" target="_blank" rel="noopener"><img src="../../assets/updates_20261123/figures/pseudolabel.png" alt="Five rounds and the shared final continuation" loading="lazy"></a><figcaption>Five rounds and the shared final continuation</figcaption></figure>
+<p>Loss filtering gains 22.30 percentage points over ordinary pseudo-labeling and 20.77 over random masking, improving all 16 pairs in both comparisons. Ordinary pseudo-labeling improves 15/16 pairs versus continued true-label training. The random control shows that fewer pseudo-label targets or greater relative true-label weight does not explain the full gain.</p>
+<h2 id="how-many-incorrect-labels-are-identified">How many incorrect labels are identified?</h2>
+<p>Masking 20% of bits removes about 87–93% of wrong labels in each round. Wrong labels are initially rare, however: <strong>only about 2.4–9.5% of masked bits are actually wrong; most removed pseudo-label bits are correct.</strong> This is deliberately aggressive filtering, not perfect identification.</p>
+<p>The earlier 848-example diagnostic also finds wrong pseudo-labels that become confidently memorized. There is no guarantee that wrong labels retain low confidence. This protocol ranks relative loss against frozen pseudo-labels after a period of joint training and assesses the benefit on an independent blind test.</p>
+<h2 id="what-follows">What follows</h2>
+<p>One possible mechanism is that the initial data already contain substantial information about the true rule, so most predicted bits on new inputs are correct. Reusing them as fixed targets broadens input coverage and reinforces correct predictions that were previously uncertain; these benefits may outweigh the harm from some wrong labels. This remains a mechanism hypothesis, not an isolation of each contributing factor or a guarantee that self-training works from arbitrarily weak starting points.</p>
+<p>The subsequent amplitude-based filtering follows the <a href="../experiments/e39.html">rule-versus-noise diagnostic in E39</a>: identify added targets that remain relatively inconsistent with what has been learned, then test masking them. The implemented score is relative BCE against frozen pseudo-labels, not the absolute logit magnitude. Whereas MNIST primarily supplies a diagnostic observation, this experiment uses the signal as a training intervention and includes a random-masking control.</p>
+<p>This is a closed-loop training technique without additional true labels. It changes how existing information is used; it neither replaces genuine new data nor establishes universal improvement. High loss may indicate noise or a difficult real pattern. Protecting the original trusted supervision is an important condition of this protocol.</p>
+<p>Later branches generate different labels, so the experiment compares complete self-training procedures, not filtering under a single fixed teacher. Update counts match, but computation is not strictly equal. The 16 initializations belong to four datasets, not 16 independent dataset repetitions.</p>
+<p>The new 32,768-input blind test is disjoint from inputs used in the preceding experiment, and all stages are scored after training completes. True-label protection, masks, teacher predictions, and endpoint predictions passed independent checks. <a href="../../assets/updates_20261123/results.json">Tables</a> · <a href="../../assets/updates_20261123/provenance.json">Provenance</a> · <a href="../../assets/updates_20261123/sources.zip">Source snapshots</a> · <a href="../experiments/e39.html">MNIST loss diagnostics</a></p></div>
+        <footer class="article-footer"><a href="../research-updates-latest.html">Back to this update</a></footer>
+      </article>
+    </main>
+  </div>
+</body>
+</html>
