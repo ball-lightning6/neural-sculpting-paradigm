@@ -42,7 +42,10 @@
 <li><a href="#3-四点-xor-面与-dead-bits">3. 四点 XOR 面与 dead bits</a></li>
 <li><a href="#4-全目标代理-频率失败与排名命中并存">4. 全目标代理：频率失败与排名命中并存</a></li>
 <li><a href="#5-四样本普查与真实训练面板">5. 四样本普查与真实训练面板</a></li>
-<li><a href="#6-宽-cnn-三种时间与-loss-口径">6. 宽 CNN：三种时间与 loss 口径</a></li>
+<li><a href="#6-宽-cnn-三种时间与-loss-口径">6. 宽 CNN：三种时间与 loss 口径</a><ul>
+<li><a href="#training-time-agreement">6.1 旧训练进度曲线：agreement先升、后降、再升</a></li>
+</ul>
+</li>
 <li><a href="#7-smc-比较不能被优化器差异豁免">7. SMC 比较不能被优化器差异豁免</a></li>
 <li><a href="#8-关联实验与未决项">8. 关联实验与未决项</a></li>
 <li><a href="#9-复算-哈希与审计分级">9. 复算、哈希与审计分级</a></li>
@@ -471,6 +474,78 @@ $$</div>
 <!-- P28 -->
 <p><img alt="宽 CNN 时间与多 seed 系综" src="assets/updates_20261106/consensus/wide_cnn_ensembles.png">
 左侧比较两种明确区分的 agreement，右侧只连接晚期起终点 BCE 中位数，不暗示中间 loss 单调或达到平稳分布。</p>
+<h3 id="training-time-agreement">6.1 旧训练进度曲线：agreement先升、后降、再升</h3>
+<!-- P37 -->
+<p>2026-12-06将早期过拟合研究的这条曲线接回理论框架，不新增E编号，不重跑训练。<a href="assets/updates_20261106/consensus/grokking_agreement_time_axis_curve.csv">原始汇总CSV</a>与<a href="assets/updates_20261106/consensus/grokking_agreement_time_axis_metadata.json">原始元数据</a>复制自仓库的research/overfitting_related_research/results_function_posterior_sampling目录：3000个训练输入、5000个未见probe、8个seed，训练到3000步。元数据的task_name写rule30_layer1，数据文件名写layer2，存在历史层数命名不一致；这里仅称Rule30记录，不据此比较演化深度，也没有重新验证原始数据生成过程。</p>
+<!-- T09 -->
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th style="text-align: right;">训练逐bit准确率（%）</th>
+<th style="text-align: right;">未见逐bit准确率（%）</th>
+<th style="text-align: right;">未见整例准确率（%）</th>
+<th style="text-align: right;">跨seed逐bit agreement（%）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td style="text-align: right;">49.9674</td>
+<td style="text-align: right;">49.7844</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">50.0477</td>
+</tr>
+<tr>
+<td>40</td>
+<td style="text-align: right;">65.0025</td>
+<td style="text-align: right;">62.5674</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">92.6134</td>
+</tr>
+<tr>
+<td>100</td>
+<td style="text-align: right;">97.0342</td>
+<td style="text-align: right;">76.6883</td>
+<td style="text-align: right;">0.0775</td>
+<td style="text-align: right;">78.9625</td>
+</tr>
+<tr>
+<td>150</td>
+<td style="text-align: right;">99.9954</td>
+<td style="text-align: right;">91.2451</td>
+<td style="text-align: right;">8.9325</td>
+<td style="text-align: right;">88.3746</td>
+</tr>
+<tr>
+<td>200</td>
+<td style="text-align: right;">100.0000</td>
+<td style="text-align: right;">95.8435</td>
+<td style="text-align: right;">31.5400</td>
+<td style="text-align: right;">93.6255</td>
+</tr>
+<tr>
+<td>400</td>
+<td style="text-align: right;">100.0000</td>
+<td style="text-align: right;">98.9550</td>
+<td style="text-align: right;">74.1400</td>
+<td style="text-align: right;">98.1496</td>
+</tr>
+<tr>
+<td>3000</td>
+<td style="text-align: right;">100.0000</td>
+<td style="text-align: right;">99.8138</td>
+<td style="text-align: right;">94.5700</td>
+<td style="text-align: right;">99.6368</td>
+</tr>
+</tbody>
+</table>
+<!-- P38 -->
+<p>这里每个时点比较不同seed的预测，不是同一个seed的跨时间配对，也不是完整函数碰撞。早期agreement很高而准确率不高，随后准确率提高而agreement下降，已经说明高共识不等于正确。后期训练逐bit全对之后，未见准确率和共识仍继续变化；最终也没有把有限probe的高准确率写成全输入域精确恢复。</p>
+<!-- P39 -->
+<p>静态框架提供一种更完整的解释：宽松要求允许共享粗糙预测；要求收紧后，不同模型在不同困难位置采用不同实现，旧共识被打散；最后更充分的解释及较经济的可行实现重新集中。数据足够支持最终泛化，不意味着高loss阶段所有约束都已被充分兑现。hard-fit之后仍可有不同margin分配，因此晚期回升可能同时包含训练精度结构变化和可行候选内的差异收缩，不能仅由曲线分离两者，更不能把它当作已测得的静态SMC分布。</p>
+<!-- P40 -->
+<p>本次增加的是理论联系和旧汇总的公开读取。<a href="assets/updates_20261106/consensus/verify_time_curve.py">verify_time_curve.py</a>只用标准库检查元数据、数值范围及双语表格是否忠实转录CSV，并输出现有附件哈希；不恢复逐模型预测、估计置信区间或验证训练机制。原有recompute.py及历史审计记录保持其原核验范围。可单独运行：python -B verify_time_curve.py。</p>
 <h2 id="7-smc-比较不能被优化器差异豁免">7. SMC 比较不能被优化器差异豁免</h2>
 <!-- P29 -->
 <p>E36 的既有验证扩展（来源：<code>research/neural_k_framework/experiments/experiment_36_peleg_g_and_c_validation/VALIDATION_EXTENSION_20261027.md</code>）是背景，不计作本次新增实验：在 BCE 小于等于 1e-5，增强 SMC 平均准确率为 75.59%/75.16%，SGD lr=0.001 为 79.68%/77.25%，保留约 4.08/2.09 pp 的指定协议预测偏差。实际平均 BCE，SGD 约 9.2e-6/9.4e-6，SMC 约 6.8e-6/7.0e-6，不能说 SGD 因落到更低平均 loss 才更准。本次最终 80.109%/78.333% 不能替换旧同节点的数值，也不能把两次 cohort 编号直接配对。</p>

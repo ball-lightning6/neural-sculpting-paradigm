@@ -42,6 +42,14 @@ All four records reach evaluation BCE below 0.0001, supporting learning without 
 
 These experiments connect to the early claim that networks learn structure: a basic-symbol codebook and positional conversion can be reused across many examples, so changing surface form need not destroy the compressibility of task relations. Encoding nevertheless belongs to the neural reference language and can alter loss geometry, candidate mass and learning cost. The evidence concerns learnability under specific re-encodings, not invariance to arbitrary encoding or a guarantee that randomly indexing the entire input space remains equally easy.
 
+### 1.2 Feature Learning and Scope across Tasks {#features-and-task-scope}
+
+The framework primarily observes macroscopic input-output distributions; it does not freeze hidden features. If R_U(theta) records hidden representations, the same loss-conditioned parameters induce a joint distribution of R_U and Z_U. Asking which features are learned examines internal statistics of this ensemble; asking why generalization occurs first examines its unseen-input readouts. Reused computation, representations and structure may reduce implementation cost, connecting E08 and rule-OOD experiments. But one function can have different internal implementations, so prediction agreement does not establish unique features or Platonic representations.
+
+Encoding, training constraints, implementation mass and decoding need not be limited to classification. Regression, detection, segmentation, image transformation and generation raise the same question: among implementations left compatible with finite training data, why do some extensions remain useful on unseen inputs? For generation, randomness or conditioning can be included in the system and conditional output distributions studied, without requiring one image per text description. Mode collapse is not identical to overfitting; GAN joint objectives, diffusion processes and different losses need their own specifications.
+
+What is unified is the question and measurement level, not a claim that the BCE contraction formula has been established on all these tasks. Using measured volume and training correspondence before a complete microscopic derivation is a deliberate scope choice. Not deriving every feature-formation mechanism neither erases existing macroscopic evidence nor makes feature-learning research pointless.
+
 ## 2 Priors and Contraction Are Different Readings of the Same Joint Distribution
 
 A function prior integrates over all continuous outputs within a decoded cell; equal-amplitude targets, mean BCE and pointwise BCE bounds select different subsets of that output space. They derive from the same underlying object, but are not the same integral.
@@ -61,6 +69,29 @@ K_f(t)-K_f(t_0)=\int_{t_0}^{t}\kappa_f(u)\,du.
 $$
 
 This explains the close connection between bias at a fixed section and a contraction profile; it also requires retaining the starting mass, coordinate and entire integration path. Knowing a slope over one segment does not determine the original prior, nor do identically named thresholds in different losses represent the same precision.
+
+### 2.1 Allocating Precision across Examples at One Mean Loss {#training-precision-allocation}
+
+Mean loss below epsilon specifies a total budget, not equal loss on every example. Training outputs retain a distribution within that event, and implementation mass also influences differences in precision. If handling a difficult branch more precisely loses more mass, typical implementations may leave it at higher loss. Yet pushing easy-example loss excessively low also costs mass, so imbalance cannot be amplified without cost. This is a static conditional-distribution balance, not an added assumption that the network explicitly maximizes volume.
+
+E31's XOR–OR experiment provides a direct reading. The two equally weighted branches of g=(a XOR b) OR c have the following static-sampling losses under a mean-BCE limit of 0.001:
+
+| Branch | Mean BCE: mean constraint only | Mean BCE: amplitude alignment |
+|---|---:|---:|
+| c=0, XOR branch | 0.0018534 | 0.0009212 |
+| c=1, constant branch | 0.0001242 | 0.0009130 |
+
+The mean-only branch losses differ by about 15 times. Changing constraints changes both precision allocation and the f/g volume ordering. This measures allocation within one complete target; it does not turn two full-target events into one fixed-D competing posterior. [Original report and protocol](experiments/experiment_31_loss_amplitude_grokking/XOR_OR_ALIGNMENT_20261027.md)
+
+One can further measure the mass cost of making an additional example more precise. Let Q_epsilon be the parameter distribution conditioned on the overall loss requirement and ell_i the loss of example i:
+
+$$
+C_i(u;\epsilon)=-\log_2\Pr_{Q_\epsilon}[\ell_i\leq u].
+$$
+
+At positive probability, this is the conditional volume cost of an additional pointwise precision requirement. It retains parameter coupling among all examples without assuming independence. This is a measurable question, not a new sampling result in this update. An effective potential or resistance defined this way remains a static description; it does not identify a unique real force without coordinates, a metric and dynamics.
+
+Hard fitting fixes training labels, not this allocation. Even at low mean loss, absolute losses can all be small while relative differences persist; meanwhile, whole allocation vectors across models may concentrate in a narrower region. **Within-model imbalance across examples is compatible with concentration across models.** Training and test behavior are marginals or functional readouts of one joint distribution, without a second application of simplicity bias to test inputs.
 
 ## 3 What the Last Linear Layer Can Scale
 
@@ -106,6 +137,14 @@ Ordinary BCE itself attenuates gradients at high-margin points; the variance ter
 
 The f/g intervention shows that mean BCE, pointwise BCE constraints and variance alignment can produce different rankings; the original improvements and prospective reversal prediction remain evidence. This supports including precision allocation across samples in complexity calibration rather than treating one mean-BCE section as the only scale. A variance term does not fix the common amplitude, so a decrease in absolute variance alone does not identify the mechanism. [E31](translations_en/post_upload/e31.md)
 
+### 4.1 Grokking: Precision Allocation and Late Selection Can Both Matter {#grokking-precision-selection}
+
+E31's paired mod97 intervention changes only the amplitude-variance regularizer. With it, the true rule is recovered at much higher raw CE; without it, even lower CE does not yield complete recovery within the specified budget. Mean training loss is therefore not a sufficient state description, and precision allocation together with the altered objective has a substantive effect. Higher raw CE does not imply weaker total selection pressure. [Paired results](experiments/experiment_31_loss_amplitude_grokking/POWER_MOD97_ALIGNMENT_REPORT.md)
+
+E35 supplies another piece: the frozen pre-grokking candidate B comes from a trajectory already using CE+0.1 amplitude-variance regularization, and a different reference MLP favors the true rule A in duels. This cannot be summarized as difficult examples simply having received no attention, nor as a direct measurement of A/B static complexity in the original Transformer. [E35 candidates and duels](experiments/experiment_35_mod97_frozen_function_duels/RESULTS_NEAR_DUELS.md)
+
+A useful staged picture is that alignment first changes precision allocation and feasible implementations; within a relatively more aligned region, lowering loss can still favor economical compatible explanations through differential contraction. The effects may overlap, rather than forming two empirically isolated successive stages. Existing interventions establish an effect but do not fully separate precision allocation, output scale, static mass reallocation and optimization accessibility.
+
 ## 5 Measure, Radius and Contraction Shape {#measure-contraction}
 
 The central contribution in this line is the sequence of diagnostics on 2026-11-01: measuring contraction on different norm spheres, examining how Gaussian-conditioned mass moving to larger radii offsets some curvature, and then testing other norm-only weights on the same stored particles. Within the exp[-(r/a_p)^p] family with matched prior mean squared norm, p=1.5, 2.5 and 3 retain approximately 2%–3% first-to-last segment slope changes for parity4; a Gaussian is not the only weighting with approximately stable coefficients. Changing Gaussian variance to 0.9 or 1.1 of its original value also changes the window coefficient rather than merely translating K. [Current radial-reweighting diagnostic](supplementary/updates_20261106/geometry/README_en.md)
@@ -135,6 +174,16 @@ Mass migration between strata can therefore partly offset within-stratum curvatu
 The empirical form V≈C epsilon^kappa is approximately exponential in log(1/epsilon), with both C and kappa indexed by measure, architecture, rule and window. It is not exponential in raw epsilon or output amplitude. Local slopes, secant fits and eventual asymptotic exponents are not interchangeable. The substantive observation is measurable relative-mass change and additional penalties on complex rules recurring across multiple protocols, not an unconditional, measure-independent exact power law.
 
 SLT's local risk volumes and RLCT can motivate effective-dimensional explanations, but SLT is not restricted to MSE, nor can it be equated directly with our global BCE volume. Local error around a fixed finite output target, an event moving toward larger margins, and all implementations of one hard function are different objects. Current local probes find that the same finest-scale rank can accompany different global contraction, so effective parameter count is only part of a candidate explanation. [Geometry probes](supplementary/updates_20261106/geometry/README_en.md)
+
+### 5.1 How Shortcut Elimination Appears in Aggregate Volume Curves {#volume-curve-composition}
+
+Training-set volume is not the volume of a fixed winner: it sums all feasible branches. At shallow loss, simple but insufficient approximations may contribute substantial mass. Tightening constraints removes some implementations and makes the remaining branches contract at different rates. The aggregate curve can therefore bend or change slope before reaching a deeper regime controlled by more stable sufficient explanations.
+
+For example, consider a complete 4-bit label table with 15 labels of 0 and 1 label of 1. Retaining all-0 hard predictions gives the positive example BCE at least ln(2), hence mean BCE at least ln(2)/16. Below that value, the all-0 cell has empty intersection with the constraint event. Yet mass can shift toward the true label table before this strict boundary: losing dominance does not require losing all feasibility. An already hard-fitting function differs: final-layer scaling can preserve its labels while lowering BCE, so implementation contraction, not inevitable disappearance of that entire hard function, is the relevant object.
+
+The core gives the [branch-weighted slope and least-complex sufficient representation model](theory_core_en.md#minimal-sufficient-representation). If feasible classes have stable late-stage contraction coefficients, higher-coefficient classes keep losing relative mass and the aggregate coefficient approaches the lowest sufficient class. **This is the volume version of: no simpler, because it would be insufficient; no unnecessarily complex, because extra implementations are penalized.** Partial training sets require explaining observed constraints; full-rule samples require explaining the entire specified rule. Both can share this mechanism, with internal classes and contraction assumptions stated independently.
+
+This neither derives a unique hard function from low loss nor equates variance under a fixed external K scale with the aggregate curve slope. With full-rule samples, continuous implementations and internal organization can still be reweighted after the hard table is fixed. Such hidden competition is a testable mechanism account of stabilization in full-target curves. Radial mass migration, within-class curvature and class multiplicity also affect shape; a straight segment alone does not identify a unique cause.
 
 ## 6 How Close Must Static Sampling and Training Be? {#prediction-concentration}
 
@@ -179,6 +228,39 @@ The Rule30 norm intervention supplies a related observation. At 600 inputs, belo
 The [endpoint predictions of the same models](supplementary/updates_20261106/training_controls/README_en.md#rule30-norm-agreement) also give whole-ring agreement. Even when both baseline seeds in a pair got the same input wrong, their wrong strings differed in 71.05% of such cases. This measures whether seeds give the same answer, not Jordan's error covariance between different inputs or the complexity of static candidate functions.
 
 An ensemble across seeds need not match a time ensemble along one trajectory. Slowly changing late-stage loss and stable predictions may indicate that the trajectory stays within a narrow predictive region, or that finite observations cannot detect change; they do not prove ergodicity. In the new wide-CNN check, time agreement is much higher than agreement across seeds, reinforcing the need for this distinction. [Consensus check](supplementary/updates_20261106/consensus/README_en.md)
+
+### 6.1 Macroscopic Statistical Universality across Seeds {#macro-universality}
+
+An important hypothesis to test is that heavy overparameterization and rich nonlinearity do more than create complex landscapes: many microscopic path differences may average out across seeds. Together with initialization and batch randomness, macroscopic function selection might then primarily reflect static implementation mass and be relatively insensitive to individual optimization paths. This proposes a source of the observed static–training correspondence, rather than replacing comparisons with a physical analogy.
+
+The object is the distribution across independent training runs under a specified loss convention, **not a requirement that one seed visit all low-loss regions**. Self-averaging is not an automatic uniformity theorem: optimizers can retain systematic bias, priors depend on reference measures, and architectures can have different cheap functions. Component robustness motivates the question; residual discrepancies and accessibility counterexamples remain phenomena to explain, not exceptions to discard.
+
+When the training distribution P is absolutely continuous with respect to the static conditional function distribution Q, write P(f)=w(f)Q(f), with w an additional selection reweighting. The hypothesis is that in some rich-network/task regimes, variation in w does not overwhelm the mass differences already present in Q, or has small effects on the prediction observables of interest; not that every w equals 1. Similar accuracy alone is insufficient: pointwise predictions, function odds and architecture/optimizer-dependent discrepancies also need comparison. Mingard et al. distinguish attraction-basin correlations, Langevin accounts and the nonequilibrium arrival-of-the-frequent analogy. [Original paper, Section 6](https://jmlr.org/papers/volume22/20-676/20-676.pdf#page=18)
+
+### 6.2 A Solvable Mathematical Model: Static Selection and Convex-like Loss Curves {#radial-toy-model}
+
+The following model is constructed to demonstrate compatibility, not a neural-network experiment or real training equations derived from measured contraction laws. In d dimensions, take r>0, direction u and an additional coordinate z, with d at least 2. Let candidate outcomes depend only on fixed directional regions, and give the reference measure a normalized rotationally symmetric angular component. Define:
+
+$$
+L(r,u,z)=e^{-r}+\frac{z^2}{2},\qquad
+\frac{dr}{dt}=\eta e^{-r},\qquad
+dz=-\eta z\,dt+\eta\sigma\,dW_t.
+$$
+
+Initially r=r_0>0 and z=0; each seed draws u independently and uniformly and can even keep it unchanged afterward. Because loss is direction-independent, both training ensembles and static low-loss conditioning assign each directional region its normalized spherical area. Their radial distributions need not match, and no single-trajectory exploration is assumed.
+
+Solving the equations gives:
+
+$$
+\mathbb E[L(t)]
+=\frac{1}{e^{r_0}+\eta t}
++\frac{\eta\sigma^2}{4}(1-e^{-2\eta t})
+\ \approx\ \frac{1}{\eta t}+\frac{\eta\sigma^2}{4}.
+$$
+
+The approximation requires large eta*t, also exceeding the initial radial scale. For a fixed long horizon T and sigma>0, balancing the terms makes optimal eta scale as T^(-1/2), with optimal loss scaling as T^(-1/2) too. Meanwhile, e^(-||x||) has tangential Hessian eigenvalue -e^(-r)/r<0, so the parameter landscape is not convex. The example combines nonconvex microscopic geometry, outcomes distributed by static angular mass, and an A/(eta*t)+B*eta macroscopic curve.
+
+It demonstrates compatibility, but exponential radial loss, rotational symmetry and the noise equation are additional assumptions; another radial function can produce another descent rate. [Convex Dominance](https://arxiv.org/abs/2602.07145) and [Universal scaling law](https://arxiv.org/abs/2611.35517) motivate this connection. Their convex-optimization bounds and empirical fits do not prove this framework's static function distribution, and the model does not derive arbitrary learning-rate schedules or parameter-count scaling laws.
 
 ## 7 Agreement, Rule Nodes and Memory {#agreement-conjecture}
 

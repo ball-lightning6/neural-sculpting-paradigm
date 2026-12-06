@@ -13,9 +13,13 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from site_updates_20261123 import NEW_EXPERIMENTS
+
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
+EXPECTED_EXPERIMENT_COUNT = 38 + len(NEW_EXPERIMENTS)
+EXPECTED_PAGE_COUNT = 132 + 2 * (1 + len(NEW_EXPERIMENTS))
 NOVEMBER_FILENAMES = {
     "research-updates.html", "interpretation-update.html",
     "update-geometry.html", "update-scaffolding.html", "update-consensus.html",
@@ -303,15 +307,15 @@ def validate_november_manifest(errors: list[str]) -> None:
         errors.append("站点 manifest 必须为对象。")
         return
     experiments = manifest.get("experiments")
-    expected_ids = {f"E{number:02d}" for number in range(1, 39)}
-    if manifest.get("experiment_count") != 38:
-        errors.append("manifest 的 experiment_count 必须仍为38。")
+    expected_ids = {f"E{number:02d}" for number in range(1, EXPECTED_EXPERIMENT_COUNT + 1)}
+    if manifest.get("experiment_count") != EXPECTED_EXPERIMENT_COUNT:
+        errors.append(f"manifest 的 experiment_count 必须为{EXPECTED_EXPERIMENT_COUNT}。")
     if not isinstance(experiments, list) or not all(isinstance(item, dict) for item in experiments):
         errors.append("manifest 缺少合法实验清单。")
     else:
         ids = [item.get("id") for item in experiments]
-        if len(ids) != 38 or sorted(str(value) for value in ids) != sorted(expected_ids):
-            errors.append("manifest 实验编号必须恰为E01至E38，且各出现一次。")
+        if len(ids) != EXPECTED_EXPERIMENT_COUNT or sorted(str(value) for value in ids) != sorted(expected_ids):
+            errors.append(f"manifest 实验编号必须恰为E01至E{EXPECTED_EXPERIMENT_COUNT:02d}，且各出现一次。")
         for item in experiments:
             code = item.get("id")
             if not isinstance(code, str) or code not in expected_ids:
@@ -535,8 +539,8 @@ def main() -> int:
     pages = sorted(SITE.rglob("*.html"))
     parsed = {page.resolve(): parse_page(page) for page in pages}
 
-    if len(pages) != 132:
-        errors.append(f"预期 132 个 HTML 页面，实际 {len(pages)} 个。")
+    if len(pages) != EXPECTED_PAGE_COUNT:
+        errors.append(f"预期 {EXPECTED_PAGE_COUNT} 个 HTML 页面，实际 {len(pages)} 个。")
     validate_november_manifest(errors)
     validate_november_publication(errors, parsed)
 
@@ -611,11 +615,11 @@ def main() -> int:
                     errors.append(f"{page}: 锚点不存在 {url}")
 
     experiment_index = parsed.get((SITE / "experiments" / "index.html").resolve())
-    if experiment_index and experiment_index.cards != 38:
-        errors.append(f"实验索引卡片应为 38，实际 {experiment_index.cards}。")
+    if experiment_index and experiment_index.cards != EXPECTED_EXPERIMENT_COUNT:
+        errors.append(f"实验索引卡片应为 {EXPECTED_EXPERIMENT_COUNT}，实际 {experiment_index.cards}。")
     experiment_index_en = parsed.get((SITE / "en" / "experiments" / "index.html").resolve())
-    if experiment_index_en and experiment_index_en.cards != 38:
-        errors.append(f"英文实验索引卡片应为 38，实际 {experiment_index_en.cards}。")
+    if experiment_index_en and experiment_index_en.cards != EXPECTED_EXPERIMENT_COUNT:
+        errors.append(f"英文实验索引卡片应为 {EXPECTED_EXPERIMENT_COUNT}，实际 {experiment_index_en.cards}。")
 
     main_page = parsed.get((SITE / "index.html").resolve())
     if main_page:
@@ -832,6 +836,7 @@ def main() -> int:
         chinese_numerals = {
             "一": "1", "二": "2", "三": "3", "四": "4", "五": "5",
             "六": "6", "七": "7", "八": "8", "九": "9", "十": "10",
+            "十一": "11", "十二": "12", "十三": "13",
         }
         for _level, heading in parser.headings:
             code = re.match(r"\s*(E\d+|R\d+)(?=[\s:：)\]]|$)", heading)
@@ -871,7 +876,7 @@ def main() -> int:
             print(f"- {error}")
         return 1
 
-    print(f"Validated {len(pages)} HTML pages: links, anchors, assets, 38 experiment IDs, zh/en source and HTML parity, mathematics and November manifest all pass.")
+    print(f"Validated {len(pages)} HTML pages: links, anchors, assets, {EXPECTED_EXPERIMENT_COUNT} experiment IDs, zh/en source and HTML parity, mathematics and November manifest all pass.")
     return 0
 
 

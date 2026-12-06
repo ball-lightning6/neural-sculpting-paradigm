@@ -49,6 +49,14 @@ G&C, SMC, and Wang-Landau name methods, not complete target measures. A comparab
 | R08 [Alexander et al., 2506.03931v2](https://arxiv.org/html/2506.03931v2) | In matrix sensing/factorization, Section 3.5's G&C explicitly accepts $L_{train}<\epsilon_{train}$ with MSE loss. Section 4.2 establishes cases inferior to GD under specified prior, activation, and width conditions. | Directly limits the claim that every counterexample omitted loss control. A continuous threshold does not guarantee static equivalence; conversely, this model-specific result is not a rejection across all architectures. GD initialization, step-size, and other conditions must remain explicit. |
 | R09 [Pakman et al., 2606.31282v2](https://arxiv.org/html/2606.31282v2) | Uniform binary-weight prior; REWL estimates joint training/test-accuracy density on MNIST/Fashion-MNIST with 30/300/600 training examples, comparing the interpolation-stratum mode with gradient training. | The gradient advantage shrinks with more data in most examined conditions, making dataset size an important comparison axis. This is not continuous-CE matching or a universal resolution of Alexander's result and other continuous-network disagreements. |
 
+### 3.1 Why Static Mass Can Predict Training: Existing Heuristics and the Present Hypothesis
+
+<!-- pair: p014 -->
+Section 6 of R01 was additionally checked on 2026-12-06. Mingard et al. discuss correlations between static volume and attraction basins, Langevin approximations, and the nonequilibrium arrival-of-the-frequent account, not just observed correlations. These are distinct heuristics, not proofs that SGD exactly samples a specified posterior. This framework further proposes that overparameterization and rich nonlinearity may average microscopic path differences across seeds, yielding precision-conditioned macroscopic statistics. This requires neither single-trajectory exploration nor exemption of existing discrepancies. [Original Section 6](https://jmlr.org/papers/volume22/20-676/20-676.pdf#page=18)
+
+<!-- pair: p015 -->
+The present radial mathematical model shows that static angular mass and convex-like loss curves can coexist, but rotational symmetry, radial loss and noise are assumptions. [Convex Dominance I](https://arxiv.org/abs/2602.07145) and [Universal scaling law](https://arxiv.org/abs/2611.35517) provide related context for macroscopic training curves; they do not directly measure this study's conditional function mass and are not evidence that its mechanism has been proved. Full bibliographic entries appear in [References](../../../references_en.md); the model and limits appear in the [interpretation update](../../../interpretation_update_20261106_en.md#radial-toy-model).
+
 ## 4. Evidence Levels for Agreement and Accuracy
 
 <!-- pair: p005 -->
@@ -67,6 +75,14 @@ R12 [Tian et al., 2610.00620v1](https://arxiv.org/html/2610.00620v1), Section 3.
 
 <!-- pair: p007 -->
 Appendices H/H.1 reduce the same-partition ratio; their specific record shows no completed grokking at 70% and clear recovery at 60%, with symmetry-orbit coverage used to compare information coverage. Our comparative inference is that partition structure must be controlled even at fixed sample count; this is not a new experiment. Phase-cell counts indirectly probe regional alignment, not global volume. No recovery within a finite budget does not prove that recovery can never occur.
+
+### 5.1 Omnigrok: Smaller Norm Is Not Always Better {#omnigrok}
+
+<!-- pair: p016 -->
+[Liu, Michaud and Tegmark's Omnigrok](https://arxiv.org/html/2210.01117v2) constructs reduced landscapes by fixing weight norm and optimizing training loss: training loss is commonly L-shaped and test loss U-shaped. Too-small norms can prevent adequate fitting, intermediate norms generalize better, and larger norms can retain overfitting solutions. Norm effects on grokking and earlier generalization under suitable norm constraints therefore have clear precedents and are not unique discoveries of this study.
+
+<!-- pair: p017 -->
+The key difference is the observable: Omnigrok primarily examines optimized representatives at specified norms, whereas the present static measurements integrate mass over implementations satisfying training constraints. These can be compatible, but a representative point is not an entire ensemble. Our norm interpretation must retain fit feasibility, function-group mass and training accessibility; stronger norm penalties do not unconditionally improve generalization, and norm is not output margin or Neural K. This check covers Section 2's definition and LU picture without replicating the experiments. The original 17-entry verification catalog is retained; added works are listed separately in the main reference page.
 
 ## 6. Concise AIT Method Positioning
 
@@ -93,7 +109,7 @@ This addendum supplies no new quantitative conclusions about baseline experiment
 ## 8. Actual Verification Boundary
 
 <!-- pair: p011 -->
-17 works are included. Authors, titles, version dates, and the definitions, methods, result statements, or captions used in the tables were checked. `references.json` separately records what was and was not examined. There was no line-by-line audit of every proof or independent reconstruction of plotted data. Journal publication dates and arXiv revision dates are recorded separately.
+The original verification catalog includes 17 works. Authors, titles, version dates, and the definitions, methods, result statements, or captions used in the tables were checked. `references.json` separately records what was and was not examined. There was no line-by-line audit of every proof or independent reconstruction of plotted data. Journal publication dates and arXiv revision dates are recorded separately.
 
 <!-- pair: p012 -->
 Public evidence links point only to author papers, arXiv, or official journal sources. Direct access to Mingard 2025's journal page initially redirected; publication metadata was checked through the publisher's search result, while supplementary content was checked in arXiv v2. Chiang's OpenReview pages encountered browser verification and supply no additional independent evidence here.

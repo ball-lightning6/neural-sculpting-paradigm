@@ -1920,6 +1920,7 @@ def build_october_theory_pages() -> None:
         output = SITE_ROOT if language == "zh" else SITE_ROOT / "en"
         routes = {
             (ROOT / f"theory_core_{language}.md").resolve(): output / "theory-core.html",
+            (ROOT / f"references_{language}.md").resolve(): output / "references.html",
             (ROOT / f"evidence_ledger_{language}.md").resolve(): output / "evidence-ledger.html",
             (ROOT / f"width_double_descent_{language}.md").resolve(): output / "width-double-descent.html",
             (ROOT / f"complexity_measurement_methods_{language}.md").resolve(): output / "complexity-methods.html",
@@ -1954,6 +1955,11 @@ def build_october_theory_pages() -> None:
                 destination = routes[source]
                 # 只保留在中英文源稿中显式共用的稳定锚点。
                 if fragment not in {
+                    "theory-core.html": {"minimal-sufficient-representation", "macro-universality", "training-precision-allocation", "training-time-agreement"},
+                    "interpretation-update.html": {"features-and-task-scope", "training-precision-allocation", "grokking-precision-selection", "volume-curve-composition", "macro-universality", "radial-toy-model"},
+                    "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature"},
+                    "update-consensus.html": {"training-time-agreement"},
+                    "update-related-work.html": {"omnigrok"},
                     "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap"},
                     "update-training-controls.html": {"rule30-norm-agreement"},
                 }.get(destination.name, ()):

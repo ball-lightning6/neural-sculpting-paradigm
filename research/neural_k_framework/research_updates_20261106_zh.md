@@ -1,5 +1,7 @@
 # 从约束区域到预测偏好：本轮研究进展
 
+> **2026-12-06理论补充：** [训练样本内部的精度分配与grokking](interpretation_update_20261106_zh.md#training-precision-allocation)、[总体积曲线与最低充分表示](theory_core_zh.md#minimal-sufficient-representation)、[训练进度轴的agreement](supplementary/updates_20261106/consensus/README_zh.md#training-time-agreement)、[跨seed宏观统计机制假说](interpretation_update_20261106_zh.md#macro-universality)。另补[连续输出粒度](ait_connections_zh.md#continuous-output-resolution)、特征学习的解释层级和[Omnigrok比较](supplementary/updates_20261106/related_work/README_zh.md#omnigrok)。本次重用旧结果与曲线，不新增训练、SMC或E编号，也不改正式论文。以下主体保留此前研究进展的原记录。
+
 给网络一串二进制数字，让它报出这个数除以 3 的余数。只告诉它每道题的最后答案，是一种教法；还告诉它读到每个位置时的余数，是另一种。**考试时两组都看不到中间答案。后一种教法能不能让网络少做一些练习题，也学会处理新题？**
 
 在 14 位任务上，两组网络看了相同的 2048 道训练题，最后都把训练题答对了。差别出在**没见过的题**：只学最后答案的一组平均答对 80.16%，加中间答案的一组答对 99.14%。输入题目没有增加，增加的是每道题给出的监督。这是本轮的一项实际训练结果。[为什么要做这个对照，以及 16 位时怎样](supplementary/updates_20261106/scaffolding/README_zh.md)。

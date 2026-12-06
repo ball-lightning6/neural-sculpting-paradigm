@@ -44,6 +44,19 @@ There are two different sums for a network. Specify a complete function, and we 
 
 A 4-bit binary task gives a useful contrast: once we have queried all 16 inputs, repeating them cannot refine the truth table on that domain. Measuring output amplitudes can still distinguish implementations with the same table. On a large task, observing more inputs can make the mass of an individual table tiny even if models agree on almost all natural inputs. We can instead specify an input distribution and a disagreement tolerance in advance, then add the masses of candidates whose predictions stay that close to the same rule. For continuous outputs, too, we need the probability of an observable region; a density at a point cannot be substituted into the coding theorem.
 
+### Continuous Outputs and Resolution-Dependent Local Cost {#continuous-output-resolution}
+
+A hard table coarse-grains continuous output space; amplitudes or precision can further partition one table. Suppose a fixed conditional distribution has a positive continuous density p(z) in the selected finite joint-output coordinates. Comparing shrinking local neighborhoods with equal volume Delta v gives:
+
+$$
+Q(B_{\Delta v}(z))\approx p(z)\Delta v,\qquad
+K_{\Delta v}(z)\approx-\log_2 p(z)-\log_2\Delta v.
+$$
+
+Under these conditions, local cost at fixed resolution can vary continuously with z. Refinement increases raw negative-log mass overall, so resolution must be fixed or its common cost explicitly removed. This does not make arbitrary neighboring complete hard tables equally costly, nor identify local density, integrated hard-cell mass and loss-contraction coefficients.
+
+A small pixel or continuous-output perturbation can therefore give a small cost change under regularity conditions. Flipping one hard label changes a classification constraint and does not unconditionally imply a small cost change. The essential point is that **hard functions are not an indivisible resolution: mass can move both between and within cells.** Feature learning can likewise be read internally from the constrained parameter ensemble; see [explanatory level and task scope](interpretation_update_20261106_en.md#features-and-task-scope).
+
 ### Which group of functions dominates after cooling? {#levin-temperature}
 
 Fix the training set and reference measure. Independently specify a group $S$ of simplest or near-simplest compatible explanations, without selecting it by its eventual mass. Let $t$ index the training constraint, $V_D(t)$ be the total mass satisfying it, and $V_{D,S}(t)$ the part belonging to the group. When both are positive, the cost in bits of keeping that group instead of all candidates is:

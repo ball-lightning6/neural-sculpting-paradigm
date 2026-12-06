@@ -42,7 +42,10 @@
 <li><a href="#3-four-point-xor-faces-and-dead-bits">3. Four-Point XOR Faces and Dead Bits</a></li>
 <li><a href="#4-full-target-proxy-frequency-failure-and-ranking-success">4. Full-Target Proxy: Frequency Failure and Ranking Success</a></li>
 <li><a href="#5-four-sample-census-and-actual-training-panel">5. Four-Sample Census and Actual Training Panel</a></li>
-<li><a href="#6-wide-cnn-three-time-and-loss-conventions">6. Wide CNN: Three Time and Loss Conventions</a></li>
+<li><a href="#6-wide-cnn-three-time-and-loss-conventions">6. Wide CNN: Three Time and Loss Conventions</a><ul>
+<li><a href="#training-time-agreement">6.1 Historical Training-Progress Curve: Agreement Rises, Falls and Rises Again</a></li>
+</ul>
+</li>
 <li><a href="#7-optimizer-differences-do-not-exempt-smc-comparisons">7. Optimizer Differences Do Not Exempt SMC Comparisons</a></li>
 <li><a href="#8-related-experiments-and-open-questions">8. Related Experiments and Open Questions</a></li>
 <li><a href="#9-recalculation-hashes-and-audit-levels">9. Recalculation, Hashes, and Audit Levels</a></li>
@@ -471,6 +474,78 @@ The left panel separates costly representatives from fixed random controls; the 
 <!-- P28 -->
 <p><img alt="Wide-CNN time and cross-seed ensembles" src="../assets/updates_20261106/consensus/wide_cnn_ensembles.png">
 The left panel compares the two explicitly distinct agreement statistics. The right connects only the start/end median BCE of the late window; it implies neither monotonic intervening loss nor a stationary distribution.</p>
+<h3 id="training-time-agreement">6.1 Historical Training-Progress Curve: Agreement Rises, Falls and Rises Again</h3>
+<!-- P37 -->
+<p>On 2026-12-06 this earlier overfitting-study curve is connected to the theoretical framework without a new E number or rerunning training. The <a href="../assets/updates_20261106/consensus/grokking_agreement_time_axis_curve.csv">original summary CSV</a> and <a href="../assets/updates_20261106/consensus/grokking_agreement_time_axis_metadata.json">original metadata</a> are copied from research/overfitting_related_research/results_function_posterior_sampling in the repository: 3000 training inputs, 5000 unseen probes, 8 seeds and 3000 training steps. The historical task_name says rule30_layer1 while the dataset filename says layer2. We therefore call it a Rule30 record, make no depth comparison, and have not revalidated the original data generation.</p>
+<!-- T09 -->
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th style="text-align: right;">Training per-bit accuracy (%)</th>
+<th style="text-align: right;">Unseen per-bit accuracy (%)</th>
+<th style="text-align: right;">Unseen exact-example accuracy (%)</th>
+<th style="text-align: right;">Cross-seed per-bit agreement (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td style="text-align: right;">49.9674</td>
+<td style="text-align: right;">49.7844</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">50.0477</td>
+</tr>
+<tr>
+<td>40</td>
+<td style="text-align: right;">65.0025</td>
+<td style="text-align: right;">62.5674</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">92.6134</td>
+</tr>
+<tr>
+<td>100</td>
+<td style="text-align: right;">97.0342</td>
+<td style="text-align: right;">76.6883</td>
+<td style="text-align: right;">0.0775</td>
+<td style="text-align: right;">78.9625</td>
+</tr>
+<tr>
+<td>150</td>
+<td style="text-align: right;">99.9954</td>
+<td style="text-align: right;">91.2451</td>
+<td style="text-align: right;">8.9325</td>
+<td style="text-align: right;">88.3746</td>
+</tr>
+<tr>
+<td>200</td>
+<td style="text-align: right;">100.0000</td>
+<td style="text-align: right;">95.8435</td>
+<td style="text-align: right;">31.5400</td>
+<td style="text-align: right;">93.6255</td>
+</tr>
+<tr>
+<td>400</td>
+<td style="text-align: right;">100.0000</td>
+<td style="text-align: right;">98.9550</td>
+<td style="text-align: right;">74.1400</td>
+<td style="text-align: right;">98.1496</td>
+</tr>
+<tr>
+<td>3000</td>
+<td style="text-align: right;">100.0000</td>
+<td style="text-align: right;">99.8138</td>
+<td style="text-align: right;">94.5700</td>
+<td style="text-align: right;">99.6368</td>
+</tr>
+</tbody>
+</table>
+<!-- P38 -->
+<p>Each time point compares predictions across seeds, not checkpoints within one seed or complete-function collisions. High early agreement with modest accuracy, followed by increasing accuracy and decreasing agreement, already distinguishes consensus from correctness. Unseen accuracy and consensus continue changing after training per-bit accuracy reaches perfection. High accuracy on finite probes at the end is not claimed as exact recovery over the whole input domain.</p>
+<!-- P39 -->
+<p>The static framework suggests a fuller account: loose requirements permit shared crude predictions; tighter requirements scatter models into different implementations at difficult locations; more sufficient explanations and economical feasible implementations later concentrate again. Data sufficient for eventual generalization need not be fully enforced at high loss. Different margin allocations can persist after hard fitting, so the late rise can involve both training-precision structure and differential contraction among feasible candidates. The curve alone neither separates their contributions nor measures a static SMC distribution.</p>
+<!-- P40 -->
+<p>This addition supplies a theoretical connection and access to historical summaries. <a href="../assets/updates_20261106/consensus/verify_time_curve.py">verify_time_curve.py</a> uses only the standard library to check metadata, numeric ranges and faithful CSV transcription in both language tables, and reports current attachment hashes. It does not reconstruct per-model predictions, estimate confidence intervals or validate the training mechanism. The original recompute.py and historical audit records retain their original scope. Run separately with: python -B verify_time_curve.py.</p>
 <h2 id="7-optimizer-differences-do-not-exempt-smc-comparisons">7. Optimizer Differences Do Not Exempt SMC Comparisons</h2>
 <!-- P29 -->
 <p>The existing E36 validation extension (source: <code>research/neural_k_framework/experiments/experiment_36_peleg_g_and_c_validation/VALIDATION_EXTENSION_20261027.md</code>) provides background, not new experiments in this audit. At BCE at or below 1e-5, enhanced SMC mean accuracy is 75.59%/75.16%, versus 79.68%/77.25% for SGD at lr=0.001, retaining approximately 4.08/2.09 pp of predictive discrepancy for that specified protocol. Actual mean BCE is approximately 9.2e-6/9.4e-6 for SGD and 6.8e-6/7.0e-6 for SMC, so lower average SGD loss does not explain its higher accuracy. The current final 80.109%/78.333% cannot replace the old matched-node values, nor can cohort indices be directly paired across the two studies.</p>

@@ -362,3 +362,26 @@ Dominik M. Endres, Johannes E. Schindelin. **A New Metric for Probability Distri
 
 - [课程原文](https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf)
 - **本站引用关系**：E33区分TV的事件概率差与Wasserstein的最优运输成本，说明后者必须先指定函数或联合输出之间的基础距离。
+
+## 十三、范数、Grokking与宏观训练规律
+
+### R47 · Liu、Michaud与Tegmark（2023） {#omnigrok}
+
+Ziming Liu, Eric J. Michaud, Max Tegmark. **Omnigrok: Grokking Beyond Algorithmic Data.** ICLR 2023；arXiv:2210.01117v2。
+
+- [原论文](https://arxiv.org/html/2210.01117v2)
+- **本站引用关系**：固定范数下优化得到的降维LU地形，是范数影响grokking及过低范数欠拟合的重要先例；代表解不等于整组实现的静态体积。[相关工作比较](update-related-work.html#omnigrok)
+
+### R48 · Bu、Xu与Mao（2026） {#convex-dominance}
+
+Zhiqi Bu, Shiyun Xu, Jialin Mao. **Convex Dominance in Deep Learning I: A Scaling Law of Loss and Learning Rate.** arXiv:2602.07145v1。
+
+- [原论文](https://arxiv.org/abs/2602.07145)
+- **本站引用关系**：启发“非凸微观地形与简洁宏观训练曲线能否共存”的问题；本网站的径向模型是独立构造的兼容性例子，不是该论文的定理或真实网络的体积推导。[数学模型](interpretation-update.html#radial-toy-model)
+
+### R49 · Bu等（2026） {#universal-scaling}
+
+Zhiqi Bu, Junlin Han, Zeyuan Allen-Zhu, Ashok Cutkosky, Aaron Defazio, Mike Lewis, Lin Xiao. **Universal scaling law.** arXiv:2611.35517v1，2026年11月26日。
+
+- [原论文](https://arxiv.org/abs/2611.35517)
+- **本站引用关系**：提供训练轨迹宏观规律及凸优化理论作为模型的研究背景；不据此宣称参数地形严格凸，或静态条件函数分布已经被验证。

@@ -362,3 +362,26 @@ Dominik M. Endres, Johannes E. Schindelin. **A New Metric for Probability Distri
 
 - [Original course notes](https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf)
 - **Role on this site:** E33 distinguishes TV event-probability differences from Wasserstein optimal transport, which requires a ground distance between functions or joint outputs.
+
+## 13. Norm, Grokking and Macroscopic Training Laws
+
+### R47 · Liu, Michaud and Tegmark (2023) {#omnigrok}
+
+Ziming Liu, Eric J. Michaud, Max Tegmark. **Omnigrok: Grokking Beyond Algorithmic Data.** ICLR 2023; arXiv:2210.01117v2.
+
+- [Original paper](https://arxiv.org/html/2210.01117v2)
+- **Role on this site:** Reduced LU landscapes obtained by optimizing at fixed norm are important precedents for norm effects on grokking and underfitting at too-small norms. Optimized representatives are not static volumes of whole implementation ensembles. [Related-work comparison](update-related-work.html#omnigrok)
+
+### R48 · Bu, Xu and Mao (2026) {#convex-dominance}
+
+Zhiqi Bu, Shiyun Xu, Jialin Mao. **Convex Dominance in Deep Learning I: A Scaling Law of Loss and Learning Rate.** arXiv:2602.07145v1.
+
+- [Original paper](https://arxiv.org/abs/2602.07145)
+- **Role on this site:** Motivates asking whether nonconvex microscopic landscapes and simple macroscopic training curves can coexist. This site's radial model is a separately constructed compatibility example, not a theorem from the paper or a real-network volume derivation. [Mathematical model](interpretation-update.html#radial-toy-model)
+
+### R49 · Bu et al. (2026) {#universal-scaling}
+
+Zhiqi Bu, Junlin Han, Zeyuan Allen-Zhu, Ashok Cutkosky, Aaron Defazio, Mike Lewis, Lin Xiao. **Universal scaling law.** arXiv:2611.35517v1, November 26, 2026.
+
+- [Original paper](https://arxiv.org/abs/2611.35517)
+- **Role on this site:** Context for macroscopic training-trajectory laws and convex optimization theory as a model; it does not establish strictly convex parameter landscapes or validate the static conditional function distribution.

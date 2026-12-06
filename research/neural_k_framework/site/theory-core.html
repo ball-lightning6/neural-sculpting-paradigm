@@ -43,16 +43,19 @@
 <li><a href="#1-2-loss-resolved-简单性">1.2 Loss-resolved 简单性</a></li>
 <li><a href="#1-2-1-约束淘汰与可行候选内重排-复杂度分布为什么可能收窄">1.2.1 约束淘汰与可行候选内重排：复杂度分布为什么可能收窄</a></li>
 <li><a href="#1-2-2-缩放-幅度对齐与候选群总质量">1.2.2 缩放、幅度对齐与候选群总质量</a></li>
+<li><a href="#training-precision-allocation">1.2.3 训练样本内部也存在简单性偏置</a></li>
 <li><a href="#1-3-与-压缩即智能-的关系">1.3 与“压缩即智能”的关系</a></li>
 </ul>
 </li>
 <li><a href="#2-复杂度是网络相对的-profile">2. 复杂度是网络相对的 Profile</a><ul>
+<li><a href="#minimal-sufficient-representation">2.1 总体积曲线与最低充分表示</a></li>
 <li><a href="#独立操作量-随机训练集的辨识与恢复相变">独立操作量：随机训练集的辨识与恢复相变</a></li>
 <li><a href="#这些实验怎样修正了原来的结论">这些实验怎样修正了原来的结论</a></li>
 <li><a href="#与-mdl-和算法信息论的关系">与 MDL 和算法信息论的关系</a></li>
 </ul>
 </li>
 <li><a href="#3-静态几何与优化动力学必须分开">3. 静态几何与优化动力学必须分开</a><ul>
+<li><a href="#macro-universality">3.1 为什么静态体积可能成为宏观规律</a></li>
 <li><a href="#解耦-scaffold-与优化可达性不等于复杂度">解耦、Scaffold 与优化可达性不等于复杂度</a></li>
 </ul>
 </li>
@@ -74,6 +77,7 @@
 </ul>
 </li>
 <li><a href="#7-agreement-猜想">7. Agreement 猜想</a><ul>
+<li><a href="#training-time-agreement">训练进度轴上的先升、后降、再升</a></li>
 <li><a href="#7-1-规则与噪声-增删样本的复杂度贡献">7.1 规则与噪声：增删样本的复杂度贡献</a></li>
 </ul>
 </li>
@@ -116,6 +120,7 @@
 <p>本页只写最终理论框架，不重述研究过程。实验编号仅作为证据锚点。</p>
 <p>宏观阅读入口：<a href="ait-connections.html">神经网络泛化与算法信息论</a>。该页以丰富表示、简单性偏置和精度调节为主线，区分基本归纳与偏置增强，并连接信息增益、共享结构和数据量相变。</p>
 <p>2026年11月修订：<a href="research-updates.html">进展总览</a>汇总本轮证据；<a href="interpretation-update.html">概念澄清</a>解释末层缩放、测度、范数与预测集中。本轮新增文字由AI根据作者讨论整理，仍待作者逐段审阅，未扩写正式论文。</p>
+<p>2026-12-06补充：<a href="#training-precision-allocation">训练精度分配</a>、<a href="#minimal-sufficient-representation">总体积曲线与最低充分表示</a>、<a href="#macro-universality">跨seed宏观统计机制</a>及<a href="#training-time-agreement">训练进度agreement</a>。现有证据与机制假说分别标明，不新增实验编号。</p>
 </blockquote>
 <h2 id="一句话版本">一句话版本</h2>
 <p>固定编码、网络、参考测度和输出要求后，训练集筛选出的候选实现具有不同的相对质量；在已测的若干精度路径中，可复用、较经济的函数群进一步获得优势。若实际训练也倾向这些区域，且它们与独立测试规则相合，就能泛化。数据决定相容性，架构与测度影响实现的经济性和质量，优化器决定可达性与额外偏置；不要求每次都选中唯一最简单函数，也不把降低loss直接等同于发现新特征。</p>
@@ -157,6 +162,9 @@ $$</div>
 <p>若全部训练margin为正，同步放大最后一个仿射读出层的权重与bias即可保持hard function不变而降低BCE。因而当前参数离开较高loss区域，不等于这个函数的全部实现被淘汰。缩放改变测度密度与体积元素，所以可行实现的一一对应也不保证不同幅度下的概率相同。MSE比较还须说明绝对容差还是随目标幅度平方缩放的相对容差。<a href="interpretation-update.html">换元与条件</a></p>
 <p>幅度方差正则直接约束margin差异，不固定共同幅度，也不直接识别噪声。它可以抬高困难点、压低容易点或整体缩小输出。E31的规则恢复改善与f/g事前换序预测保留为有效观察；具体机制需区分输出尺度、样本间精度分配和相容函数的质量重排，不能仅凭方差降低就断言普遍增强简单性。<a href="interpretation-update.html">概念澄清</a></p>
 <p>即使单个经济函数更常出现，数量众多、每个稍不经济的函数也可能合计占优。因此有意义的对象是候选群总质量及其预测，不是默认取最短描述的argmin。功能相近的一群实现占优足以支持好的预测，不要求唯一hard function或唯一内部实现。</p>
+<h3 id="training-precision-allocation">1.2.3 训练样本内部也存在简单性偏置</h3>
+<p><strong>训练集不是先被无差别地拟合，再由简单性偏置决定测试答案。</strong> 平均loss约束留下许多逐样本精度分配：某些样本的margin很大，另一些只是勉强答对。不同分配对应的参数质量不同，因此训练样本上的残余误差结构和未见输入上的预测，是同一条件联合输出分布的两个读出，而不是先后施加两次简单性偏置。</p>
+<p>在指定网络中，若精确拟合困难分支比精确拟合共享的简单分支更昂贵，典型实现可以把更多剩余loss留给前者。但容易样本继续压低loss也有质量代价，困难样本又不能独自超出总预算。因此这种不均衡可以理解为拟合要求与实现经济性共同形成的统计平衡，不要求优化器显式优化一个额外的体积目标，也不要求各层均匀分担计算压力。E31的XOR–OR静态干预给出直接例子；逐样本分布、正则及grokking的联系见<a href="interpretation-update.html#training-precision-allocation">精度分配与幅度对齐</a>。</p>
 <h3 id="1-3-与-压缩即智能-的关系">1.3 与“压缩即智能”的关系</h3>
 <p>训练代码显式优化loss或带正则的目标，并不自动包含机器无关的程序复杂度。网络结构、参数测度、输出几何与动力学可能共同产生压缩偏好：复用特征、中间计算和规则，可能以较经济的实现同时满足更多样本，但这种偏好与其可达性都需检验。</p>
 <p>在干净、结构化且数据有辨识力的任务中，这提供了“通过可复用结构支持大量预测”的解释，与“压缩即智能”的方向相连。<a href="experiments/e08.html">E08</a>给出了共享中间计算的干预证据，早期百余规则实验提供了广度观察；它们不证明每次loss下降都缩短程序，也不是完整智能理论。</p>
@@ -184,6 +192,23 @@ $$</div>
 <p>它不是机器无关 Kolmogorov complexity，而是“当前神经语言把函数 <span class="math-inline">$f$</span> 实现到精度 <span class="math-inline">$\epsilon$</span> 有多稀有”。更换架构、激活、宽度、编码、初始化尺度或损失，都会改变这条曲线。</p>
 <p>复杂度首先是一条profile：某个固定loss的体积只是一个截面，局部收缩率只是斜率。hard函数先验是另一个基准，不是full-target曲线的高阈值极限；在loss有限时，<span class="math-inline">$\epsilon\to\infty$</span>给出<span class="math-inline">$V^{\mathrm{full}}_\Pi(f;\epsilon)\to1$</span>。相反，含目标cell交集的fixed-D分支质量在该极限趋于其hard先验质量。不同完整目标曲线可以交叉；即使各自输出符号已经固定，margin与logit的连续实现仍会被筛选。<a href="experiments/e24.html">E24</a>提供了相应的深尾采样证据，精确交叉位置受采样误差限制。</p>
 <p><strong>体积收缩定律是测度相关的经验律，不是Gaussian专属的定理。</strong> Gaussian、均匀球和其他已测权重下都可出现近似稳定的有限窗口系数；改变权重又会改变数值、斜率和曲率。11月1日的径向重加权诊断还比较了匹配平均平方范数的exp[-(r/a_p)^p]族：p=1.5、2.5、3也能保持近似稳定的窗口收缩，说明Gaussian参与平直化不意味着只有Gaussian才有效。这是已有粒子上的只读重加权，不是各权重下的新独立SMC；独立非Gaussian采样提供另一层补充证据。<a href="update-geometry.html">测度、球面与径向权重</a></p>
+<h3 id="minimal-sufficient-representation">2.1 总体积曲线与最低充分表示</h3>
+<p><strong>核心图像是：精度足够高后，复杂度系数可能趋于恰好足以描述被约束对象的最简单表示。</strong> 更简单但不充分的近似不能满足要求；额外复杂的实现若持续收缩得更快，其相对质量会降低。这是“最低充分表示主导”的机制假说，既针对部分训练集，也针对全规则样本，不只是在说测试候选的复杂度直方图变窄。</p>
+<p>固定训练集D、参考测度与一条精度路径，令<span class="math-inline">$t=\log_2(\epsilon_0/\epsilon)$</span>。把同一个约束事件按预先固定的、互不重叠的有限个候选分支或实现类别分解，得到<span class="math-inline">$V_D(t)=\sum_j\Omega_j(t)$</span>。在正质量且可微的窗口内：</p>
+<div class="math-display">$$
+K_D(t)=-\log_2 V_D(t),\qquad
+q_j(t)=\frac{\Omega_j(t)}{V_D(t)},\qquad
+\kappa_j(t)=-\frac{d\log_2\Omega_j(t)}{dt},\qquad
+\frac{dK_D}{dt}=\sum_j q_j(t)\kappa_j(t).
+$$</div>
+<p>因此总体积曲线的斜率同时受<strong>分支自身的收缩</strong>和<strong>分支之间的质量迁移</strong>影响。高loss时，粗糙捷径的退出可以造成拐点或局部斜率上升，不能预设全程是一条幂律。之后若可行结构趋于稳定、昂贵分支相对衰减，较慢收缩的充分表示便可逐渐控制曲线。</p>
+<p>一个明确的条件模型是有限个分支满足<span class="math-inline">$\Omega_j(t)=A_j2^{-\kappa_jt}$</span>，其中<span class="math-inline">$A_j&gt;0$</span>、<span class="math-inline">$\kappa_j$</span>为常数。于是：</p>
+<div class="math-display">$$
+\frac{d^2K_D}{dt^2}=-\ln(2)\operatorname{Var}_{q_t}(\kappa_j),\qquad
+\lim_{t\to\infty}\frac{dK_D}{dt}=\min_j\kappa_j.
+$$</div>
+<p>最低系数相同的多个分支可以共同主导。这解释了一个可能过程：捷径淘汰阶段结束后，复杂分支的额外收缩使总体曲线逐渐接近由最低充分成本支配的线性段。这里的极限依赖所列渐近假设；实际数据首先支持有限窗口的近似，不能把不同测度下的曲率或高loss阶段一起抹去。收缩系数与独立描述复杂度的对应仍须校准，定义本身不证明最短程序定理。</p>
+<p><strong>全规则样本没有消除这条解释。</strong> 宽松loss仍允许近似整个规则的捷径；即使所有hard输出已经固定，同一cell内仍有不同margin分配、共享结构和参数实现。可对这些内部类别应用同一求和关系，而不是再假想存在许多不同的hard标签表。此时变的是内部实现权重和曲线的有效斜率，不是给同一hard函数任意指定多个固定K值。其内部类别的收缩谱尚未被直接完整测量，因此这是对full-target曲线的对应机制解释，不能仅从曲线近似线性反推唯一内部算法。进一步说明见<a href="interpretation-update.html#volume-curve-composition">总体曲线的分层读法</a>。</p>
 <h3 id="独立操作量-随机训练集的辨识与恢复相变">独立操作量：随机训练集的辨识与恢复相变</h3>
 <p>Neural K-profile 是完整目标的静态几何对象。实际训练还可以定义一个直接可测、但<strong>不能与 Neural K-profile 偷换</strong>的样本复杂度。为此固定神经参考协议 <span class="math-inline">$\Pi$</span>、训练集抽样分布 <span class="math-inline">$q$</span>，再固定完整训练审计协议 <span class="math-inline">$\mathcal T$</span>：网络容量、初始化、optimizer、训练预算、seed 数、完整 probe 范围和恢复阈值都必须预先写定。</p>
 <p>对完整目标函数 <span class="math-inline">$f$</span> 和样本数 <span class="math-inline">$n$</span>，从 <span class="math-inline">$D_{\mathrm{full}}(f)$</span> 中均匀随机抽取多份大小为 <span class="math-inline">$n$</span> 的训练集 <span class="math-inline">$D_j$</span>，每份训练多个独立 seed。定义数据集级恢复判据 <span class="math-inline">$\mathcal R_{\Pi,\mathcal T}(D_j,f)$</span>；它不能只看 validation accuracy，而应同时要求：</p>
@@ -274,6 +299,12 @@ $$</div>
 <p><a href="experiments/e30.html">E30</a>表明，在其已测协议下，不带weight decay的raw-loss地形也可以支持规则接管；范数惩罚又改变了相对质量。不能推广为任意范数惩罚总有利于泛化。新的Rule30高/低范数干预改变了恢复表现，但高惩罚没有在粗网格上证明样本门槛左移。<a href="update-training-controls.html">训练旁证</a></p>
 <p>任何任务都应分开检查三件事：网络是否能表示目标，数据是否足以辨识目标，优化器是否能够到达目标。</p>
 <p>预测集中可以使某些观测量对重加权较稳健，但这不要求或证明参数分布相同，也不说明SGD在长训练后必然消除偏差。高维探索与热力学语言只是候选机制；后期时间系综未必等于多seed系综。新宽CNN复核中，时间agreement约99.955%/99.941%，多seed约79.055%/81.692%，不能把一条稳定轨迹当作静态区域的遍历样本。<a href="update-consensus.html">预测与系综边界</a></p>
+<h3 id="macro-universality">3.1 为什么静态体积可能成为宏观规律</h3>
+<p>静态条件质量能在多个协议中预测真实训练，是本框架的经验出发点；<strong>解释这一对应为何成立，是另一个层次的问题。</strong> 一个重要的机制假说是：高度过参数化、丰富的非线性组合以及初始化和mini-batch随机性，使许多微观路径差异在多seed统计中被平均，优化器对同一loss下函数选择的额外偏好因而可能弱于参数到函数映射本身的质量差异。复杂性在这里不仅是计算障碍，也可能是宏观规律不敏感于细节的来源。</p>
+<p>这保留了本研究的方法原则：<strong>可以先用静态条件质量解释和预测泛化选择，而不把求解优化轨迹当作先决条件。</strong> 研究宏观对应的来源，不要求把所有优化与特征形成细节重新纳入核心框架；经验规律和更深的机制推导可以分别推进。</p>
+<p><strong>该假说针对多个独立训练seed的函数分布，不要求单条轨迹均匀遍历参数空间。</strong> 优化器可以强烈改变下降速度、可达loss和计算预算，同时只较弱地重排同一精度截面上的函数赔率。这里也不是所有参数点对Lebesgue体积等权，而是相对于已声明的参考测度比较函数群的积分质量。</p>
+<p>不同激活、宽度或模块改动后仍观察到简单性倾向，是寻找这种统计普适性的动机；它不要求所有架构偏好相同函数，也不自动证明训练分布都相同。非线性本身不保证无偏随机化，过参数化也不保证没有优化障碍。E17、E36及时间系综的偏差继续限制这一假说的适用范围，不能用“宏观平均”豁免不吻合的结果。</p>
+<p>这个问题可以在不先求解全部微观动力学的情况下检验：固定数据与实际loss口径，比较不同seed、优化器和架构下的函数赔率或逐点预测，与对应静态测度的偏差是否缩小或保持有界。Mingard等人的体积/吸引域、Langevin及“常见者先到达”启发式提供相关先例；本处强调的是精度条件化后的跨seed统计机制，而不是已经得到一般证明。<a href="https://jmlr.org/papers/volume22/20-676/20-676.pdf#page=18" target="_blank" rel="noopener">原论文第6节</a>；<a href="interpretation-update.html#macro-universality">径向数学模型与凸型loss曲线</a>。</p>
 <h3 id="解耦-scaffold-与优化可达性不等于复杂度">解耦、Scaffold 与优化可达性不等于复杂度</h3>
 <p>端到端任务的原始目标可以写成 <span class="math-inline">$L_{\mathrm{end}}(\theta)$</span>。解耦训练、中间监督或 scaffold 通常加入辅助目标：</p>
 <div class="math-display">$$
@@ -590,6 +621,9 @@ $$</div>
 <p>有限输入空间限制了可提供的独立约束和剩余验证空间，因此哪些规则能在给定样本预算下形成高共识，与复杂度及竞争谱有关。“常数加一个例外”相对于常数背景可以表现为额外残差；它是否属于另一条可复用规则，应由增删成本及留出预测来判断，而非由名称决定。规则节点与极端非随机对象的联系，保留在“解释中可分离残差有多少”这一概念层面，不把它们等同或要求最短程序唯一。</p>
 <p>共同可压缩结构可能解释为何网络的稳定偏好经常对应人类可理解规则，这是agreement猜想背后值得保留的外部校准假说。它尚不是由高agreement定义推出的结论。早期百余规则实验支持“充分数据下精确规则恢复可伴随凝聚”，但未全部执行相同符号审计，不能替代上述检验。</p>
 <p>作为工具，agreement 仍可用于主动查询与规则提取：先定位协议稳定选择的延拓，再检查剩余分歧及独立证据。它单独既不是数据充分性的证明，也不是外部正确性或人类可读性的保证。</p>
+<h3 id="training-time-agreement">训练进度轴上的先升、后降、再升</h3>
+<p>历史过拟合研究中，固定数据和8个seed的Rule30记录出现了未见逐bit agreement先升、后降、再升，而测试准确率继续改善的过程。它不是样本数轴上的相变，也不是单个seed的时间agreement；本次作为理论说明接回<a href="update-consensus.html#training-time-agreement">共识专题</a>，不新增E编号实验。</p>
+<p>在当前框架下，早期高agreement可以来自共享粗糙预测；约束收紧后，各模型采用不同相容实现，旧共识被打散；随后更充分的结构和较经济的可行实现获得优势，共识再次提高。数据最终足以泛化，并不意味着高loss时已充分兑现其约束。训练标签全部正确后，样本间精度分配仍可不同，后期上升也就不能只归因于“偏置更强”或只归因于“捷径消失”。曲线支持这个分阶段问题，但没有单独测出两种机制各自的贡献。</p>
 <h3 id="7-1-规则与噪声-增删样本的复杂度贡献">7.1 规则与噪声：增删样本的复杂度贡献</h3>
 <p>规则与噪声的区分可以用条件成本检验，而不只依靠直觉命名。固定参考协议，并为每个样本z固定一个约束事件E_z；它可以是hard标签正确，或预先固定的逐点loss容差。令训练集事件是这些事件的交集，在相关质量为正时定义：</p>
 <div class="math-display">$$

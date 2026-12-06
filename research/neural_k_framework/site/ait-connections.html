@@ -41,6 +41,7 @@
 <li><a href="#2-训练集是研究对象">2 训练集是研究对象</a></li>
 <li><a href="#3-实现质量为什么能联系复杂度">3 实现质量为什么能联系复杂度</a><ul>
 <li><a href="#hard-function-resolution">多观察一个输入，怎样细分 hard function？</a></li>
+<li><a href="#continuous-output-resolution">连续输出与分辨率相关的局部成本</a></li>
 <li><a href="#levin-temperature">降温后，哪一群函数占优势？</a></li>
 <li><a href="#收缩率和最短描述的关系">收缩率和最短描述的关系</a></li>
 </ul>
@@ -88,6 +89,14 @@
 <h3 id="hard-function-resolution">多观察一个输入，怎样细分 hard function？</h3>
 <p><strong>一张 hard function 表只记录指定输入上的离散预测，不是网络行为的最小单元。</strong> 例如，两个模型对 <a href="https://www.image-net.org/download" target="_blank" rel="noopener">ImageNet 的 5 万张验证图</a>逐张给出相同的 top-1 标签，在这 5 万张图上就是同一张表。再拿一张图问它们，即使不提供正确答案，也可能把它们区分开。固定权重的抽样分布，旧表的质量恰好等于按新答案细分后各张表的质量之和；若所有模型都回答相同，这次观察就没有分开它们。这里变的是观察粒度。只有把新图的标签加入训练要求，才改变了训练集约束。</p>
 <p>4 bit 二分类是个有用的对照：若已看全 16 个输入，在这个域内再问一遍不会细分真值表；若同时区分输出幅度，同一张表仍能对应不同实现。大任务恰好相反：只要多看一些输入，单张预测表的质量就可能很小，尽管模型在自然输入上几乎处处同意。因此可以预先指定关心的输入分布和允许的分歧，合计预测接近同一规则的候选质量。对连续输出，也应比较可观察区域的概率，不能把单点的概率密度直接代入编码定理。</p>
+<h3 id="continuous-output-resolution">连续输出与分辨率相关的局部成本</h3>
+<p>hard表是对连续输出空间的粗粒化，同一表内部也可以按幅度或精度继续划分。若固定条件分布在所选有限联合输出坐标z上有正且连续的密度p(z)，以局部体积Delta v相同的小邻域比较，则：</p>
+<div class="math-display">$$
+Q(B_{\Delta v}(z))\approx p(z)\Delta v,\qquad
+K_{\Delta v}(z)\approx-\log_2 p(z)-\log_2\Delta v.
+$$</div>
+<p>在这些条件下，固定分辨率的局部成本可以随z连续变化；细分时原始负对数质量整体增加，所以必须固定分辨率，或明确扣除共同的分辨率项。这不是说任意相邻的两张完整hard表必然等成本，也不能把局部密度、hard cell的积分质量与loss收缩系数混成同一个量。</p>
+<p>因此，小幅改变一个像素或连续输出，可以在正则条件下对应小幅成本变化；单独翻转一个hard标签却跨越了整个分类约束，不能无条件保证成本变化很小。需要保留的核心是：<strong>hard function不是不可再分的基本粒度，质量既能在cell之间迁移，也能在cell内部重排。</strong> 特征学习同样可以作为受约束参数系综的内部读出，见<a href="interpretation-update.html#features-and-task-scope">解释层级与任务范围</a>。</p>
 <h3 id="levin-temperature">降温后，哪一群函数占优势？</h3>
 <p>在同一训练集和参考测度下，先独立选定最简单或接近最简单的一组相容解释 <span class="math-inline">$S$</span>，不按最终质量倒选。用 <span class="math-inline">$t$</span> 表示训练约束的强度，<span class="math-inline">$V_D(t)$</span> 是满足约束的总质量，<span class="math-inline">$V_{D,S}(t)$</span> 是其中属于这组的质量。只要两者为正，用这组代替全部候选，相差多少 bit 就有了明确的读数：</p>
 <div class="math-display">$$

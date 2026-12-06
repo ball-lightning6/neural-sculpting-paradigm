@@ -194,6 +194,31 @@ Only about 3 probes per seed change prediction during the late window, while pai
 ![Wide-CNN time and cross-seed ensembles](wide_cnn_ensembles.png)
 The left panel compares the two explicitly distinct agreement statistics. The right connects only the start/end median BCE of the late window; it implies neither monotonic intervening loss nor a stationary distribution.
 
+### 6.1 Historical Training-Progress Curve: Agreement Rises, Falls and Rises Again {#training-time-agreement}
+
+<!-- P37 -->
+On 2026-12-06 this earlier overfitting-study curve is connected to the theoretical framework without a new E number or rerunning training. The [original summary CSV](grokking_agreement_time_axis_curve.csv) and [original metadata](grokking_agreement_time_axis_metadata.json) are copied from research/overfitting_related_research/results_function_posterior_sampling in the repository: 3000 training inputs, 5000 unseen probes, 8 seeds and 3000 training steps. The historical task_name says rule30_layer1 while the dataset filename says layer2. We therefore call it a Rule30 record, make no depth comparison, and have not revalidated the original data generation.
+
+<!-- T09 -->
+| step | Training per-bit accuracy (%) | Unseen per-bit accuracy (%) | Unseen exact-example accuracy (%) | Cross-seed per-bit agreement (%) |
+|---|---:|---:|---:|---:|
+| 0 | 49.9674 | 49.7844 | 0.0000 | 50.0477 |
+| 40 | 65.0025 | 62.5674 | 0.0000 | 92.6134 |
+| 100 | 97.0342 | 76.6883 | 0.0775 | 78.9625 |
+| 150 | 99.9954 | 91.2451 | 8.9325 | 88.3746 |
+| 200 | 100.0000 | 95.8435 | 31.5400 | 93.6255 |
+| 400 | 100.0000 | 98.9550 | 74.1400 | 98.1496 |
+| 3000 | 100.0000 | 99.8138 | 94.5700 | 99.6368 |
+
+<!-- P38 -->
+Each time point compares predictions across seeds, not checkpoints within one seed or complete-function collisions. High early agreement with modest accuracy, followed by increasing accuracy and decreasing agreement, already distinguishes consensus from correctness. Unseen accuracy and consensus continue changing after training per-bit accuracy reaches perfection. High accuracy on finite probes at the end is not claimed as exact recovery over the whole input domain.
+
+<!-- P39 -->
+The static framework suggests a fuller account: loose requirements permit shared crude predictions; tighter requirements scatter models into different implementations at difficult locations; more sufficient explanations and economical feasible implementations later concentrate again. Data sufficient for eventual generalization need not be fully enforced at high loss. Different margin allocations can persist after hard fitting, so the late rise can involve both training-precision structure and differential contraction among feasible candidates. The curve alone neither separates their contributions nor measures a static SMC distribution.
+
+<!-- P40 -->
+This addition supplies a theoretical connection and access to historical summaries. [verify_time_curve.py](verify_time_curve.py) uses only the standard library to check metadata, numeric ranges and faithful CSV transcription in both language tables, and reports current attachment hashes. It does not reconstruct per-model predictions, estimate confidence intervals or validate the training mechanism. The original recompute.py and historical audit records retain their original scope. Run separately with: python -B verify_time_curve.py.
+
 ## 7. Optimizer Differences Do Not Exempt SMC Comparisons
 
 <!-- P29 -->

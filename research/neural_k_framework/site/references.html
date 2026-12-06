@@ -120,6 +120,12 @@
 <li><a href="#tv-wasserstein">R46 · UC Berkeley STAT260讲义</a></li>
 </ul>
 </li>
+<li><a href="#十三-范数-grokking与宏观训练规律">十三、范数、Grokking与宏观训练规律</a><ul>
+<li><a href="#omnigrok">R47 · Liu、Michaud与Tegmark（2023）</a></li>
+<li><a href="#convex-dominance">R48 · Bu、Xu与Mao（2026）</a></li>
+<li><a href="#universal-scaling">R49 · Bu等（2026）</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </nav>
@@ -136,7 +142,7 @@
         </header>
         <div class="article-body">
     <div class="reference-summary">
-      <strong>46</strong>
+      <strong>49</strong>
       <span>条明确书目，按函数先验、Grokking/特征学习、算法信息/MDL、平坦性/SLT和主动学习分组。</span>
     </div>
     <blockquote>
@@ -465,6 +471,25 @@
 <ul>
 <li><a href="https://www.stat.berkeley.edu/~jsteinhardt/stat260/notes/lect15.pdf" target="_blank" rel="noopener">课程原文</a></li>
 <li><strong>本站引用关系</strong>：E33区分TV的事件概率差与Wasserstein的最优运输成本，说明后者必须先指定函数或联合输出之间的基础距离。</li>
+</ul>
+<h2 id="十三-范数-grokking与宏观训练规律">十三、范数、Grokking与宏观训练规律</h2>
+<h3 id="omnigrok">R47 · Liu、Michaud与Tegmark（2023）</h3>
+<p>Ziming Liu, Eric J. Michaud, Max Tegmark. <strong>Omnigrok: Grokking Beyond Algorithmic Data.</strong> ICLR 2023；arXiv:2210.01117v2。</p>
+<ul>
+<li><a href="https://arxiv.org/html/2210.01117v2" target="_blank" rel="noopener">原论文</a></li>
+<li><strong>本站引用关系</strong>：固定范数下优化得到的降维LU地形，是范数影响grokking及过低范数欠拟合的重要先例；代表解不等于整组实现的静态体积。<a href="update-related-work.html#omnigrok">相关工作比较</a></li>
+</ul>
+<h3 id="convex-dominance">R48 · Bu、Xu与Mao（2026）</h3>
+<p>Zhiqi Bu, Shiyun Xu, Jialin Mao. <strong>Convex Dominance in Deep Learning I: A Scaling Law of Loss and Learning Rate.</strong> arXiv:2602.07145v1。</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2602.07145" target="_blank" rel="noopener">原论文</a></li>
+<li><strong>本站引用关系</strong>：启发“非凸微观地形与简洁宏观训练曲线能否共存”的问题；本网站的径向模型是独立构造的兼容性例子，不是该论文的定理或真实网络的体积推导。<a href="interpretation-update.html#radial-toy-model">数学模型</a></li>
+</ul>
+<h3 id="universal-scaling">R49 · Bu等（2026）</h3>
+<p>Zhiqi Bu, Junlin Han, Zeyuan Allen-Zhu, Ashok Cutkosky, Aaron Defazio, Mike Lewis, Lin Xiao. <strong>Universal scaling law.</strong> arXiv:2611.35517v1，2026年11月26日。</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2611.35517" target="_blank" rel="noopener">原论文</a></li>
+<li><strong>本站引用关系</strong>：提供训练轨迹宏观规律及凸优化理论作为模型的研究背景；不据此宣称参数地形严格凸，或静态条件函数分布已经被验证。</li>
 </ul></div>
 
       </article>

@@ -6,6 +6,8 @@
 
 > November 2026 revision: the [research overview](research-updates.html) summarizes the new evidence; the [conceptual clarification](interpretation-update.html) separates readout scaling, measures, norms, and predictive concentration. The new prose was organized by AI from the author's discussions and still awaits paragraph-by-paragraph author review; the formal paper was not expanded.
 
+> 2026-12-06 additions: [training precision allocation](#training-precision-allocation), [aggregate volume curves and least-complex sufficient representations](#minimal-sufficient-representation), [cross-seed macroscopic statistics](#macro-universality), and [agreement along training progress](#training-time-agreement). Existing evidence and mechanism hypotheses are distinguished; no experiment numbers are added.
+
 ## One-sentence version
 
 Once encoding, network, reference measure, and output requirements are fixed, candidate implementations compatible with the training set carry different relative masses. Along several measured precision paths, reusable, more economical function groups gain further advantage. Generalization can follow when actual training also favors these regions and their predictions agree with an independently specified test rule. Data determine compatibility, architecture and measure affect implementation economy and mass, and the optimizer determines reachability and additional bias; this does not require a unique simplest function to win or equate lower loss with discovering new features.
@@ -72,6 +74,12 @@ Margin-variance regularization directly constrains margin differences; it neithe
 
 Even when an economical function is individually more likely, numerous somewhat less economical functions can dominate in aggregate. The relevant object is candidate-group mass and its predictions, not an assumed shortest-description argmin. A dominant group with similar behavior can support good prediction without a unique hard function or internal implementation.
 
+### 1.2.3 Simplicity bias also acts within the training set {#training-precision-allocation}
+
+**The training set is not first fitted uniformly, with simplicity bias only deciding test answers afterward.** A mean-loss constraint permits many allocations of per-example precision: some margins are large while others barely give the correct label. These allocations carry different parameter mass. Residual-error structure on training examples and predictions on unseen inputs are therefore two readouts of one conditional joint-output distribution, not two successive applications of simplicity bias.
+
+In a specified network, if precisely fitting a difficult branch costs more mass than precisely fitting a shared simple branch, typical implementations can leave more residual loss on the former. Yet further reducing easy-example loss also costs mass, while difficult examples cannot individually exceed the total budget. This imbalance can be understood as a statistical balance between fit requirements and implementation economy. It requires neither an additional explicit volume objective in the optimizer nor uniform computational pressure across layers. E31's static XOR–OR intervention provides a direct example; see [precision allocation and amplitude alignment](interpretation-update.html#training-precision-allocation) for per-example distributions, regularization and grokking.
+
 ### 1.3 Relation to "compression is intelligence"
 
 Training code explicitly optimizes a loss or a regularized objective; it does not automatically include machine-independent program complexity. Architecture, parameter measure, output geometry, and dynamics may jointly induce a compression preference: reused features, intermediate computations, and rules may satisfy more samples through economical implementations, but both this preference and its reachability require testing.
@@ -111,6 +119,32 @@ It is not machine-independent Kolmogorov complexity, but "how rare it is for the
 Complexity is first of all a profile: the volume at a fixed loss is one cross-section, and the local contraction rate is a slope. The hard-function prior is a separate baseline, not the high-threshold limit of the full-target curve; for finite loss, $\epsilon\to\infty$ gives $V^{\mathrm{full}}_\Pi(f;\epsilon)\to1$. In contrast, the fixed-D branch mass intersected with the target cell tends to its hard-prior mass in that limit. Different full-target curves can cross; even when their respective output signs are fixed, continuous margin and logit implementations remain subject to filtering. [E24](experiments/e24.html) provides corresponding deep-tail sampling evidence, with sampling uncertainty limiting the precise crossing location.
 
 **The volume-contraction law is measure-dependent and empirical, not a theorem exclusive to Gaussians.** Gaussian, uniform-ball and other tested weightings can exhibit approximately stable finite-window coefficients, while changing the weighting changes values, slopes and curvature. The November 1 radial-reweighting diagnostic additionally compared the exp[-(r/a_p)^p] family with matched mean squared norm: p=1.5, 2.5 and 3 also retained approximately stable window contraction. Gaussian contributions to straightening therefore do not imply Gaussian exclusivity. This is read-only reweighting of existing particles, not a new independent SMC run under each weighting; independent non-Gaussian sampling supplies complementary evidence. [Measures, spheres and radial weights](update-geometry.html)
+
+### 2.1 Aggregate volume curves and the least-complex sufficient representation {#minimal-sufficient-representation}
+
+**The central picture is that, at sufficiently high precision, the complexity coefficient may approach that of the simplest representation sufficient to describe the constrained object.** Simpler but insufficient approximations cannot meet the requirement; unnecessarily complex implementations lose relative mass if they keep contracting faster. This is the hypothesis of least-complex sufficient representation dominance. It concerns both partial training sets and full-rule samples, not merely a narrowing histogram of test candidates.
+
+Fix D, the reference measure and a precision path, and let $t=\log_2(\epsilon_0/\epsilon)$. Partition the same constrained event into finitely many predetermined, disjoint candidate branches or implementation classes, giving $V_D(t)=\sum_j\Omega_j(t)$. On a positive-mass differentiable window:
+
+$$
+K_D(t)=-\log_2 V_D(t),\qquad
+q_j(t)=\frac{\Omega_j(t)}{V_D(t)},\qquad
+\kappa_j(t)=-\frac{d\log_2\Omega_j(t)}{dt},\qquad
+\frac{dK_D}{dt}=\sum_j q_j(t)\kappa_j(t).
+$$
+
+The aggregate slope thus depends on both **contraction within branches** and **mass migration between branches**. At high loss, the disappearance of crude shortcuts can create bends or increasing local slopes; a single power law throughout is not assumed. Once feasible structure stabilizes and expensive branches decline relatively, more slowly contracting sufficient representations can increasingly control the curve.
+
+An explicit conditional model has finitely many branches satisfying $\Omega_j(t)=A_j2^{-\kappa_jt}$, with $A_j>0$ and constant $\kappa_j$. Then:
+
+$$
+\frac{d^2K_D}{dt^2}=-\ln(2)\operatorname{Var}_{q_t}(\kappa_j),\qquad
+\lim_{t\to\infty}\frac{dK_D}{dt}=\min_j\kappa_j.
+$$
+
+Several branches sharing the minimum coefficient can dominate together. This explains a possible progression: after shortcut elimination, additional contraction of complex branches makes the aggregate curve approach a linear segment controlled by the lowest sufficient cost. The limit requires the stated asymptotic assumptions; actual data first support finite-window approximations, not removal of measure-dependent curvature or high-loss behavior. Contraction coefficients still need independent descriptive-complexity calibration; their definition does not prove a shortest-program theorem.
+
+**Full-rule samples do not remove this explanation.** Loose loss still allows shortcuts approximating the whole rule. Even after every hard output is fixed, one cell contains different margin allocations, shared structures and parameter implementations. The same summation applies to these internal classes, without inventing additional hard-label tables. What changes is internal implementation weight and the effective curve slope, not several arbitrarily assigned fixed K values for one hard function. This internal contraction spectrum has not been exhaustively measured, so it is a corresponding mechanism account of full-target curves, not an inference of a unique internal algorithm from near-linearity alone. See [the layered reading of aggregate curves](interpretation-update.html#volume-curve-composition).
 
 ### An independent operational quantity: identification and recovery transition from random training sets
 
@@ -231,6 +265,18 @@ The parity scaffold shows that a low-loss endpoint can exist and be locally stab
 For any task, three things should be checked separately: whether the network can represent the target, whether the data are sufficient to identify the target, and whether the optimizer can reach the target.
 
 Predictive concentration can make some observables robust to reweighting, but it neither requires nor proves equal parameter distributions, and does not imply that long training eliminates SGD bias. High-dimensional exploration and thermodynamic language are candidate mechanisms; a late-time ensemble need not equal a multi-seed ensemble. In the new wider-CNN check, time agreement is approximately 99.955%/99.941%, versus 79.055%/81.692% across seeds. A stable trajectory cannot be treated as an ergodic sample of the static region. [Prediction and ensemble limits](update-consensus.html)
+
+### 3.1 Why static volume might become a macroscopic law {#macro-universality}
+
+Static conditional mass predicting real training in multiple protocols is the empirical starting point; **why this correspondence holds is a separate explanatory question.** An important mechanism hypothesis is that heavy overparameterization, rich nonlinear combinations, initialization randomness and mini-batch randomness average many microscopic path differences across seeds. Optimizer-specific preferences among functions at the same loss may then be weaker than mass differences in the parameter-to-function map itself. Complexity is not only an analytical obstacle here; it may help make macroscopic laws insensitive to detail.
+
+This preserves the methodological principle: **static conditional mass can explain and predict generalization choices without first solving optimization trajectories.** Investigating the source of the macroscopic correspondence does not require returning every optimization or feature-formation detail to the core framework. Empirical laws and deeper mechanism derivations can progress separately.
+
+**The hypothesis concerns function distributions across independent training seeds, not uniform exploration by a single trajectory.** An optimizer may strongly change descent speed, attainable loss and compute requirements while only weakly reordering function odds at a matched precision. Nor does it assign equal Lebesgue weight to every parameter point: candidate groups are compared by integrated mass under a declared reference measure.
+
+Simplicity tendencies surviving changes of activation, width or modules motivate this search for statistical universality. They require neither identical preferred functions across architectures nor identical training distributions. Nonlinearity alone does not guarantee unbiased randomization, and overparameterization does not guarantee absence of optimization barriers. E17, E36 and time-ensemble discrepancies continue to limit the hypothesis; macroscopic averaging cannot excuse mismatches.
+
+This can be tested without first solving all microscopic dynamics: fix data and actual loss conventions, then compare function odds or pointwise predictions across seeds, optimizers and architectures against their corresponding static measures, checking whether discrepancies diminish or stay bounded. Mingard et al.'s volume/attraction-basin, Langevin and arrival-of-the-frequent heuristics provide precedents; the present emphasis is a precision-conditioned cross-seed mechanism, not an established general proof. [Original paper, Section 6](https://jmlr.org/papers/volume22/20-676/20-676.pdf#page=18); [radial mathematical model and convex-like loss curves](interpretation-update.html#macro-universality).
 
 ### Decoupling, scaffolds, and optimization accessibility are not complexity
 
@@ -622,6 +668,12 @@ A finite input space limits available independent constraints and remaining vali
 Shared compressible structure may explain why stable neural preferences often correspond to human-readable rules. This remains a valuable external-calibration hypothesis behind the agreement conjecture, not a consequence of the agreement definition. The early hundred-plus rule experiments support that precise rule recovery with sufficient data can accompany condensation, but did not all perform the same symbolic audit and cannot replace the tests above.
 
 As a tool, agreement remains useful for active querying and rule extraction: first identify the extension stably selected by the protocol, then check residual disagreement and independent evidence. Agreement alone certifies neither data sufficiency, external correctness, nor human readability.
+
+### Rise, fall and renewed rise along training progress {#training-time-agreement}
+
+A historical Rule30 record with fixed data and 8 seeds shows unseen per-bit agreement rising, falling and rising again while test accuracy improves. This is neither a sample-count transition nor within-seed temporal agreement. It is incorporated into the [consensus discussion](update-consensus.html#training-time-agreement) as theoretical interpretation, without a new E-numbered experiment.
+
+In the present framework, early agreement can reflect shared crude predictions. Tightening constraints can scatter models across different compatible implementations, breaking that consensus; more sufficient structure and economical feasible implementations can later gain mass and restore it. Data sufficient for eventual generalization need not be fully enforced at high loss. Per-example precision can still differ after all training labels are correct, so the late rise cannot be assigned solely to stronger bias or solely to disappearing shortcuts. The curve motivates this staged account but does not separately measure each mechanism's contribution.
 
 ### 7.1 Rules and Noise: Complexity Contributions of Added and Removed Samples
 
