@@ -8,6 +8,12 @@ A finite training-loss constraint can admit functions with both good and poor ge
 
 In this framework, actual training can be viewed as nonuniform sampling induced by initialization, data order, and optimization dynamics. Solomonoff induction instead mixes the predictions of compatible programs using prior weights. Both accounts consider candidate weights, but selecting a solution and averaging predictions are different operations. **This does not establish that SGD samples the particular static conditional measure used here.** Comparing their predictions is part of testing that relationship; see the [AIT account]({{root}}ait-connections.html).
 
+### From a Single Sample to a Deep Ensemble {#deep-ensemble-prediction}
+
+**Deep ensembles connect these two operations: a single training run uses one sampled explanation, whereas averaging predictions across independent seeds approximates mass-weighted prediction over the training-induced function distribution.** Equal network weights do not mean equal weights on distinct functions; frequencies already carry mass weights. If the training-induced function distribution is close to the static distribution under matched data, loss conditions, and output readouts, this corresponds to Solomonoff-style mixture prediction in a finite neural system. See [single training runs and mixture prediction]({{root}}ait-connections.html#deep-ensemble-prediction) for the formula, the distinction between probability averaging and hard voting, and references.
+
+The 2026-12-08 addition is interpretive; **it does not add a deep-ensemble experiment to this record**. The table below still reports mean individual-network accuracy, not ensemble accuracy obtained by making decisions from averaged predictions.
+
 ## A clean ten-class comparison first
 
 The training set contains 200 images per class, 2,000 in total. A two-layer CNN has 2,410 parameters. SMC starts independently from a layerwise Gaussian prior and targets mean training CE≤threshold, evaluating the full training set for each proposal. There is no SGD warm start, frozen feature extractor, HMC likelihood weighting, or extra hard-fit condition.

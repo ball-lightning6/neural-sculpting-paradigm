@@ -126,6 +126,11 @@
 <li><a href="#universal-scaling">R49 · Bu等（2026）</a></li>
 </ul>
 </li>
+<li><a href="#十四-deep-ensemble与预测边缘化">十四、Deep Ensemble与预测边缘化</a><ul>
+<li><a href="#deep-ensembles">R50 · Lakshminarayanan、Pritzel与Blundell（2017）</a></li>
+<li><a href="#bayesian-model-averaging">R51 · Wilson与Izmailov（2020）</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </nav>
@@ -142,7 +147,7 @@
         </header>
         <div class="article-body">
     <div class="reference-summary">
-      <strong>49</strong>
+      <strong>51</strong>
       <span>条明确书目，按函数先验、Grokking/特征学习、算法信息/MDL、平坦性/SLT和主动学习分组。</span>
     </div>
     <blockquote>
@@ -261,7 +266,7 @@
 <p>Ray J. Solomonoff. <strong>A Formal Theory of Inductive Inference, Part I and Part II.</strong> <em>Information and Control</em> 7 (1964).</p>
 <ul>
 <li><a href="https://mlanthology.org/misc/1964/solomonoff1964misc-formal/" target="_blank" rel="noopener">ML Anthology 原文入口</a></li>
-<li><strong>本站引用关系</strong>：为“有限证据下偏好短程序”提供理想化算法概率参照；本站不主张有限神经网络或 SGD 实现 Solomonoff mixture。</li>
+<li><strong>本站引用关系</strong>：为“有限证据下偏好短程序”提供理想化算法概率参照；本站不主张有限神经网络或SGD精确实现通用Solomonoff mixture。单次采样与deep ensemble的混合预测对应见<a href="ait-connections.html#deep-ensemble-prediction">相关讨论</a>。</li>
 </ul>
 <h3 id="r14-kolmogorov-1965">R14 · Kolmogorov（1965）</h3>
 <p>A. N. Kolmogorov. <strong>Three Approaches to the Quantitative Definition of Information.</strong> <em>Problems of Information Transmission</em> 1(1):1–7 (1965; Russian original 3–11).</p>
@@ -490,6 +495,19 @@
 <ul>
 <li><a href="https://arxiv.org/abs/2611.35517" target="_blank" rel="noopener">原论文</a></li>
 <li><strong>本站引用关系</strong>：提供训练轨迹宏观规律及凸优化理论作为模型的研究背景；不据此宣称参数地形严格凸，或静态条件函数分布已经被验证。</li>
+</ul>
+<h2 id="十四-deep-ensemble与预测边缘化">十四、Deep Ensemble与预测边缘化</h2>
+<h3 id="deep-ensembles">R50 · Lakshminarayanan、Pritzel与Blundell（2017）</h3>
+<p>Balaji Lakshminarayanan, Alexander Pritzel, Charles Blundell. <strong>Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles.</strong> <em>Advances in Neural Information Processing Systems</em> 30 (2017).</p>
+<ul>
+<li><a href="https://proceedings.neurips.cc/paper_files/paper/2017/file/9ef2ed4b7fd2c810847ffa5fa85bce38-Paper.pdf" target="_blank" rel="noopener">原论文</a></li>
+<li><strong>本站引用关系</strong>：<a href="ait-connections.html#deep-ensemble-prediction">Deep ensemble与混合预测</a>引用其分类预测概率平均，解释等权训练样本如何通过出现频率形成函数质量权重；不将其方法直接等同Solomonoff通用先验。</li>
+</ul>
+<h3 id="bayesian-model-averaging">R51 · Wilson与Izmailov（2020）</h3>
+<p>Andrew Gordon Wilson, Pavel Izmailov. <strong>Bayesian Deep Learning and a Probabilistic Perspective of Generalization.</strong> <em>Advances in Neural Information Processing Systems</em> 33 (2020).</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2002.08791" target="_blank" rel="noopener">原论文</a></li>
+<li><strong>本站引用关系</strong>：提供将deep ensemble理解为近似贝叶斯边缘化的文献背景。本站另行检验训练函数分布与loss条件静态质量的对应，不据此宣称训练终点是精确贝叶斯后验样本。<a href="ait-connections.html#deep-ensemble-prediction">对应讨论</a></li>
 </ul></div>
 
       </article>

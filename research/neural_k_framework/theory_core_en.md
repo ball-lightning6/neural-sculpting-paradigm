@@ -745,6 +745,8 @@ $$
 
 where $\Pi$ is not a universal Turing machine, but a concrete, finite, resource-bounded neural-network protocol. It can therefore be measured through sampling and training experiments, but it does not have the universal optimality of the Solomonoff prior or AIXI.
 
+[Deep-ensemble prediction](ait-connections.html#deep-ensemble-prediction) gives a concrete reading: a single training run uses one sampled explanation, while averaging predictions across independent seeds approximates marginalization over the training-induced function distribution. If that distribution is close to the static distribution under the same loss condition at the output resolution being compared, the average approximates this framework's mass-weighted prediction. Frequencies already carry the weights; volume weighting is not applied again. The full discussion distinguishes soft-probability averaging, hard voting, and the boundary with universal algorithmic probability.
+
 The most accurate connection is: a neural network can be regarded as a **computable, resource-bounded, architecture-relative inducer**. The current theory only describes the selection of functions from data; it has not yet incorporated state, action, future history, and reward, so it is not yet an agent theory in the AIXI sense.
 
 ### 9.3 Schmidhuber's compression progress: from static compression to curiosity

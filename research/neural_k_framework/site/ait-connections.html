@@ -38,7 +38,10 @@
         <nav class="toc"><div class="toc">
 <ul>
 <li><a href="#1-三个简单因素">1 三个简单因素</a></li>
-<li><a href="#2-训练集是研究对象">2 训练集是研究对象</a></li>
+<li><a href="#2-训练集是研究对象">2 训练集是研究对象</a><ul>
+<li><a href="#deep-ensemble-prediction">单次训练与 Deep Ensemble 的混合预测</a></li>
+</ul>
+</li>
 <li><a href="#3-实现质量为什么能联系复杂度">3 实现质量为什么能联系复杂度</a><ul>
 <li><a href="#hard-function-resolution">多观察一个输入，怎样细分 hard function？</a></li>
 <li><a href="#continuous-output-resolution">连续输出与分辨率相关的局部成本</a></li>
@@ -64,7 +67,8 @@
           <h1>神经网络泛化与算法信息论</h1>
           <p class="article-description">从丰富表示、简单性偏置与精度调节，连接复杂度、共享结构、信息增益和数据量相变。</p>
         </header>
-        <div class="article-body"><p>2026-11-10 修订：<a href="#hard-function-resolution">多观察一个输入，怎样细分 hard function</a>；<a href="#levin-temperature">固定训练集后，降温怎样改变 Levin 类比</a>。这次澄清解释，不报告新实验。此前的实验证据和负结果见<a href="research-updates.html">本轮总览</a>；表示、测度与训练动力学的区别见<a href="interpretation-update.html">概念澄清</a>。</p>
+        <div class="article-body"><p>2026-12-08 补充：<a href="#deep-ensemble-prediction">单次训练与 Deep Ensemble 的混合预测</a>。本次增加解释与文献联系，不报告新实验。</p>
+<p>2026-11-10 修订：<a href="#hard-function-resolution">多观察一个输入，怎样细分 hard function</a>；<a href="#levin-temperature">固定训练集后，降温怎样改变 Levin 类比</a>。这次澄清解释，不报告新实验。此前的实验证据和负结果见<a href="research-updates.html">本轮总览</a>；表示、测度与训练动力学的区别见<a href="interpretation-update.html">概念澄清</a>。</p>
 <p><strong>神经网络为什么能起作用，可以先从少数因素理解：它能表示丰富的函数，参数实现对这些函数并不一视同仁，数据与输出要求又能进一步筛选实现。可复用的解释一旦获得优势，就能支持大量未被逐条提供的预测。</strong></p>
 <p>算法信息论（AIT）把描述长度、生成概率与共享信息联系起来。本研究在具体神经系统中测量这些关系：哪些函数占有较大实现质量，连续输出要求如何改变它们的相对优势，以及这种静态分布能在多大范围内预测实际训练。</p>
 <h2 id="1-三个简单因素">1 三个简单因素</h2>
@@ -83,6 +87,18 @@
 <p><strong>新增样本与固定数据下提高精度，应分开命名。</strong> 从训练集D变为D'，属于数据约束扩展与延拓辨识；一个符合旧D的合法候选，不能仅因后来不符合新标签，就被倒称为它在旧D下走了捷径。</p>
 <p>固定同一份D后，收紧输出要求则可以产生两种效应：原来只能粗糙拟合的捷径失效；仍然可行的候选，其连续实现质量继续重排。这分别连接到MDL中的充分解释数据与选择经济描述，也为复杂度分布可能从两侧收窄提供机制，但不保证方差或赢家随精度单调变化。<a href="https://arxiv.org/abs/math/0406077" target="_blank" rel="noopener">MDL理论背景</a></p>
 <p>整个图景以联合输出分布为底层对象，loss和幅度条件选择其中的区域。同一个hard函数可以有不同的连续实现；不同规则各自的full-target体积，也不能直接相加冒充同一训练集下的fixed-D条件分布。严格定义见<a href="post-upload-language.html">概率语言</a>与<a href="experiments/e20.html">E20</a>。</p>
+<h3 id="deep-ensemble-prediction">单次训练与 Deep Ensemble 的混合预测</h3>
+<p><strong>单次训练使用一个抽样解释，deep ensemble则用多个独立训练结果，近似对解释分布做预测平均。</strong> 固定训练集D、架构与训练协议，令跨seed的预测函数分布为<span class="math-inline">$Q_D^{\mathrm{train}}$</span>。这里的函数包含所比较的输出读法；平均soft概率时，不能只保留hard标签表。若<span class="math-inline">$f_1,\ldots,f_M$</span>是该分布的独立样本，对固定的输入x和标签y，记平均预测概率为<span class="math-inline">$\widehat p_M$</span>：</p>
+<div class="math-display">$$
+\begin{gathered}
+\widehat p_M=\frac1M\sum_{i=1}^{M}p_{f_i}(y\mid x),\\
+\widehat p_M\xrightarrow[M\to\infty]{}\mathbb E_{f\sim Q_D^{\mathrm{train}}}[p_f(y\mid x)].
+\end{gathered}
+$$</div>
+<p>标准分类deep ensemble采用预测概率的平均，而不是先平均logits再做softmax。<a href="https://proceedings.neurips.cc/paper_files/paper/2017/file/9ef2ed4b7fd2c810847ffa5fa85bce38-Paper.pdf" target="_blank" rel="noopener">Lakshminarayanan、Pritzel与Blundell（2017）</a></p>
+<p><strong>网络等权不等于函数等权：出现频率已经携带质量权重。</strong> 用离散候选作示意，100次训练中A出现80次、B出现20次，每个网络取相同权重，就得到<span class="math-inline">$0.8p_A+0.2p_B$</span>；不是把不同函数去重后再各投一票。当采样分布已经反映目标质量时，再乘一次相同的体积或复杂度权重会重复施加偏置。</p>
+<p>若训练分布在所比较的输出层级上，接近同一数据与loss条件下的静态分布，那么这个平均就近似静态函数质量的加权预测。它给出<strong>有限神经系统中的Solomonoff式混合预测</strong>这一具体对应，不要求先选出唯一最短程序，也不等于证明神经权重就是通用算法概率。有限成员数带来Monte Carlo误差；训练与静态分布的偏差是另一层，不能仅靠增加成员消除。这个解释不要求两者的参数分布完全相同。</p>
+<p><a href="https://arxiv.org/abs/2002.08791" target="_blank" rel="noopener">Wilson与Izmailov（2020）</a>也从近似贝叶斯边缘化的角度讨论deep ensemble。这里特别关注的是，其实际训练函数分布能否由指定loss条件下的静态质量解释，而不预设它等于标准似然加权的贝叶斯后验。Hard票比例对应hard函数系综，soft概率平均对应连续输出系综，需要分别匹配读出。平均预测后作出的ensemble判决，其准确率不等于成员准确率的平均；共有错误也不会因成员增加而自动消失。</p>
 <h2 id="3-实现质量为什么能联系复杂度">3 实现质量为什么能联系复杂度</h2>
 <p>Levin 编码定理先固定一个离散对象 <span class="math-inline">$x$</span>。在同一台通用前缀机上，生成它的最短程序长度 <span class="math-inline">$K_U(x)$</span>，与所有生成它的程序的总概率 <span class="math-inline">$m_U(x)$</span> 的负对数只差一个不依赖于 <span class="math-inline">$x$</span> 的常数。短描述因此能提示总概率的数量级；定理没有说某个最短程序一定占过半质量，也没有给神经网络的条件分布证明同样的常数界。<a href="https://ir.cwi.nl/pub/26818/1-s2.0-S0304397513005124-main.pdf" target="_blank" rel="noopener">编码定理，式 (2)</a></p>
 <p>在网络里，有两种不同的求和。指定一个完整函数，可以加起实现它的所有权重的质量。只指定训练集，则要加起能拟合它的所有延拓的质量，而这些延拓在未见输入上可以给出不同答案。一个简单函数即使比每个竞争者都常见，也未必比一整群稍复杂的竞争者更常见。</p>

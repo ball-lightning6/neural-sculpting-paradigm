@@ -110,7 +110,7 @@ Simon Kornblith, Mohammad Norouzi, Honglak Lee, Geoffrey Hinton. **Similarity of
 Ray J. Solomonoff. **A Formal Theory of Inductive Inference, Part I and Part II.** *Information and Control* 7 (1964).
 
 - [ML Anthology original entry](https://mlanthology.org/misc/1964/solomonoff1964misc-formal/)
-- **Role on this site:** Provides an idealized algorithmic-probability reference for "preferring short programs under finite evidence"; this site does not claim that finite neural networks or SGD implement a Solomonoff mixture.
+- **Role on this site:** Provides an idealized algorithmic-probability reference for "preferring short programs under finite evidence"; this site does not claim that finite neural networks or SGD exactly implement the universal Solomonoff mixture. See the [related discussion](ait-connections.html#deep-ensemble-prediction) for single-sample prediction and deep-ensemble mixture prediction.
 
 ### R14 · Kolmogorov (1965)
 
@@ -385,3 +385,19 @@ Zhiqi Bu, Junlin Han, Zeyuan Allen-Zhu, Ashok Cutkosky, Aaron Defazio, Mike Lewi
 
 - [Original paper](https://arxiv.org/abs/2611.35517)
 - **Role on this site:** Context for macroscopic training-trajectory laws and convex optimization theory as a model; it does not establish strictly convex parameter landscapes or validate the static conditional function distribution.
+
+## 14. Deep Ensembles and Predictive Marginalization
+
+### R50 · Lakshminarayanan, Pritzel and Blundell (2017) {#deep-ensembles}
+
+Balaji Lakshminarayanan, Alexander Pritzel, Charles Blundell. **Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles.** *Advances in Neural Information Processing Systems* 30 (2017).
+
+- [Original paper](https://proceedings.neurips.cc/paper_files/paper/2017/file/9ef2ed4b7fd2c810847ffa5fa85bce38-Paper.pdf)
+- **Role on this site:** The [deep-ensemble mixture discussion](ait-connections.html#deep-ensemble-prediction) cites classification probability averaging and explains how equally weighted training samples carry function-mass weights through their frequencies. The method is not identified directly with the universal Solomonoff prior.
+
+### R51 · Wilson and Izmailov (2020) {#bayesian-model-averaging}
+
+Andrew Gordon Wilson, Pavel Izmailov. **Bayesian Deep Learning and a Probabilistic Perspective of Generalization.** *Advances in Neural Information Processing Systems* 33 (2020).
+
+- [Original paper](https://arxiv.org/abs/2002.08791)
+- **Role on this site:** Provides the literature context for interpreting deep ensembles as approximate Bayesian marginalization. Correspondence between training-induced function distributions and loss-conditioned static mass remains a separate test here; trained endpoints are not assumed to be exact Bayesian posterior samples. [Related discussion](ait-connections.html#deep-ensemble-prediction)

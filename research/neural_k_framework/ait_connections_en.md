@@ -1,5 +1,7 @@
 # Neural Network Generalization and Algorithmic Information Theory
 
+Added 2026-12-08: [single training runs and deep-ensemble mixture prediction](#deep-ensemble-prediction). This addition connects interpretations and literature; it reports no new experiment.
+
 Revised 2026-11-10: [how one more observed input refines a hard function](#hard-function-resolution), and [how cooling on a fixed training set affects the Levin analogy](#levin-temperature). This revision clarifies the interpretation; it reports no new experiment. See the [update overview](research_updates_20261106_en.md) for earlier evidence and negative results, and the [conceptual clarification](interpretation_update_20261106_en.md) for the distinction between representation, measure, and training dynamics.
 
 **Why neural networks work can first be understood through a few factors: they can represent a rich set of functions, their parameterizations do not assign equal implementation mass to those functions, and data and output requirements further filter implementations. Once reusable explanations gain an advantage, they can support many predictions that were never supplied individually.**
@@ -31,6 +33,25 @@ The prior and the data play different roles: the prior sets initial preferences 
 With the same D fixed, tighter output requirements can have two effects: shortcuts that only fit coarsely cease to suffice, and continuous implementation mass is reallocated among candidates that remain feasible. These connect respectively to adequately explaining the data and choosing economical descriptions in MDL. They motivate possible narrowing of the complexity distribution from both sides, but do not guarantee that variance or the winning function changes monotonically with precision. [MDL background](https://arxiv.org/abs/math/0406077)
 
 The joint output distribution is the underlying object throughout; loss and amplitude conditions select regions within it. The same hard function can have different continuous implementations, and separate full-target volumes for different rules cannot simply be summed as the fixed-D conditional distribution of one training set. See the [strict probability language](translations_en/theory/probability_language.md) and [E20](experiments/experiment_20_measure_closure/RESULTS_AND_CONCLUSION.md) for precise definitions.
+
+### Single Training Runs and Deep-Ensemble Mixture Prediction {#deep-ensemble-prediction}
+
+**A single training run uses one sampled explanation; a deep ensemble uses independently trained models to approximate a predictive average over explanations.** Fix the training set D, architecture, and training protocol, and let $Q_D^{\mathrm{train}}$ denote the distribution of predictive functions across seeds. A function here includes the output readout being compared: averaging soft probabilities requires more than a hard-label table. If $f_1,\ldots,f_M$ are independent draws from this distribution, write the averaged predictive probability for fixed input x and label y as $\widehat p_M$:
+
+$$
+\begin{gathered}
+\widehat p_M=\frac1M\sum_{i=1}^{M}p_{f_i}(y\mid x),\\
+\widehat p_M\xrightarrow[M\to\infty]{}\mathbb E_{f\sim Q_D^{\mathrm{train}}}[p_f(y\mid x)].
+\end{gathered}
+$$
+
+Standard classification deep ensembles average predictive probabilities, rather than averaging logits before applying softmax. [Lakshminarayanan, Pritzel, and Blundell (2017)](https://proceedings.neurips.cc/paper_files/paper/2017/file/9ef2ed4b7fd2c810847ffa5fa85bce38-Paper.pdf)
+
+**Equal weights on sampled networks do not mean equal weights on distinct functions: frequencies already carry mass weights.** In a discrete illustration, if A occurs in 80 of 100 runs and B in 20, equal network weights yield $0.8p_A+0.2p_B$, not one equal vote per distinct function after deduplication. When sampling already reflects the target mass, multiplying again by the same volume or complexity weight would apply the bias twice.
+
+If the training distribution, at the output resolution being compared, is close to the static distribution under the same data and loss conditions, this average approximates prediction weighted by static function mass. This is a concrete correspondence to **Solomonoff-style mixture prediction in a finite neural system**. It requires neither a unique shortest program nor identification of neural weights with universal algorithmic probability. A finite ensemble has Monte Carlo error; mismatch between training and static distributions is a separate error that adding members alone cannot remove. This interpretation does not require equality of parameter distributions.
+
+[Wilson and Izmailov (2020)](https://arxiv.org/abs/2002.08791) also discuss deep ensembles as approximate Bayesian marginalization. The specific question here is whether their actual training-induced function distribution can be explained by static mass at a specified loss condition, without assuming it equals a standard likelihood-weighted Bayesian posterior. Hard-vote proportions read out a hard-function ensemble, whereas soft-probability averages read out a continuous-output ensemble; the comparison must match the readout. Accuracy after making an ensemble decision from averaged predictions is not the average of member accuracies, and shared errors need not disappear as members are added.
 
 ## 3 Why Implementation Mass Can Relate to Complexity
 

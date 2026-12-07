@@ -1957,7 +1957,7 @@ def build_october_theory_pages() -> None:
                 if fragment not in {
                     "theory-core.html": {"minimal-sufficient-representation", "macro-universality", "training-precision-allocation", "training-time-agreement"},
                     "interpretation-update.html": {"features-and-task-scope", "training-precision-allocation", "grokking-precision-selection", "volume-curve-composition", "macro-universality", "radial-toy-model"},
-                    "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature"},
+                    "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature", "deep-ensemble-prediction"},
                     "update-consensus.html": {"training-time-agreement"},
                     "update-related-work.html": {"omnigrok"},
                     "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap"},

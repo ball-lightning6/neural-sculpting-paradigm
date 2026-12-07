@@ -1,5 +1,7 @@
 # 神经网络泛化与算法信息论
 
+2026-12-08 补充：[单次训练与 Deep Ensemble 的混合预测](#deep-ensemble-prediction)。本次增加解释与文献联系，不报告新实验。
+
 2026-11-10 修订：[多观察一个输入，怎样细分 hard function](#hard-function-resolution)；[固定训练集后，降温怎样改变 Levin 类比](#levin-temperature)。这次澄清解释，不报告新实验。此前的实验证据和负结果见[本轮总览](research_updates_20261106_zh.md)；表示、测度与训练动力学的区别见[概念澄清](interpretation_update_20261106_zh.md)。
 
 **神经网络为什么能起作用，可以先从少数因素理解：它能表示丰富的函数，参数实现对这些函数并不一视同仁，数据与输出要求又能进一步筛选实现。可复用的解释一旦获得优势，就能支持大量未被逐条提供的预测。**
@@ -31,6 +33,25 @@
 固定同一份D后，收紧输出要求则可以产生两种效应：原来只能粗糙拟合的捷径失效；仍然可行的候选，其连续实现质量继续重排。这分别连接到MDL中的充分解释数据与选择经济描述，也为复杂度分布可能从两侧收窄提供机制，但不保证方差或赢家随精度单调变化。[MDL理论背景](https://arxiv.org/abs/math/0406077)
 
 整个图景以联合输出分布为底层对象，loss和幅度条件选择其中的区域。同一个hard函数可以有不同的连续实现；不同规则各自的full-target体积，也不能直接相加冒充同一训练集下的fixed-D条件分布。严格定义见[概率语言](release_20260920/theory/minimal_strict_statistical_language_zh.md)与[E20](experiments/experiment_20_measure_closure/RESULTS_AND_CONCLUSION.md)。
+
+### 单次训练与 Deep Ensemble 的混合预测 {#deep-ensemble-prediction}
+
+**单次训练使用一个抽样解释，deep ensemble则用多个独立训练结果，近似对解释分布做预测平均。** 固定训练集D、架构与训练协议，令跨seed的预测函数分布为$Q_D^{\mathrm{train}}$。这里的函数包含所比较的输出读法；平均soft概率时，不能只保留hard标签表。若$f_1,\ldots,f_M$是该分布的独立样本，对固定的输入x和标签y，记平均预测概率为$\widehat p_M$：
+
+$$
+\begin{gathered}
+\widehat p_M=\frac1M\sum_{i=1}^{M}p_{f_i}(y\mid x),\\
+\widehat p_M\xrightarrow[M\to\infty]{}\mathbb E_{f\sim Q_D^{\mathrm{train}}}[p_f(y\mid x)].
+\end{gathered}
+$$
+
+标准分类deep ensemble采用预测概率的平均，而不是先平均logits再做softmax。[Lakshminarayanan、Pritzel与Blundell（2017）](https://proceedings.neurips.cc/paper_files/paper/2017/file/9ef2ed4b7fd2c810847ffa5fa85bce38-Paper.pdf)
+
+**网络等权不等于函数等权：出现频率已经携带质量权重。** 用离散候选作示意，100次训练中A出现80次、B出现20次，每个网络取相同权重，就得到$0.8p_A+0.2p_B$；不是把不同函数去重后再各投一票。当采样分布已经反映目标质量时，再乘一次相同的体积或复杂度权重会重复施加偏置。
+
+若训练分布在所比较的输出层级上，接近同一数据与loss条件下的静态分布，那么这个平均就近似静态函数质量的加权预测。它给出**有限神经系统中的Solomonoff式混合预测**这一具体对应，不要求先选出唯一最短程序，也不等于证明神经权重就是通用算法概率。有限成员数带来Monte Carlo误差；训练与静态分布的偏差是另一层，不能仅靠增加成员消除。这个解释不要求两者的参数分布完全相同。
+
+[Wilson与Izmailov（2020）](https://arxiv.org/abs/2002.08791)也从近似贝叶斯边缘化的角度讨论deep ensemble。这里特别关注的是，其实际训练函数分布能否由指定loss条件下的静态质量解释，而不预设它等于标准似然加权的贝叶斯后验。Hard票比例对应hard函数系综，soft概率平均对应连续输出系综，需要分别匹配读出。平均预测后作出的ensemble判决，其准确率不等于成员准确率的平均；共有错误也不会因成员增加而自动消失。
 
 ## 3 实现质量为什么能联系复杂度
 

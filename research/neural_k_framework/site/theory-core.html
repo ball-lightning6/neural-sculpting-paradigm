@@ -670,6 +670,7 @@ P_\Pi(f)\propto e^{-C_\Pi(f)},
 C_\Pi(f)=-\log P_\Pi(f),
 $$</div>
 <p>其中 <span class="math-inline">$\Pi$</span> 不是通用图灵机，而是一个具体、有限、资源受限的神经网络协议。因此它可通过采样和训练实验测量，却不具有 Solomonoff 先验或 AIXI 的通用最优性。</p>
+<p><a href="ait-connections.html#deep-ensemble-prediction">Deep ensemble的预测平均</a>给出一个具体读法：单次训练使用一个抽样解释，多个独立seed的预测平均近似训练函数分布的边缘化。若它在所比较的输出层级接近同一loss条件下的静态分布，就近似本框架的质量加权预测；出现频率已携带权重，不再重复按体积加权。完整论述区分soft概率平均、hard投票及与通用算法概率的边界。</p>
 <p>最准确的联系是：神经网络可以被看作一个<strong>可计算、资源受限、架构相对的归纳器</strong>。当前理论只描述从数据中选择函数；尚未加入状态、行动、未来历史和奖励，所以还不是 AIXI 意义上的智能体理论。</p>
 <h3 id="9-3-schmidhuber-的-compression-progress-从静态压缩到好奇心">9.3 Schmidhuber 的 Compression Progress：从静态压缩到好奇心</h3>
 <p><a href="https://people.idsia.ch/~juergen/driven2008.pdf" target="_blank" rel="noopener">Schmidhuber 的 compression progress 理论</a>认为，真正产生好奇心奖励的不是一个对象已经多可压缩，而是压缩器对数据的压缩能力取得了多少进步。令人感兴趣的经验应当既有惊讶，又包含可以被学会的新规律。</p>

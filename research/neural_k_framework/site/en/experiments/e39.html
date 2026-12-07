@@ -37,7 +37,10 @@
         <div class="sidebar-label">On this page</div>
         <nav class="toc"><div class="toc">
 <ul>
-<li><a href="#purpose-representable-solutions-versus-typically-selected-solutions">Purpose: representable solutions versus typically selected solutions</a></li>
+<li><a href="#purpose-representable-solutions-versus-typically-selected-solutions">Purpose: representable solutions versus typically selected solutions</a><ul>
+<li><a href="#deep-ensemble-prediction">From a Single Sample to a Deep Ensemble</a></li>
+</ul>
+</li>
 <li><a href="#a-clean-ten-class-comparison-first">A clean ten-class comparison first</a></li>
 <li><a href="#incorrect-labels-are-not-simply-unrepresentable">Incorrect labels are not simply unrepresentable</a></li>
 <li><a href="#four-1-000-example-comparisons-exploratory-scope-only">Four 1,000-example comparisons: exploratory scope only</a></li>
@@ -66,6 +69,9 @@
 <h2 id="purpose-representable-solutions-versus-typically-selected-solutions">Purpose: representable solutions versus typically selected solutions</h2>
 <p>A finite training-loss constraint can admit functions with both good and poor generalization. <strong>Finding an arbitrary low-loss solution therefore does not explain generalization; poorly generalizing functions may remain representable.</strong> The question is how reference-measure mass is distributed inside the candidate region, and what predictions result from weighting or sampling those candidates, rather than whether a good solution exists. Weighting or sampling alone guarantees nothing: well-generalizing candidates must carry sufficiently dominant mass.</p>
 <p>In this framework, actual training can be viewed as nonuniform sampling induced by initialization, data order, and optimization dynamics. Solomonoff induction instead mixes the predictions of compatible programs using prior weights. Both accounts consider candidate weights, but selecting a solution and averaging predictions are different operations. <strong>This does not establish that SGD samples the particular static conditional measure used here.</strong> Comparing their predictions is part of testing that relationship; see the <a href="../ait-connections.html">AIT account</a>.</p>
+<h3 id="deep-ensemble-prediction">From a Single Sample to a Deep Ensemble</h3>
+<p><strong>Deep ensembles connect these two operations: a single training run uses one sampled explanation, whereas averaging predictions across independent seeds approximates mass-weighted prediction over the training-induced function distribution.</strong> Equal network weights do not mean equal weights on distinct functions; frequencies already carry mass weights. If the training-induced function distribution is close to the static distribution under matched data, loss conditions, and output readouts, this corresponds to Solomonoff-style mixture prediction in a finite neural system. See <a href="../ait-connections.html#deep-ensemble-prediction">single training runs and mixture prediction</a> for the formula, the distinction between probability averaging and hard voting, and references.</p>
+<p>The 2026-12-08 addition is interpretive; <strong>it does not add a deep-ensemble experiment to this record</strong>. The table below still reports mean individual-network accuracy, not ensemble accuracy obtained by making decisions from averaged predictions.</p>
 <h2 id="a-clean-ten-class-comparison-first">A clean ten-class comparison first</h2>
 <p>The training set contains 200 images per class, 2,000 in total. A two-layer CNN has 2,410 parameters. SMC starts independently from a layerwise Gaussian prior and targets mean training CE≤threshold, evaluating the full training set for each proposal. There is no SGD warm start, frozen feature extractor, HMC likelihood weighting, or extra hard-fit condition.</p>
 <p>Two pools have 1,024 particles each; SGD and Adam each have 64 initializations. The table reports <strong>mean individual-network accuracy</strong>, not voting accuracy, on all 10,000 independent official test images.</p>

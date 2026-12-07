@@ -126,6 +126,11 @@
 <li><a href="#universal-scaling">R49 · Bu et al. (2026)</a></li>
 </ul>
 </li>
+<li><a href="#14-deep-ensembles-and-predictive-marginalization">14. Deep Ensembles and Predictive Marginalization</a><ul>
+<li><a href="#deep-ensembles">R50 · Lakshminarayanan, Pritzel and Blundell (2017)</a></li>
+<li><a href="#bayesian-model-averaging">R51 · Wilson and Izmailov (2020)</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </nav>
@@ -140,7 +145,7 @@
           <h1>References and Their Citation Relationships to This Site</h1>
           <p class="article-description">External research cited by this website, with full metadata, primary-paper links, and the role of each citation.</p>
         </header>
-        <div class="article-body"><div class="reference-summary"><strong>49</strong><span>explicit bibliographic entries grouped by their role in this archive.</span></div><blockquote>
+        <div class="article-body"><div class="reference-summary"><strong>51</strong><span>explicit bibliographic entries grouped by their role in this archive.</span></div><blockquote>
 <p>This page only includes methodological and theoretical work that the current website explicitly mentions or directly relies on. For paper links, journal, conference, PMLR, JMLR, OpenReview, ML Anthology, or arXiv primary pages are preferred.</p>
 </blockquote>
 <h2 id="related-work-update-20261106">2026-11-06 Targeted Verification Entry</h2>
@@ -256,7 +261,7 @@
 <p>Ray J. Solomonoff. <strong>A Formal Theory of Inductive Inference, Part I and Part II.</strong> <em>Information and Control</em> 7 (1964).</p>
 <ul>
 <li><a href="https://mlanthology.org/misc/1964/solomonoff1964misc-formal/" target="_blank" rel="noopener">ML Anthology original entry</a></li>
-<li><strong>Role on this site:</strong> Provides an idealized algorithmic-probability reference for "preferring short programs under finite evidence"; this site does not claim that finite neural networks or SGD implement a Solomonoff mixture.</li>
+<li><strong>Role on this site:</strong> Provides an idealized algorithmic-probability reference for "preferring short programs under finite evidence"; this site does not claim that finite neural networks or SGD exactly implement the universal Solomonoff mixture. See the <a href="ait-connections.html#deep-ensemble-prediction">related discussion</a> for single-sample prediction and deep-ensemble mixture prediction.</li>
 </ul>
 <h3 id="r14-kolmogorov-1965">R14 · Kolmogorov (1965)</h3>
 <p>A. N. Kolmogorov. <strong>Three Approaches to the Quantitative Definition of Information.</strong> <em>Problems of Information Transmission</em> 1(1):1–7 (1965; Russian original 3–11).</p>
@@ -485,6 +490,19 @@
 <ul>
 <li><a href="https://arxiv.org/abs/2611.35517" target="_blank" rel="noopener">Original paper</a></li>
 <li><strong>Role on this site:</strong> Context for macroscopic training-trajectory laws and convex optimization theory as a model; it does not establish strictly convex parameter landscapes or validate the static conditional function distribution.</li>
+</ul>
+<h2 id="14-deep-ensembles-and-predictive-marginalization">14. Deep Ensembles and Predictive Marginalization</h2>
+<h3 id="deep-ensembles">R50 · Lakshminarayanan, Pritzel and Blundell (2017)</h3>
+<p>Balaji Lakshminarayanan, Alexander Pritzel, Charles Blundell. <strong>Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles.</strong> <em>Advances in Neural Information Processing Systems</em> 30 (2017).</p>
+<ul>
+<li><a href="https://proceedings.neurips.cc/paper_files/paper/2017/file/9ef2ed4b7fd2c810847ffa5fa85bce38-Paper.pdf" target="_blank" rel="noopener">Original paper</a></li>
+<li><strong>Role on this site:</strong> The <a href="ait-connections.html#deep-ensemble-prediction">deep-ensemble mixture discussion</a> cites classification probability averaging and explains how equally weighted training samples carry function-mass weights through their frequencies. The method is not identified directly with the universal Solomonoff prior.</li>
+</ul>
+<h3 id="bayesian-model-averaging">R51 · Wilson and Izmailov (2020)</h3>
+<p>Andrew Gordon Wilson, Pavel Izmailov. <strong>Bayesian Deep Learning and a Probabilistic Perspective of Generalization.</strong> <em>Advances in Neural Information Processing Systems</em> 33 (2020).</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2002.08791" target="_blank" rel="noopener">Original paper</a></li>
+<li><strong>Role on this site:</strong> Provides the literature context for interpreting deep ensembles as approximate Bayesian marginalization. Correspondence between training-induced function distributions and loss-conditioned static mass remains a separate test here; trained endpoints are not assumed to be exact Bayesian posterior samples. <a href="ait-connections.html#deep-ensemble-prediction">Related discussion</a></li>
 </ul></div>
 
       </article>

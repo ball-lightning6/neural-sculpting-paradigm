@@ -110,7 +110,7 @@ Simon Kornblith, Mohammad Norouzi, Honglak Lee, Geoffrey Hinton. **Similarity of
 Ray J. Solomonoff. **A Formal Theory of Inductive Inference, Part I and Part II.** *Information and Control* 7 (1964).
 
 - [ML Anthology 原文入口](https://mlanthology.org/misc/1964/solomonoff1964misc-formal/)
-- **本站引用关系**：为“有限证据下偏好短程序”提供理想化算法概率参照；本站不主张有限神经网络或 SGD 实现 Solomonoff mixture。
+- **本站引用关系**：为“有限证据下偏好短程序”提供理想化算法概率参照；本站不主张有限神经网络或SGD精确实现通用Solomonoff mixture。单次采样与deep ensemble的混合预测对应见[相关讨论](ait-connections.html#deep-ensemble-prediction)。
 
 ### R14 · Kolmogorov（1965）
 
@@ -385,3 +385,19 @@ Zhiqi Bu, Junlin Han, Zeyuan Allen-Zhu, Ashok Cutkosky, Aaron Defazio, Mike Lewi
 
 - [原论文](https://arxiv.org/abs/2611.35517)
 - **本站引用关系**：提供训练轨迹宏观规律及凸优化理论作为模型的研究背景；不据此宣称参数地形严格凸，或静态条件函数分布已经被验证。
+
+## 十四、Deep Ensemble与预测边缘化
+
+### R50 · Lakshminarayanan、Pritzel与Blundell（2017） {#deep-ensembles}
+
+Balaji Lakshminarayanan, Alexander Pritzel, Charles Blundell. **Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles.** *Advances in Neural Information Processing Systems* 30 (2017).
+
+- [原论文](https://proceedings.neurips.cc/paper_files/paper/2017/file/9ef2ed4b7fd2c810847ffa5fa85bce38-Paper.pdf)
+- **本站引用关系**：[Deep ensemble与混合预测](ait-connections.html#deep-ensemble-prediction)引用其分类预测概率平均，解释等权训练样本如何通过出现频率形成函数质量权重；不将其方法直接等同Solomonoff通用先验。
+
+### R51 · Wilson与Izmailov（2020） {#bayesian-model-averaging}
+
+Andrew Gordon Wilson, Pavel Izmailov. **Bayesian Deep Learning and a Probabilistic Perspective of Generalization.** *Advances in Neural Information Processing Systems* 33 (2020).
+
+- [原论文](https://arxiv.org/abs/2002.08791)
+- **本站引用关系**：提供将deep ensemble理解为近似贝叶斯边缘化的文献背景。本站另行检验训练函数分布与loss条件静态质量的对应，不据此宣称训练终点是精确贝叶斯后验样本。[对应讨论](ait-connections.html#deep-ensemble-prediction)
