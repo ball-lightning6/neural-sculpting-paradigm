@@ -474,6 +474,37 @@ $$
 
 Here greater precision first means assigning probability closer to 1 to the correct label, not changing an already correct class. On the same sphere one cannot arbitrarily scale all weights. Directions pushing many correct answers further at once may be only a subset of those that passed before. **Mean** BCE permits tradeoffs across examples. It does not require every $m_i$ to reach $a(\epsilon)$ and is not equivalent to increasing the absolute magnitude of wrong answers.
 
+#### The same 8 squares: how many directions must tighten together? {#effective-directions}
+
+Place 8 small squares inside a large square and group them into 4 pairs. Mark one edge of each square to show its orientation. Given a drawing, measure just two things for each pair: the distance between centers and the relative angle of the marked edges. Translating or rotating a pair as a unit leaves both readings unchanged. The number of pieces involved and the number of coordinates that move do not tell us how many independent directions are constrained.
+
+Consider a small region of configurations where the squares touch neither one another nor the frame. Assume that the readings can vary independently and that the probability density in these coordinates is nearly uniform. In A, only pair 1 must match the drawing. In B, all 4 pairs must match their respective targets. Halve the distance and angle tolerances:
+
+| Requirement | Directions tightened together | Fraction of each original volume retained |
+|---|---:|---:|
+| A: check only pair 1 | 2 | $2^{-2}=1/4$ |
+| B: check all 4 pairs | 8 | $2^{-8}=1/256$ |
+| Control for B: check all 4 pairs but tighten only pair 1 | 2 | $2^{-2}=1/4$ |
+
+The last row is crucial. The other 3 pairs must still be right, so fewer arrangements qualified in the first place. But their tolerances stay fixed, so they cost no additional volume in this step. **If an extra requirement multiplies volume by the same fraction before and after tightening, it shifts the negative-log cost curve $K=-\log_2 V$ upward without changing its slope.**
+
+For a local model of the analogy, consider one family of implementations of rule $f$. Suppose $d_f$ independent parameter directions have allowed widths $\delta_{f,i}(\epsilon)$ that vary with the threshold. Assume these tolerances can be set approximately independently. If the ranges in other directions, the measure density and the contributions from the coordinate change are approximately constant over this short interval, absorb those stable factors into $A_f$:
+
+$$
+V_f^{\mathrm{local}}(\epsilon)\approx A_f\prod_{i=1}^{d_f}\delta_{f,i}(\epsilon).
+$$
+
+Both **more directions tightening together** and **the same number of directions tightening more sharply** can give faster contraction. The total volume of a function combines contributions from different implementations, and the dominant family can change with the threshold.
+
+| What changes? | Square analogy | Interpretation and limits for networks |
+|---|---|---|
+| Rule complexity | With the same squares, the drawing requires more relative positions and angles to be coordinated | The same number of labels may require more adjustments that cannot be shared. This is a hypothesis to test. |
+| Lower BCE | Keep the drawing and narrow the tolerances | The demand on signed margins increases, but halving mean BCE does not halve the tolerance in each direction. |
+| Larger norm | Imagine smaller squares relative to the frame, leaving more room to move | More available amplitude may ease constraints, but changing radius also changes hidden responses. See Section 10.2. |
+| Greater width | More adjustable parts can now be used to assemble the same target layout | Work can be redistributed, but extra coordination may be needed. The new space must be normalized separately. The analogy alone cannot predict which rules benefit more. |
+
+Section 5.2 offers a clue. In tanh16, the logit Jacobian has numerical rank 16 for both copy and parity2, yet their spectral participation dimensions are 5.36 and 7.08, respectively. That probe asks how to preserve continuous outputs near one implementation. Its numbers cannot be substituted directly for $d_f$ above. Testing the hypothesis requires independently measuring which combinations of parameters lose tolerance and asking whether they predict the volume curve. Inferring an effective parameter count from the slope alone cannot explain that same slope.
+
 ### 10.2 How much of the norm effect can output gain reproduce?
 
 In the 97-dimensional parameter space, keep the radius at 72 and multiply stored logits by $s=96/72=4/3$, leaving every hard answer unchanged. Compare with the original sphere and the sphere of radius 96. This table uses the v1 endpoints BCE 0.004→0.001 and reports $\Delta K/\Delta a$ in bits per unit margin. This is neither the multipoint fit of Section 4.3 nor the cost per threshold halving in Section 9.

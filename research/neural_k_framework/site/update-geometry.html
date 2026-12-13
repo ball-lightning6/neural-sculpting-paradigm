@@ -1024,6 +1024,73 @@ $$</div>
 \ell(m)\le\epsilon\ \Longleftrightarrow\ m\ge a(\epsilon)=-\ln(e^\epsilon-1).
 $$</div>
 <p>因此「更精确」首先是给正确标签的概率更接近 1，不是要求已经答对的类别再变一次。在同一球面上，不能把所有权重随意放大；能同时把许多正确答案推得更远的方向，可能只占原来的一部分。<strong>平均</strong> BCE 允许不同样本的余量互相补偿，并不要求每个 <span class="math-inline">$m_i$</span> 都达到 <span class="math-inline">$a(\epsilon)$</span>，也不等于放大错误答案的绝对幅度。</p>
+<h4 id="effective-directions">同样的 8 个方块，多少个方向需要一起收紧？</h4>
+<p>在大正方形里放 8 个小正方形，分成 4 对。每块都标出一条边来辨认朝向。给定一张摆放图，每对只量两件事：中心之间的距离和两条标记边的相对转角。把一对方块一起平移或一起转动，这两个读数都不变。可见，动用了多少块、移动了多少坐标，与有多少个独立方向受到限制是不同的问题。</p>
+<p>选定一种方块互不接触、也不碰外框的摆法，只看它附近的小幅调整。假设这些读数能独立微调，且在这些坐标下概率密度近似均匀。甲只要求第 1 对符合图纸，乙要求 4 对各自符合图纸。把距离和角度的容许误差都减半：</p>
+<table>
+<thead>
+<tr>
+<th>摆放要求</th>
+<th style="text-align: right;">同时收紧的方向数</th>
+<th style="text-align: right;">相对各自原有体积的保留比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲：只检查第 1 对</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;"><span class="math-inline">$2^{-2}=1/4$</span></td>
+</tr>
+<tr>
+<td>乙：检查全部 4 对</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;"><span class="math-inline">$2^{-8}=1/256$</span></td>
+</tr>
+<tr>
+<td>乙的对照：仍检查全部 4 对，只收紧第 1 对</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;"><span class="math-inline">$2^{-2}=1/4$</span></td>
+</tr>
+</tbody>
+</table>
+<p>最后一行是关键。其余 3 对一直要摆对，所以合格摆法本来就少；但它们的容差没有继续缩小，这一步就不再多付体积代价。<strong>如果额外限制在收紧前后都把体积乘以同一个常数，它就只会把负对数成本曲线 <span class="math-inline">$K=-\log_2 V$</span> 整体抬高，而不会改变斜率。</strong></p>
+<p>把这个比喻写成局部近似。设规则 <span class="math-inline">$f$</span> 的一类实现中，有 <span class="math-inline">$d_f$</span> 个独立参数方向的容许宽度 <span class="math-inline">$\delta_{f,i}(\epsilon)$</span> 随阈值变化。若各方向的容差可近似独立设定，且在这一小段内其他方向的范围、测度密度与坐标变换的影响都近似不变，可将这些稳定因素合入 <span class="math-inline">$A_f$</span>：</p>
+<div class="math-display">$$
+V_f^{\mathrm{local}}(\epsilon)\approx A_f\prod_{i=1}^{d_f}\delta_{f,i}(\epsilon).
+$$</div>
+<p>因此，<strong>更多方向一起收紧</strong>和<strong>同样多的方向各自收得更紧</strong>都可能带来更快的收缩。整个函数的体积还要合计不同实现的贡献，主导实现也可能随阈值切换。</p>
+<table>
+<thead>
+<tr>
+<th>改变什么</th>
+<th>方块比喻</th>
+<th>对网络的含义与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>规则复杂度</td>
+<td>方块数不变，图纸要求协调更多相对位置和角度</td>
+<td>同样多的标签，可能需要更多不能共享的调整。这是待检验的假说。</td>
+</tr>
+<tr>
+<td>降低 BCE</td>
+<td>保留图纸，缩小验收容差</td>
+<td>要求更高的正确余量，但平均 BCE 减半并不意味着各方向容差都减半。</td>
+</tr>
+<tr>
+<td>增大范数</td>
+<td>想象方块相对外框变小，移动余地增大</td>
+<td>更大的幅度资源可能缓解限制，但换半径还会改变隐藏层的响应，见第 10.2 节。</td>
+</tr>
+<tr>
+<td>增加宽度</td>
+<td>同一目标布局可以改用更多可调部件拼成</td>
+<td>既能重新分工，也可能需要额外协调。新空间要重新归一化，单靠这个比喻推不出哪类规则更受益。</td>
+</tr>
+</tbody>
+</table>
+<p>第 5.2 节提供了一条线索：在 tanh16 中，copy 与 parity2 的 logit Jacobian 数值秩都是 16，谱参与维数却分别为 5.36 和 7.08。该探针考察的是在一个实现附近保持连续输出，不能把这些数直接当成上式的 <span class="math-inline">$d_f$</span>。要检验这个假说，需要独立测出哪些参数组合的容差在缩小，再看它们能否预测体积曲线；仅从曲线斜率反推一个「有效参数数目」无法解释斜率本身。</p>
 <h3 id="10-2-只放大输出-能模拟多大的范数变化">10.2 只放大输出，能模拟多大的范数变化？</h3>
 <p>固定 97 维参数球面上的半径 72，直接把旧 logit 乘以 <span class="math-inline">$s=96/72=4/3$</span>，不改变任何 hard 答案。与原球面和半径 96 的球面比较。下表用 v1 的 BCE 0.004→0.001 两点，报告 <span class="math-inline">$\Delta K/\Delta a$</span>，单位是每单位余量的 bit 数。它既不是第 4.3 节的多点拟合，也不是第 9 节按阈值减半计的系数。</p>
 <table>

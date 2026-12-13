@@ -1024,6 +1024,73 @@ $$</div>
 \ell(m)\le\epsilon\ \Longleftrightarrow\ m\ge a(\epsilon)=-\ln(e^\epsilon-1).
 $$</div>
 <p>Here greater precision first means assigning probability closer to 1 to the correct label, not changing an already correct class. On the same sphere one cannot arbitrarily scale all weights. Directions pushing many correct answers further at once may be only a subset of those that passed before. <strong>Mean</strong> BCE permits tradeoffs across examples. It does not require every <span class="math-inline">$m_i$</span> to reach <span class="math-inline">$a(\epsilon)$</span> and is not equivalent to increasing the absolute magnitude of wrong answers.</p>
+<h4 id="effective-directions">The same 8 squares: how many directions must tighten together?</h4>
+<p>Place 8 small squares inside a large square and group them into 4 pairs. Mark one edge of each square to show its orientation. Given a drawing, measure just two things for each pair: the distance between centers and the relative angle of the marked edges. Translating or rotating a pair as a unit leaves both readings unchanged. The number of pieces involved and the number of coordinates that move do not tell us how many independent directions are constrained.</p>
+<p>Consider a small region of configurations where the squares touch neither one another nor the frame. Assume that the readings can vary independently and that the probability density in these coordinates is nearly uniform. In A, only pair 1 must match the drawing. In B, all 4 pairs must match their respective targets. Halve the distance and angle tolerances:</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th style="text-align: right;">Directions tightened together</th>
+<th style="text-align: right;">Fraction of each original volume retained</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A: check only pair 1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;"><span class="math-inline">$2^{-2}=1/4$</span></td>
+</tr>
+<tr>
+<td>B: check all 4 pairs</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;"><span class="math-inline">$2^{-8}=1/256$</span></td>
+</tr>
+<tr>
+<td>Control for B: check all 4 pairs but tighten only pair 1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;"><span class="math-inline">$2^{-2}=1/4$</span></td>
+</tr>
+</tbody>
+</table>
+<p>The last row is crucial. The other 3 pairs must still be right, so fewer arrangements qualified in the first place. But their tolerances stay fixed, so they cost no additional volume in this step. <strong>If an extra requirement multiplies volume by the same fraction before and after tightening, it shifts the negative-log cost curve <span class="math-inline">$K=-\log_2 V$</span> upward without changing its slope.</strong></p>
+<p>For a local model of the analogy, consider one family of implementations of rule <span class="math-inline">$f$</span>. Suppose <span class="math-inline">$d_f$</span> independent parameter directions have allowed widths <span class="math-inline">$\delta_{f,i}(\epsilon)$</span> that vary with the threshold. Assume these tolerances can be set approximately independently. If the ranges in other directions, the measure density and the contributions from the coordinate change are approximately constant over this short interval, absorb those stable factors into <span class="math-inline">$A_f$</span>:</p>
+<div class="math-display">$$
+V_f^{\mathrm{local}}(\epsilon)\approx A_f\prod_{i=1}^{d_f}\delta_{f,i}(\epsilon).
+$$</div>
+<p>Both <strong>more directions tightening together</strong> and <strong>the same number of directions tightening more sharply</strong> can give faster contraction. The total volume of a function combines contributions from different implementations, and the dominant family can change with the threshold.</p>
+<table>
+<thead>
+<tr>
+<th>What changes?</th>
+<th>Square analogy</th>
+<th>Interpretation and limits for networks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rule complexity</td>
+<td>With the same squares, the drawing requires more relative positions and angles to be coordinated</td>
+<td>The same number of labels may require more adjustments that cannot be shared. This is a hypothesis to test.</td>
+</tr>
+<tr>
+<td>Lower BCE</td>
+<td>Keep the drawing and narrow the tolerances</td>
+<td>The demand on signed margins increases, but halving mean BCE does not halve the tolerance in each direction.</td>
+</tr>
+<tr>
+<td>Larger norm</td>
+<td>Imagine smaller squares relative to the frame, leaving more room to move</td>
+<td>More available amplitude may ease constraints, but changing radius also changes hidden responses. See Section 10.2.</td>
+</tr>
+<tr>
+<td>Greater width</td>
+<td>More adjustable parts can now be used to assemble the same target layout</td>
+<td>Work can be redistributed, but extra coordination may be needed. The new space must be normalized separately. The analogy alone cannot predict which rules benefit more.</td>
+</tr>
+</tbody>
+</table>
+<p>Section 5.2 offers a clue. In tanh16, the logit Jacobian has numerical rank 16 for both copy and parity2, yet their spectral participation dimensions are 5.36 and 7.08, respectively. That probe asks how to preserve continuous outputs near one implementation. Its numbers cannot be substituted directly for <span class="math-inline">$d_f$</span> above. Testing the hypothesis requires independently measuring which combinations of parameters lose tolerance and asking whether they predict the volume curve. Inferring an effective parameter count from the slope alone cannot explain that same slope.</p>
 <h3 id="10-2-how-much-of-the-norm-effect-can-output-gain-reproduce">10.2 How much of the norm effect can output gain reproduce?</h3>
 <p>In the 97-dimensional parameter space, keep the radius at 72 and multiply stored logits by <span class="math-inline">$s=96/72=4/3$</span>, leaving every hard answer unchanged. Compare with the original sphere and the sphere of radius 96. This table uses the v1 endpoints BCE 0.004→0.001 and reports <span class="math-inline">$\Delta K/\Delta a$</span> in bits per unit margin. This is neither the multipoint fit of Section 4.3 nor the cost per threshold halving in Section 9.</p>
 <table>
