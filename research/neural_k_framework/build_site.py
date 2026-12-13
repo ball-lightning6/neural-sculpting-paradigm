@@ -1955,12 +1955,13 @@ def build_october_theory_pages() -> None:
                 destination = routes[source]
                 # 只保留在中英文源稿中显式共用的稳定锚点。
                 if fragment not in {
-                    "theory-core.html": {"minimal-sufficient-representation", "macro-universality", "training-precision-allocation", "training-time-agreement"},
+                    "theory-core.html": {"minimal-sufficient-representation", "macro-universality", "training-precision-allocation", "training-time-agreement", "weighted-contraction", "order-stability"},
                     "interpretation-update.html": {"features-and-task-scope", "training-precision-allocation", "grokking-precision-selection", "volume-curve-composition", "macro-universality", "radial-toy-model"},
-                    "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature", "deep-ensemble-prediction"},
+                    "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature", "deep-ensemble-prediction", "relative-simplicity"},
+                    "update-geometry.html": {"order-stability", "norm-loss-width"},
                     "update-consensus.html": {"training-time-agreement"},
                     "update-related-work.html": {"omnigrok"},
-                    "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap"},
+                    "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap", "effective-loss", "rule30-effective-check"},
                     "update-training-controls.html": {"rule30-norm-agreement"},
                 }.get(destination.name, ()):
                     fragment = ""

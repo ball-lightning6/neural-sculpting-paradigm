@@ -41,13 +41,14 @@
 <li><a href="#1-two-kinds-of-simplicity-are-two-scales-of-one-principle">1. Two kinds of simplicity are two scales of one principle</a><ul>
 <li><a href="#1-1-prior-simplicity">1.1 Prior simplicity</a></li>
 <li><a href="#1-2-loss-resolved-simplicity">1.2 Loss-resolved simplicity</a></li>
-<li><a href="#1-2-1-constraint-elimination-and-reallocation-among-the-feasible-candidates-why-the-complexity-distribution-can-narrow">1.2.1 Constraint elimination and reallocation among the feasible candidates: why the complexity distribution can narrow</a></li>
+<li><a href="#weighted-contraction">1.2.1 Constraint elimination and reallocation among the feasible candidates: why the complexity distribution can narrow</a></li>
 <li><a href="#1-2-2-scaling-amplitude-alignment-and-total-candidate-group-mass">1.2.2 Scaling, amplitude alignment, and total candidate-group mass</a></li>
 <li><a href="#training-precision-allocation">1.2.3 Simplicity bias also acts within the training set</a></li>
 <li><a href="#1-3-relation-to-compression-is-intelligence">1.3 Relation to "compression is intelligence"</a></li>
 </ul>
 </li>
 <li><a href="#2-complexity-is-a-network-relative-profile">2. Complexity is a network-relative profile</a><ul>
+<li><a href="#order-stability">Are rankings more stable than absolute costs?</a></li>
 <li><a href="#minimal-sufficient-representation">2.1 Aggregate volume curves and the least-complex sufficient representation</a></li>
 <li><a href="#an-independent-operational-quantity-identification-and-recovery-transition-from-random-training-sets">An independent operational quantity: identification and recovery transition from random training sets</a></li>
 <li><a href="#how-these-experiments-revised-the-original-conclusion">How these experiments revised the original conclusion</a></li>
@@ -136,23 +137,29 @@
 </blockquote>
 <p>When only a partial training set <span class="math-inline">$D$</span> is given, what is measured is "among the low-loss parameters that satisfy <span class="math-inline">$D$</span>, how much mass each complete extension occupies". This fixed-<span class="math-inline">$D$</span> candidate mass is strictly related to the full-target volume, but it is not the same quantity; <a href="experiments/e20.html">E20</a> established the measure-theoretic link between the two through conditional probabilities and a margin bridge. Which function dominates under a partial training set is also affected by sample coverage, imbalance, and other compatible extensions; the volume ranking under the full target cannot be carried over directly without bridging.</p>
 <p>This empirical regularity cannot be written as "some pre-specified simple function rises monotonically over all loss intervals". <a href="experiments/e12.html">E12</a>, <a href="experiments/e14.html">E14</a>, and <a href="experiments/e24.html">E24</a> have shown that the winner and the local contraction rates can swap order as the loss changes. The truly stable theoretical object is an entire complexity curve, not a permanent scalar.</p>
-<h3 id="1-2-1-constraint-elimination-and-reallocation-among-the-feasible-candidates-why-the-complexity-distribution-can-narrow">1.2.1 Constraint elimination and reallocation among the feasible candidates: why the complexity distribution can narrow</h3>
+<h3 id="weighted-contraction">1.2.1 Constraint elimination and reallocation among the feasible candidates: why the complexity distribution can narrow</h3>
 <p>With a fixed training set as the object of study, lowering training error involves at least two different processes: shortcut implementations that only fit these data coarsely can fail to satisfy tighter requirements, while the continuous-precision requirements of the joint outputs reallocate parameter mass among functions that remain feasible. These effects can coexist, and the latter cannot be replaced by the former. Adding samples expands the data object and identifies extensions; it is not uniformly described as shortcut elimination within the old training set. When adding samples redefines the average-loss event, its nesting must be checked separately.</p>
-<p>Let the remaining function mass be</p>
+<p>Fix the training set <span class="math-inline">$D$</span>, network, reference measure and readout. Group qualifying parameters by their hard answer table <span class="math-inline">$f$</span> on the observation domain. Each <span class="math-inline">$\Omega_t(f)$</span> is the <strong>unnormalized mass</strong> of one group, not a volume measured by imposing all the labels of <span class="math-inline">$f$</span>. Set <span class="math-inline">$t=\log_2(\epsilon_0/\epsilon)$</span> so each unit halves the training-loss ceiling. Define the share and the contraction rate by</p>
 <div class="math-display">$$
-Q_t(f)=\frac{\Omega_t(f)}{\sum_g\Omega_t(g)},
-\qquad
-s_t(f)=-\partial_t\ln\Omega_t(f),
+Q_t(f)=\frac{\Omega_t(f)}{\sum_g\Omega_t(g)},\qquad
+\kappa_f(t)=-\frac{d\log_2\Omega_t(f)}{dt}.
 $$</div>
-<p>where <code>t</code> is a pre-fixed loss-depth coordinate. Within a window where positive-mass branches are differentiable and summation and differentiation can be interchanged, the following identity holds for an external complexity scale <code>kappa(f)</code> that does not change with <code>t</code>:</p>
+<p><strong>A group gains share when it shrinks more slowly than the average.</strong> On an interval where positive branch masses are differentiable and differentiation commutes with summation, differentiating the numerator and denominator gives</p>
 <div class="math-display">$$
-\frac{\mathrm d}{\mathrm dt}E_{Q_t}[\kappa]
-=-\operatorname{Cov}_{Q_t}(\kappa,s_t).
+\frac{dQ_t(f)}{dt}
+=\ln 2\,Q_t(f)\bigl(\mathbb E_{Q_t}[\kappa]-\kappa_f(t)\bigr).
 $$</div>
-<p>If contraction rates correlate positively with fixed costs within the current window, average complexity decreases. Whether the variance decreases is a separate question. Let <span class="math-inline">$m_t=E_{Q_t}[\kappa]$</span>. Under the same differentiability conditions:</p>
+<p>Multiply by a complexity score <span class="math-inline">$C(f)$</span> fixed in advance, such as the minimum gate count in a specified library, and sum over the tables:</p>
 <div class="math-display">$$
-\frac{\mathrm d}{\mathrm dt}\operatorname{Var}_{Q_t}(\kappa)
-=-\operatorname{Cov}_{Q_t}\bigl((\kappa-m_t)^2,s_t\bigr).
+\frac{d}{dt}\mathbb E_{Q_t}[C]
+=-\ln 2\,\operatorname{Cov}_{Q_t}(C,\kappa).
+$$</div>
+<p>Suppose two groups cost 2 and 8 and initially have equal mass. If tightening the constraint retains 1/2 of the first group and 1/8 of the second, their shares are now in a 4:1 ratio. Mean cost falls from 5 to 3.2 even though both groups lost mass. The weights are <strong>current parameter masses</strong>, not one vote per distinct function.</p>
+<p>Positive covariance suffices for a falling mean; not every pair has to be ordered by complexity. <strong>Whether the covariance is positive is an empirical question.</strong> With the natural-log rate <span class="math-inline">$s_t=-\partial_t\ln\Omega_t=(\ln 2)\kappa_f$</span>, the right-hand side is <span class="math-inline">$-\operatorname{Cov}_{Q_t}(C,s_t)$</span>. A score that changes with precision adds <span class="math-inline">$\mathbb E_{Q_t}[\partial_t C_t]$</span> to the mean derivative. A rising cost for a particular rule does not imply that typical answers are getting more complex.</p>
+<p>A falling mean does not guarantee falling variance. Write <span class="math-inline">$m_t=\mathbb E_{Q_t}[C]$</span>. For the same fixed score,</p>
+<div class="math-display">$$
+\frac{d}{dt}\operatorname{Var}_{Q_t}(C)
+=-\ln 2\,\operatorname{Cov}_{Q_t}\bigl((C-m_t)^2,\kappa\bigr).
 $$</div>
 <p>A nonpositive right-hand side guarantees nonincreasing variance in that window. Fixed support or the absence of new modes alone does not guarantee narrowing; a smaller cost variance does not mean that a single complete function dominates.</p>
 <p>This provides a layered description of the earlier observations: shortcuts insufficient for the training requirements can exit; in protocols with informative data, the target rule can become competitive among the remaining candidates; as loss is pushed lower, relatively faster contraction of complex implementations can lower the mean fixed reference cost. Further narrowing or concentration on a few functions must be measured separately. Even when the complete hard function is fixed, its continuous logit implementations can still be filtered, without changing that hard function's fixed reference cost.</p>
@@ -192,6 +199,9 @@ $$</div>
 <p>It is not machine-independent Kolmogorov complexity, but "how rare it is for the current neural language to implement the function <span class="math-inline">$f$</span> to accuracy <span class="math-inline">$\epsilon$</span>". Changing the architecture, activation, width, encoding, initialization scale, or loss all changes this curve.</p>
 <p>Complexity is first of all a profile: the volume at a fixed loss is one cross-section, and the local contraction rate is a slope. The hard-function prior is a separate baseline, not the high-threshold limit of the full-target curve; for finite loss, <span class="math-inline">$\epsilon\to\infty$</span> gives <span class="math-inline">$V^{\mathrm{full}}_\Pi(f;\epsilon)\to1$</span>. In contrast, the fixed-D branch mass intersected with the target cell tends to its hard-prior mass in that limit. Different full-target curves can cross; even when their respective output signs are fixed, continuous margin and logit implementations remain subject to filtering. <a href="experiments/e24.html">E24</a> provides corresponding deep-tail sampling evidence, with sampling uncertainty limiting the precise crossing location.</p>
 <p><strong>The volume-contraction law is measure-dependent and empirical, not a theorem exclusive to Gaussians.</strong> Gaussian, uniform-ball and other tested weightings can exhibit approximately stable finite-window coefficients, while changing the weighting changes values, slopes and curvature. The November 1 radial-reweighting diagnostic additionally compared the exp[-(r/a_p)^p] family with matched mean squared norm: p=1.5, 2.5 and 3 also retained approximately stable window contraction. Gaussian contributions to straightening therefore do not imply Gaussian exclusivity. This is read-only reweighting of existing particles, not a new independent SMC run under each weighting; independent non-Gaussian sampling supplies complementary evidence. <a href="update-geometry.html">Measures, spheres and radial weights</a></p>
+<h3 id="order-stability">Are rankings more stable than absolute costs?</h3>
+<p>On complete 4-bit truth tables, identifying rules related by input permutations or global output complementation gives 1,992 classes. Comparing the contraction rates for mean BCE from 0.04 to 0.01 and from 0.01 to 0.004, <strong>97.91% of class pairs retained their order</strong>. About 97% did so even with disjoint endpoints and sampling pools. Smaller width and radius panels also preserved many comparisons, but there were reversals and no exhaustive scan across architectures. <a href="update-geometry.html#order-stability">Grouping, controls and counterexamples</a></p>
+<p>These results support looking for stable relative difficulty within a representation language. They do not imply a single ranking across architectures. This comparison counts pairs of complete targets; <strong>it cannot substitute for the mass-weighted covariance at fixed training data above</strong>. Tightening the loss, changing the norm and widening the network can all alter relative preferences, but the interventions are not interchangeable. <a href="update-geometry.html#norm-loss-width">Norm control</a> · <a href="width-double-descent.html#effective-loss">Width and effective loss</a></p>
 <h3 id="minimal-sufficient-representation">2.1 Aggregate volume curves and the least-complex sufficient representation</h3>
 <p><strong>The central picture is that, at sufficiently high precision, the complexity coefficient may approach that of the simplest representation sufficient to describe the constrained object.</strong> Simpler but insufficient approximations cannot meet the requirement; unnecessarily complex implementations lose relative mass if they keep contracting faster. This is the hypothesis of least-complex sufficient representation dominance. It concerns both partial training sets and full-rule samples, not merely a narrowing histogram of test candidates.</p>
 <p>Fix D, the reference measure and a precision path, and let <span class="math-inline">$t=\log_2(\epsilon_0/\epsilon)$</span>. Partition the same constrained event into finitely many predetermined, disjoint candidate branches or implementation classes, giving <span class="math-inline">$V_D(t)=\sum_j\Omega_j(t)$</span>. On a positive-mass differentiable window:</p>

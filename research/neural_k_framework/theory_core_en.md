@@ -32,30 +32,40 @@ When only a partial training set $D$ is given, what is measured is "among the lo
 
 This empirical regularity cannot be written as "some pre-specified simple function rises monotonically over all loss intervals". [E12](experiments/e12.html), [E14](experiments/e14.html), and [E24](experiments/e24.html) have shown that the winner and the local contraction rates can swap order as the loss changes. The truly stable theoretical object is an entire complexity curve, not a permanent scalar.
 
-### 1.2.1 Constraint elimination and reallocation among the feasible candidates: why the complexity distribution can narrow
+### 1.2.1 Constraint elimination and reallocation among the feasible candidates: why the complexity distribution can narrow {#weighted-contraction}
 
 With a fixed training set as the object of study, lowering training error involves at least two different processes: shortcut implementations that only fit these data coarsely can fail to satisfy tighter requirements, while the continuous-precision requirements of the joint outputs reallocate parameter mass among functions that remain feasible. These effects can coexist, and the latter cannot be replaced by the former. Adding samples expands the data object and identifies extensions; it is not uniformly described as shortcut elimination within the old training set. When adding samples redefines the average-loss event, its nesting must be checked separately.
 
-Let the remaining function mass be
+Fix the training set $D$, network, reference measure and readout. Group qualifying parameters by their hard answer table $f$ on the observation domain. Each $\Omega_t(f)$ is the **unnormalized mass** of one group, not a volume measured by imposing all the labels of $f$. Set $t=\log_2(\epsilon_0/\epsilon)$ so each unit halves the training-loss ceiling. Define the share and the contraction rate by
 
 $$
-Q_t(f)=\frac{\Omega_t(f)}{\sum_g\Omega_t(g)},
-\qquad
-s_t(f)=-\partial_t\ln\Omega_t(f),
+Q_t(f)=\frac{\Omega_t(f)}{\sum_g\Omega_t(g)},\qquad
+\kappa_f(t)=-\frac{d\log_2\Omega_t(f)}{dt}.
 $$
 
-where `t` is a pre-fixed loss-depth coordinate. Within a window where positive-mass branches are differentiable and summation and differentiation can be interchanged, the following identity holds for an external complexity scale `kappa(f)` that does not change with `t`:
+**A group gains share when it shrinks more slowly than the average.** On an interval where positive branch masses are differentiable and differentiation commutes with summation, differentiating the numerator and denominator gives
 
 $$
-\frac{\mathrm d}{\mathrm dt}E_{Q_t}[\kappa]
-=-\operatorname{Cov}_{Q_t}(\kappa,s_t).
+\frac{dQ_t(f)}{dt}
+=\ln 2\,Q_t(f)\bigl(\mathbb E_{Q_t}[\kappa]-\kappa_f(t)\bigr).
 $$
 
-If contraction rates correlate positively with fixed costs within the current window, average complexity decreases. Whether the variance decreases is a separate question. Let $m_t=E_{Q_t}[\kappa]$. Under the same differentiability conditions:
+Multiply by a complexity score $C(f)$ fixed in advance, such as the minimum gate count in a specified library, and sum over the tables:
 
 $$
-\frac{\mathrm d}{\mathrm dt}\operatorname{Var}_{Q_t}(\kappa)
-=-\operatorname{Cov}_{Q_t}\bigl((\kappa-m_t)^2,s_t\bigr).
+\frac{d}{dt}\mathbb E_{Q_t}[C]
+=-\ln 2\,\operatorname{Cov}_{Q_t}(C,\kappa).
+$$
+
+Suppose two groups cost 2 and 8 and initially have equal mass. If tightening the constraint retains 1/2 of the first group and 1/8 of the second, their shares are now in a 4:1 ratio. Mean cost falls from 5 to 3.2 even though both groups lost mass. The weights are **current parameter masses**, not one vote per distinct function.
+
+Positive covariance suffices for a falling mean; not every pair has to be ordered by complexity. **Whether the covariance is positive is an empirical question.** With the natural-log rate $s_t=-\partial_t\ln\Omega_t=(\ln 2)\kappa_f$, the right-hand side is $-\operatorname{Cov}_{Q_t}(C,s_t)$. A score that changes with precision adds $\mathbb E_{Q_t}[\partial_t C_t]$ to the mean derivative. A rising cost for a particular rule does not imply that typical answers are getting more complex.
+
+A falling mean does not guarantee falling variance. Write $m_t=\mathbb E_{Q_t}[C]$. For the same fixed score,
+
+$$
+\frac{d}{dt}\operatorname{Var}_{Q_t}(C)
+=-\ln 2\,\operatorname{Cov}_{Q_t}\bigl((C-m_t)^2,\kappa\bigr).
 $$
 
 A nonpositive right-hand side guarantees nonincreasing variance in that window. Fixed support or the absence of new modes alone does not guarantee narrowing; a smaller cost variance does not mean that a single complete function dominates.
@@ -119,6 +129,12 @@ It is not machine-independent Kolmogorov complexity, but "how rare it is for the
 Complexity is first of all a profile: the volume at a fixed loss is one cross-section, and the local contraction rate is a slope. The hard-function prior is a separate baseline, not the high-threshold limit of the full-target curve; for finite loss, $\epsilon\to\infty$ gives $V^{\mathrm{full}}_\Pi(f;\epsilon)\to1$. In contrast, the fixed-D branch mass intersected with the target cell tends to its hard-prior mass in that limit. Different full-target curves can cross; even when their respective output signs are fixed, continuous margin and logit implementations remain subject to filtering. [E24](experiments/e24.html) provides corresponding deep-tail sampling evidence, with sampling uncertainty limiting the precise crossing location.
 
 **The volume-contraction law is measure-dependent and empirical, not a theorem exclusive to Gaussians.** Gaussian, uniform-ball and other tested weightings can exhibit approximately stable finite-window coefficients, while changing the weighting changes values, slopes and curvature. The November 1 radial-reweighting diagnostic additionally compared the exp[-(r/a_p)^p] family with matched mean squared norm: p=1.5, 2.5 and 3 also retained approximately stable window contraction. Gaussian contributions to straightening therefore do not imply Gaussian exclusivity. This is read-only reweighting of existing particles, not a new independent SMC run under each weighting; independent non-Gaussian sampling supplies complementary evidence. [Measures, spheres and radial weights](update-geometry.html)
+
+### Are rankings more stable than absolute costs? {#order-stability}
+
+On complete 4-bit truth tables, identifying rules related by input permutations or global output complementation gives 1,992 classes. Comparing the contraction rates for mean BCE from 0.04 to 0.01 and from 0.01 to 0.004, **97.91% of class pairs retained their order**. About 97% did so even with disjoint endpoints and sampling pools. Smaller width and radius panels also preserved many comparisons, but there were reversals and no exhaustive scan across architectures. [Grouping, controls and counterexamples](update-geometry.html#order-stability)
+
+These results support looking for stable relative difficulty within a representation language. They do not imply a single ranking across architectures. This comparison counts pairs of complete targets; **it cannot substitute for the mass-weighted covariance at fixed training data above**. Tightening the loss, changing the norm and widening the network can all alter relative preferences, but the interventions are not interchangeable. [Norm control](update-geometry.html#norm-loss-width) · [Width and effective loss](width-double-descent.html#effective-loss)
 
 ### 2.1 Aggregate volume curves and the least-complex sufficient representation {#minimal-sufficient-representation}
 

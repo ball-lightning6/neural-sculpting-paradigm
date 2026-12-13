@@ -41,13 +41,14 @@
 <li><a href="#1-两种简单性是一条原则的两个尺度">1. 两种简单性是一条原则的两个尺度</a><ul>
 <li><a href="#1-1-先验简单性">1.1 先验简单性</a></li>
 <li><a href="#1-2-loss-resolved-简单性">1.2 Loss-resolved 简单性</a></li>
-<li><a href="#1-2-1-约束淘汰与可行候选内重排-复杂度分布为什么可能收窄">1.2.1 约束淘汰与可行候选内重排：复杂度分布为什么可能收窄</a></li>
+<li><a href="#weighted-contraction">1.2.1 约束淘汰与可行候选内重排：复杂度分布为什么可能收窄</a></li>
 <li><a href="#1-2-2-缩放-幅度对齐与候选群总质量">1.2.2 缩放、幅度对齐与候选群总质量</a></li>
 <li><a href="#training-precision-allocation">1.2.3 训练样本内部也存在简单性偏置</a></li>
 <li><a href="#1-3-与-压缩即智能-的关系">1.3 与“压缩即智能”的关系</a></li>
 </ul>
 </li>
 <li><a href="#2-复杂度是网络相对的-profile">2. 复杂度是网络相对的 Profile</a><ul>
+<li><a href="#order-stability">排序比绝对数值更稳吗？</a></li>
 <li><a href="#minimal-sufficient-representation">2.1 总体积曲线与最低充分表示</a></li>
 <li><a href="#独立操作量-随机训练集的辨识与恢复相变">独立操作量：随机训练集的辨识与恢复相变</a></li>
 <li><a href="#这些实验怎样修正了原来的结论">这些实验怎样修正了原来的结论</a></li>
@@ -136,23 +137,29 @@
 </blockquote>
 <p>只给部分训练集 <span class="math-inline">$D$</span> 时，测量的是“在满足 <span class="math-inline">$D$</span> 的低-loss 参数中，各种完整延拓分别占多少质量”。这个 fixed-<span class="math-inline">$D$</span> 候选质量与 full-target volume 有严格关系，但不是同一个量；<a href="experiments/e20.html">E20</a>通过条件概率和 margin bridge 建立了两者的测度联系。部分训练集下哪个函数占优，还会受到样本覆盖、不平衡和其他兼容延拓影响，不能把完整目标的体积排序未经桥接直接搬过去。</p>
 <p>这条经验规律不能写成“某个预先指定的简单函数在所有 loss 区间都单调上升”。<a href="experiments/e12.html">E12</a>、<a href="experiments/e14.html">E14</a>和<a href="experiments/e24.html">E24</a>已经证明，赢家和局部收缩速度可以随 loss 换序。真正稳定的理论对象是一整条复杂度曲线，而不是永久标量。</p>
-<h3 id="1-2-1-约束淘汰与可行候选内重排-复杂度分布为什么可能收窄">1.2.1 约束淘汰与可行候选内重排：复杂度分布为什么可能收窄</h3>
+<h3 id="weighted-contraction">1.2.1 约束淘汰与可行候选内重排：复杂度分布为什么可能收窄</h3>
 <p>以固定训练集为研究对象，降低训练误差至少包含两个不同过程：原来只能粗糙拟合这份数据的捷径实现，不能满足更严格要求；在仍然可行的函数之间，联合输出的连续精度要求又会重新分配参数质量。两种作用可以同时发生，后一个过程不能被前一个过程替代。新增样本属于数据对象扩展与延拓辨识，不统称为旧训练集内的捷径淘汰；加入样本后重新定义平均loss事件时，还须另行检查事件是否嵌套。</p>
-<p>令剩余函数质量为</p>
+<p>固定训练集 <span class="math-inline">$D$</span>、网络、参考测度和读出方式。把合格的参数按它们在整个观察域上的硬答卷 <span class="math-inline">$f$</span> 分组。<span class="math-inline">$\Omega_t(f)$</span> 是其中一组的<strong>未归一化质量</strong>，不是用 <span class="math-inline">$f$</span> 的全部标签重新设限得到的体积。取 <span class="math-inline">$t=\log_2(\epsilon_0/\epsilon)$</span>，每增加一单位，训练损失上限减半。定义份额和收缩率：</p>
 <div class="math-display">$$
-Q_t(f)=\frac{\Omega_t(f)}{\sum_g\Omega_t(g)},
-\qquad
-s_t(f)=-\partial_t\ln\Omega_t(f),
+Q_t(f)=\frac{\Omega_t(f)}{\sum_g\Omega_t(g)},\qquad
+\kappa_f(t)=-\frac{d\log_2\Omega_t(f)}{dt}.
 $$</div>
-<p>其中<code>t</code>是一个预先固定的loss深度坐标。在正质量分支可微且允许交换求和与微分的窗口内，对不随<code>t</code>改变的外部复杂度标尺<code>kappa(f)</code>，有恒等式</p>
+<p><strong>缩得比平均慢，份额就会上升。</strong> 在正质量分支可微、可交换求和与求导的区间，对分子、分母分别求导：</p>
 <div class="math-display">$$
-\frac{\mathrm d}{\mathrm dt}E_{Q_t}[\kappa]
-=-\operatorname{Cov}_{Q_t}(\kappa,s_t).
+\frac{dQ_t(f)}{dt}
+=\ln 2\,Q_t(f)\bigl(\mathbb E_{Q_t}[\kappa]-\kappa_f(t)\bigr).
 $$</div>
-<p>如果复杂函数在当前窗口内的收缩率与固定成本正相关，平均复杂度就会下降。方差是否下降需要另外判断。令<span class="math-inline">$m_t=E_{Q_t}[\kappa]$</span>，在同样的可微条件下：</p>
+<p>把每一项乘以事先固定的复杂度 <span class="math-inline">$C(f)$</span>（例如指定门库的最小门数）再求和，就得到：</p>
 <div class="math-display">$$
-\frac{\mathrm d}{\mathrm dt}\operatorname{Var}_{Q_t}(\kappa)
-=-\operatorname{Cov}_{Q_t}\bigl((\kappa-m_t)^2,s_t\bigr).
+\frac{d}{dt}\mathbb E_{Q_t}[C]
+=-\ln 2\,\operatorname{Cov}_{Q_t}(C,\kappa).
+$$</div>
+<p>例如两类答卷成本为 2 和 8，原来各占一半。一次收紧后，分别保留原质量的 1/2 和 1/8，份额就变为 4:1，平均成本从 5 降到 3.2。两类的绝对质量都在下降。这里的平均按<strong>当前参数质量</strong>加权，不是每种函数各投一票。</p>
+<p>这条恒等式说明，正协方差足以让均值下降，不要求每一对规则都按复杂度排序。<strong>协方差是否为正是经验问题。</strong> 若改用自然对数收缩率 <span class="math-inline">$s_t=-\partial_t\ln\Omega_t=(\ln 2)\kappa_f$</span>，公式右侧就写成 <span class="math-inline">$-\operatorname{Cov}_{Q_t}(C,s_t)$</span>。若标尺本身随精度变化，均值导数还要加上 <span class="math-inline">$\mathbb E_{Q_t}[\partial_t C_t]$</span>，不能把同一规则的成本上升误读成典型答卷变复杂。</p>
+<p>均值下降也不保证方差下降。令 <span class="math-inline">$m_t=\mathbb E_{Q_t}[C]$</span>，仍用固定标尺，则</p>
+<div class="math-display">$$
+\frac{d}{dt}\operatorname{Var}_{Q_t}(C)
+=-\ln 2\,\operatorname{Cov}_{Q_t}\bigl((C-m_t)^2,\kappa\bigr).
 $$</div>
 <p>右侧非正才保证该窗口的方差不增。固定支持集或没有新增模态都不足以单独保证收窄；成本方差变小也不等于只有一个完整函数占优。</p>
 <p>这为早期观察提供了分层描述：不够满足训练要求的捷径可以退出；在数据具有辨识力的协议中，目标规则可在剩余候选中获得竞争力；继续压低loss时，复杂实现若相对收缩更快，固定参考成本的均值可以下降。是否进一步收窄或集中到少数函数，须分别测量。即使完整hard function已经固定，其内部连续logit实现仍可被筛选，但这不表示该hard函数的固定参考成本发生变化。</p>
@@ -192,6 +199,9 @@ $$</div>
 <p>它不是机器无关 Kolmogorov complexity，而是“当前神经语言把函数 <span class="math-inline">$f$</span> 实现到精度 <span class="math-inline">$\epsilon$</span> 有多稀有”。更换架构、激活、宽度、编码、初始化尺度或损失，都会改变这条曲线。</p>
 <p>复杂度首先是一条profile：某个固定loss的体积只是一个截面，局部收缩率只是斜率。hard函数先验是另一个基准，不是full-target曲线的高阈值极限；在loss有限时，<span class="math-inline">$\epsilon\to\infty$</span>给出<span class="math-inline">$V^{\mathrm{full}}_\Pi(f;\epsilon)\to1$</span>。相反，含目标cell交集的fixed-D分支质量在该极限趋于其hard先验质量。不同完整目标曲线可以交叉；即使各自输出符号已经固定，margin与logit的连续实现仍会被筛选。<a href="experiments/e24.html">E24</a>提供了相应的深尾采样证据，精确交叉位置受采样误差限制。</p>
 <p><strong>体积收缩定律是测度相关的经验律，不是Gaussian专属的定理。</strong> Gaussian、均匀球和其他已测权重下都可出现近似稳定的有限窗口系数；改变权重又会改变数值、斜率和曲率。11月1日的径向重加权诊断还比较了匹配平均平方范数的exp[-(r/a_p)^p]族：p=1.5、2.5、3也能保持近似稳定的窗口收缩，说明Gaussian参与平直化不意味着只有Gaussian才有效。这是已有粒子上的只读重加权，不是各权重下的新独立SMC；独立非Gaussian采样提供另一层补充证据。<a href="update-geometry.html">测度、球面与径向权重</a></p>
+<h3 id="order-stability">排序比绝对数值更稳吗？</h3>
+<p>在 4 位完整真值表上，把输入位置置换和整体输出取反等价的规则合并为 1,992 类。比较平均 BCE 从 0.04 到 0.01、再从 0.01 到 0.004 的两段收缩系数，<strong>97.91% 的类别对保持次序</strong>。把两段的端点和采样池都分开，仍有约 97% 保持次序。宽度和球面半径的小面板也保留了许多次序，但有换序，且没有在不同架构上穷举全部函数。<a href="update-geometry.html#order-stability">分组、对照和反例</a></p>
+<p>这些结果支持在给定表示语言中寻找稳定的相对难度，不意味着存在一张跨架构不变的排行榜。这里比较的是完整目标，按类别对计数，<strong>不能用同序率代替上面的固定训练集加权协方差</strong>。同样，收紧损失、改变范数与增宽网络有时都能调节相对偏好，却不是可互换的操作。<a href="update-geometry.html#norm-loss-width">范数对照</a> · <a href="width-double-descent.html#effective-loss">宽度与等效损失</a></p>
 <h3 id="minimal-sufficient-representation">2.1 总体积曲线与最低充分表示</h3>
 <p><strong>核心图像是：精度足够高后，复杂度系数可能趋于恰好足以描述被约束对象的最简单表示。</strong> 更简单但不充分的近似不能满足要求；额外复杂的实现若持续收缩得更快，其相对质量会降低。这是“最低充分表示主导”的机制假说，既针对部分训练集，也针对全规则样本，不只是在说测试候选的复杂度直方图变窄。</p>
 <p>固定训练集D、参考测度与一条精度路径，令<span class="math-inline">$t=\log_2(\epsilon_0/\epsilon)$</span>。把同一个约束事件按预先固定的、互不重叠的有限个候选分支或实现类别分解，得到<span class="math-inline">$V_D(t)=\sum_j\Omega_j(t)$</span>。在正质量且可微的窗口内：</p>

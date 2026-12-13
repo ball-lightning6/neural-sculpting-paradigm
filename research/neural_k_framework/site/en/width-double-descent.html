@@ -41,7 +41,11 @@
 <li><a href="#1-1-cross-dimensional-comparison-takes-place-in-a-common-output-space">1.1 Cross-dimensional comparison takes place in a common output space</a></li>
 </ul>
 </li>
-<li><a href="#2-a-mechanism-intuition-about-redundant-implementations">2. A mechanism intuition about redundant implementations</a></li>
+<li><a href="#2-how-stringent-is-the-same-loss-at-different-widths">2. How stringent is the same loss at different widths?</a><ul>
+<li><a href="#effective-loss">2.1 Calibrating effective loss with a simple reference rule</a></li>
+<li><a href="#2-2-redundant-implementations-remain-a-possible-explanation">2.2 Redundant implementations remain a possible explanation</a></li>
+</ul>
+</li>
 <li><a href="#3-connecting-capacity-and-training-time-double-descent">3. Connecting capacity and training-time double descent</a><ul>
 <li><a href="#3-1-the-shared-premise-is-maintaining-training-set-fit-in-the-later-regime">3.1 The shared premise is maintaining training-set fit in the later regime</a></li>
 <li><a href="#3-2-why-the-training-time-axis-connects-directly-to-the-existing-theory">3.2 Why the training-time axis connects directly to the existing theory</a></li>
@@ -76,6 +80,9 @@
           <p class="article-description">A conditional account of capacity and time axes, complete E38 SMC results, and explicitly labeled exploratory comparisons.</p>
         </header>
         <div class="article-body"><p>Date: 2026-10-21. Status: website explanation and evidence draft incorporating the completed width/depth SMC results; for the Chinese and English websites only, not the formal papers or PDFs. The unified account remains a conditional mechanism, not a proven causal law for every double-descent curve. All planned SMC runs are complete; the existing MNIST training scan has saved only 13 of 14 planned conditions and remains an unfinished, literature-inspired attempt to reproduce the phenomenon. This update launches no new experiments.</p>
+<blockquote>
+<p><strong>2026-12-13 update</strong>: <a href="#effective-loss">Calibrate loss across widths with one simple rule</a>, then <a href="#rule30-effective-check">check whether longer training lets a narrow network catch up</a>. The first comparison measures static mass, the second actual generalization.</p>
+</blockquote>
 <p>The central account of this draft places capacity-wise and training-time double descent within the same picture of selection. Earlier behavior is dominated by overcoming underfitting and eliminating simple shortcuts that cannot satisfy the data; later, once the training set is sufficiently fitted, stronger simplicity selection among compatible implementations can improve extensions to unseen inputs. The two effects can coexist: the stages describe changes in which effect dominates, not the first appearance of simplicity bias late in training.</p>
 <p>Neither axis requires abandoning training-set fit during the second descent: longer training and larger networks can continue satisfying the same training set while selecting functions with different generalization. The width experiments examine whether the relative mass gap between simple and complex targets grows, providing static evidence for the capacity-wise account; the training-time account connects to earlier experiments on training constraints and shortcut interventions, functional migration after hard fit, and candidate-mass redistribution. In the completed SMC scan, at the common BCE threshold of 0.30, the mass disadvantage of all 17 selected non-single-bit rules relative to the same single-bit rule increases across the four widths. This supports a change in relative preference under the specified protocol, but does not yet establish a causal correspondence between full-target volume and an actual double-descent curve on the same finite training set.</p>
 <h2 id="1-two-aspects-of-changing-width">1. Two aspects of changing width</h2>
@@ -110,7 +117,62 @@ $$</div>
 <p>The same rule and threshold specify the same output event, so the probabilities that different networks assign to that event can be compared. The object of comparison is the preference of different neural generative mechanisms for the same requirement, not a direct ratio of unnormalized Euclidean volumes in different dimensions.</p>
 <p>However, a relative volume ratio removes only an overall normalization factor, not the effect of redistributing measure across regions. What is held common here is the construction rule of uniform sampling in normalized parameters and fan-in scaling; biases in later layers also scale with width. The intervention therefore changes width together with its associated parameterization and reference measure. The conclusion concerns relative preferences in this protocol family, not a measure-independent law of objective complexity or a necessary effect of adding neurons alone.</p>
 <p>A full-target average-loss event can contain parameters with some incorrect hard labels at general thresholds. Calling it the mass of the target hard cell requires an additional guarantee or direct verification; the initialization prior over hard functions cannot replace this full-target profile either.</p>
-<h2 id="2-a-mechanism-intuition-about-redundant-implementations">2. A mechanism intuition about redundant implementations</h2>
+<h2 id="2-how-stringent-is-the-same-loss-at-different-widths">2. How stringent is the same loss at different widths?</h2>
+<h3 id="effective-loss">2.1 Calibrating effective loss with a simple reference rule</h3>
+<p><strong>2026-12-13 reanalysis.</strong> If widening merely moved a network further along a narrow network's volume curves, calibrating progress with one rule should align the other rules too. We can test this prediction on the existing E38 data without assuming which layer causes the width effect.</p>
+<p>Use the width scan at fixed depth 2. To read the differences in orders of magnitude, convert the bit cost in §1 to base-ten logarithms, retaining E38's median across pools of log volumes. Use just one single-bit target <span class="math-inline">$s=$</span> <code>0x0F0F</code> as the reference:</p>
+<div class="math-display">$$
+c_W(f,\epsilon)=-\log_{10}V_W^{\mathrm{full}}(f;\epsilon),\qquad
+g_W(f,\epsilon)=c_W(f,\epsilon)-c_W(s,\epsilon).
+$$</div>
+<p>Take the cost of the reference at width 64 and BCE 0.30. For each other width find the threshold satisfying</p>
+<div class="math-display">$$
+c_W(s,\epsilon_W)=c_{64}(s,0.30).
+$$</div>
+<p>Use reference cost as the horizontal axis and interpolate BCE and each target's gap separately between adjacent records, linearly and without extrapolation. Exclude the reference and the other equivalent single-bit target <code>0xCCCC</code>, then take the median gap over the remaining 17 targets. Each target counts separately here, without merging symmetry classes.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Width</th>
+<th style="text-align: right;">Gap at BCE 0.30</th>
+<th style="text-align: right;">BCE at matched reference cost</th>
+<th style="text-align: right;">Matched gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">17.70</td>
+<td style="text-align: right;">0.300</td>
+<td style="text-align: right;">17.70</td>
+</tr>
+<tr>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">25.07</td>
+<td style="text-align: right;">0.341</td>
+<td style="text-align: right;">18.61</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">35.09</td>
+<td style="text-align: right;">0.370</td>
+<td style="text-align: right;">20.66</td>
+</tr>
+<tr>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;">48.07</td>
+<td style="text-align: right;">0.389</td>
+<td style="text-align: right;">23.45</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The wider network reaches the same reference cost at a looser threshold.</strong> At width 512 and BCE about 0.389 the reference is already as rare as at width 64 and 0.300. Going down to 0.300 tightens the demand on that reference further. Comparing only at equal BCE thus mixes overall contraction with additional rule preferences.</p>
+<figure class="result-figure"><a href="../assets/updates_20261106/geometry/dec13_width.png" target="_blank" rel="noopener"><img src="../assets/updates_20261106/geometry/dec13_width.png" alt="Relative costs at the original BCE and after reference alignment" loading="lazy"></a><figcaption>Relative costs at the original BCE and after reference alignment</figcaption></figure>
+<p>Panel A compares actual BCE; panel B uses width-64 equivalent BCE. Both show the median cost gap from the reference over 17 targets. Calibration brings the curves closer without collapsing them.</p>
+<p>The difference in median gaps between widths 512 and 64 shrinks by about <span class="math-inline">$(48.07-23.45)/(48.07-17.70)\approx81\%$</span>. This fraction depends on the reference, direction and endpoint. It is not a causal decomposition of width effects. <strong>Even after alignment the endpoint gap increases at every width step for 16/17 targets.</strong> For the average growth rate of the gap over a common interval the count is 15/17. The interval runs from the largest reference cost across widths at BCE 0.60 to the width-64 reference cost at 0.30.</p>
+<p>In reverse, use only the reference to look up width-64 results and estimate width-512 results at BCE 0.60, 0.55, 0.50, 0.45 and 0.40. Across 85 comparisons for 17 targets, the mean absolute gap error drops from 8.13 to 4.95 orders of magnitude, with 85/85 closer. But for <strong>the fraction of passing parameters that get all 16 labels right</strong>, the mean absolute error rises from 8.22 to 13.22 percentage points. This fraction is not test accuracy, and the comparisons are not independent replicates.</p>
+<p>Thus <strong>effective loss approximately aligns one static observable</strong>. Passing mean BCE at these thresholds does not guarantee every hard label is correct. The E38 parameter scaling, bias conventions and SMC lineage limitations still apply (§5). Comparisons across full targets cannot stand in for candidate shares under a fixed training set or identify a particular layer as the cause. See the <a href="../assets/updates_20261106/geometry/dec13_width.csv">per-target data</a>, <a href="../assets/updates_20261106/geometry/recheck_dec13.py">reanalysis script</a> and <a href="#rule30-effective-check">training comparison in §5.6.1</a>.</p>
+<h3 id="2-2-redundant-implementations-remain-a-possible-explanation">2.2 Redundant implementations remain a possible explanation</h3>
 <p>The researcher's intuition is that, when resources are ample, computations with looser constraints and greater sharing may allow new degrees of freedom to participate in more ways of distributing, substituting, and reorganizing computation. They may consequently gain more relative implementation mass. Computations that require more precise coordination can also benefit, but their multiplicative gain may be smaller.</p>
 <p>This intuition accommodates two observations: complex tasks may lose accessibility first when a network is narrowed toward its capacity boundary; once simple and complex tasks are both accessible, further widening may favor the relative mass of simple tasks.</p>
 <p>New parameters do not automatically confer probability mass. Completely free additional coordinates expand the event and the total space together under a normalized measure; preserving an existing function with new neurons can also require disabling, cancellation, or coordination. The asymmetry in the gains of different rules is what needs explanation.</p>
@@ -156,6 +218,7 @@ $$</div>
 <p>Early widening first changes expressivity and accessibility within a finite training budget, allowing previously unsatisfied constraints to be met more fully. Near the fitting boundary, being able to memorize more training details does not imply that the best extension to unseen inputs has already been selected. If fitting temporarily relies on implementations more sensitive to sample details, test error can increase.</p>
 <p>Once capacity is sufficient, further widening does not revoke the training-set constraints. This sufficiently fitted regime is precisely the focus here: if a larger network gives economical compatible solutions a greater mass advantage over complex compatible solutions, and that advantage matters in actual training, test error can decrease again. The simple target's absolute mass need not increase, and absolute K values at different widths are not treated as a universal scale of intrinsic task complexity.</p>
 <p>Changing capacity is not equivalent to lowering a loss threshold in the same parameter space, so the set-filtering process along the time axis cannot be transferred literally. What the two axes share is the relationship between satisfying data constraints and selecting among compatible solutions: the time axis changes the training state and continuous output requirements of the same network; the capacity axis changes accessible implementations and their relative mass. Both require distinguishing fit from extension, and neither explains later improvement by sacrificing training-set fit.</p>
+<p>Reference alignment separates two questions. Is the same BCE more stringent across targets after widening? Do complex targets still face an extra penalty after accounting for the reference shift? The reanalysis in §2.1 suggests retaining both effects for these data. Such relative advantages could contribute to the later descent only if they also affect actual selection at fixed training data.</p>
 <h3 id="3-4-explanatory-contribution-and-evidence-levels">3.4 Explanatory contribution and evidence levels</h3>
 <table>
 <thead>
@@ -410,6 +473,44 @@ $$</div>
 <p>At the lowest matched loss, the threshold fell <strong>from 1152 inputs to 896</strong>. Near the transition (512 to 1152 inputs), the widest model beat the narrowest on whole-ring accuracy in <strong>81/81</strong> comparisons matched by training-set size, seed and loss. The median gain was <strong>19.18 percentage points</strong>. Several loss levels come from the same runs, so these are not 81 independent replicates. The original prediction went the other way: limited capacity was expected to help the narrow network learn the rule from fewer examples. That prediction failed here.</p>
 <p>This is <strong>direct training evidence for a shift in the sample threshold</strong>. Its direction is consistent with E38, but E38 sampled 4-bit truth tables, not Rule30; the training scan did not measure competing function masses on Rule30. The two experiments support the part of the capacity-wise account in which width can still improve unseen predictions after interpolation. Neither the threshold shift nor their agreement reproduces a complete double-descent curve.</p>
 <p><strong>Check the result.</strong> The <a href="../assets/rule30_width/train_width_scan.py">training script</a> generates the rings, trains the networks and records the loss crossings. It requires PyTorch, NumPy and Matplotlib; the original GPU runs used up to 20000 steps. Set Config.RESULT_DIR to a fresh output directory before a rerun. The <a href="../assets/rule30_width/matched_crossings.csv">per-run data</a> contain all 630 records at the three main loss levels. Place the <a href="../assets/rule30_width/check_width.py">check script</a> beside the CSV and run <strong>python check_width.py</strong> to reproduce the table and the 81 paired comparisons with the Python standard library; it does not train a network. This November 7 addition revisits the August experiment, not a new batch of E38 samples.</p>
+<h4 id="rule30-effective-check">5.6.1 Can a narrower network catch up by reducing loss further?</h4>
+<p><strong>2026-12-13 reanalysis.</strong> From the same Rule30 runs, take widths 128 and 2048, keeping 9 training sizes, 3 seeds and 6 thresholds in <a href="../assets/updates_20261106/geometry/dec13_rule30.csv">324 first-crossing records</a>. Whole-ring training accuracy was already 100% at both checkpoints bracketing each crossing. Interpolate linearly in log BCE to estimate whole-ring accuracy on 4096 unseen inputs at each crossing, then average across seeds. The table shows 3 selected sizes; the two lower thresholds are retrospective comparisons.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;"><span class="math-inline">$n$</span></th>
+<th style="text-align: right;"><span class="math-inline">$W=128,\ 10^{-3}$</span></th>
+<th style="text-align: right;"><span class="math-inline">$W=128,\ 10^{-6}$</span></th>
+<th style="text-align: right;"><span class="math-inline">$W=128,\ 10^{-7}$</span></th>
+<th style="text-align: right;"><span class="math-inline">$W=2048,\ 10^{-3}$</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">704</td>
+<td style="text-align: right;">2.15%</td>
+<td style="text-align: right;">4.08%</td>
+<td style="text-align: right;">4.18%</td>
+<td style="text-align: right;">37.47%</td>
+</tr>
+<tr>
+<td style="text-align: right;">832</td>
+<td style="text-align: right;">37.98%</td>
+<td style="text-align: right;">77.79%</td>
+<td style="text-align: right;">82.34%</td>
+<td style="text-align: right;">78.15%</td>
+</tr>
+<tr>
+<td style="text-align: right;">896</td>
+<td style="text-align: right;">64.10%</td>
+<td style="text-align: right;">97.00%</td>
+<td style="text-align: right;">98.19%</td>
+<td style="text-align: right;">90.66%</td>
+</tr>
+</tbody>
+</table>
+<p>With 832 examples, the narrow network at <span class="math-inline">$10^{-6}$</span> nearly matches the wide network's mean at <span class="math-inline">$10^{-3}$</span>. But the ranges across 3 seeds are 51.04% to 93.05% and 76.69% to 79.24%, respectively. With 896 examples the narrower mean even overtakes the wider one. With 704 examples, the best recorded narrow result anywhere within the 20000-step budget is only 6.10%, while every wide seed exceeds 35% at <span class="math-inline">$10^{-3}$</span>.</p>
+<p>Thus, at some sample sizes lower training loss recovers part or all of the mean gap; at others it does not within the observed budget. These are training trajectories with 3 hidden layers, GELU, LayerNorm and AdamW, not the E38 static networks. We neither transplant the <a href="#effective-loss">§2.1</a> calibration to Rule30 nor infer equal training distributions from similar means.</p>
 <h3 id="post-fit-generalization-lag">5.7 Why does validation lag after the training set is already fitted?</h3>
 <p>In the <a href="experiments/e11.html">E11 Rule30 experiment</a>, a network sees a ring of 30 cells and predicts the next state. We use a strict, checkable definition of <em>eventual generalization</em>: at the end of training, all 5 initializations must get <strong>every bit of every one of the same 4096 held-out rings right</strong>. This is not an exhaustive test of all possible inputs. To study a delay that actually ends, we chose <strong>1024 training examples</strong>, the smallest size tested that met this criterion. At the preceding size, 768, the networks ended with 99.9958% of bits right on average, or 99.8730% of whole rings. Only 1/5 runs made no validation errors. Those networks came close, but they are not the example where all five eventually succeeded.</p>
 <table>

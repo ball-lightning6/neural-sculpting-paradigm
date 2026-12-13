@@ -1,5 +1,7 @@
 # 2026-11-06 Addendum: Volume Contraction, Radial Mixtures and Local Geometry
 
+> **2026-12-13 reanalysis**: [How stable is rule order?](#order-stability) [Are norm, loss and width interchangeable?](#norm-loss-width)
+
 This addendum independently audits three experiments dated 2026-11-01 after commit `3834fb3f6555c7c58218462502635b16b9b377f9` (2026-10-27), aligning their definitions with existing E33/E37. Prepared on 2026-11-06, it distinguishes experiment dates from this audit date. The [Chinese version](README_zh.md) corresponds paragraph by paragraph, with identical formulas, numbers and sources. This audit used short CPU checks only: no training, new SMC or GPU computation.
 
 Correction on 2026-11-07: Section 1.3 gives the direct evidence for the weighting question. The radial-reweighting command and output from 2026-11-01 were recovered from the chat history; recomputation from the same Gaussian particle radii and pool costs reproduces the results. Sections 1.1–1.2 retain the older cross-measure tables and independent uniform-ball recheck as supporting evidence; Section 4 separately reports fixed-sphere drift. The original experiments are unchanged.
@@ -423,3 +425,78 @@ Downloading this package alone cannot reconstruct all per-level survival ledgers
 Section 1 reconnects old E37, the natural-measure panel and the independent uniform-ball recheck to the synthesis; Section 3 supplements E33's finite-window cross-architecture measurements; Section 4 supplements E37's fixed-radius and measure analysis; Sections 5–6 explain related local-geometry and readout-integral boundaries without adding an experiment number. Non-Gaussian finite-window regularity, angular contraction at fixed radius and curvature changes from Gaussian radial mixing are compatible but distinct evidence. Only the first, supported by nodewise shapes and independent rechecks, supports approximately stable coefficients in the relevant windows; the second's mere presence of contraction cannot replace that evidence.
 
 Remaining gaps include a third GRU budget or independent estimator, enhanced copy sampling, more architectures/rules/measures and wider loss windows, readout-identity checks along complete curves, independent separation of global minimum cost from total mass, and calibration of actual training accessibility against static mass. The evidence does not support identical exponents across measures, minimum norm equal to total probability mass, local LLC equal to global BCE contraction, equivalence of all network complexities, or SGD necessarily sampling this static mass.
+
+## 9. How stable is the order of rules when costs change? {#order-stability}
+
+**2026-12-13 reanalysis.** Two questions differ: which rule is rarer at a given requirement, and which loses a larger fraction of its mass as that requirement tightens? The first compares costs $K_f(\epsilon)=-\log_2 V_f(\epsilon)$, the second compares window contraction coefficients:
+
+$$
+\kappa_f(u,v)=\frac{K_f(v)-K_f(u)}{\log_2(u/v)},\qquad u>v.
+$$
+
+An extra 1 in the coefficient means an average extra cost of 1 bit per halving of the BCE threshold, a further halving of relative volume. We first test cost order across thresholds, then report coefficient order across windows separately. The two orders need not coincide.
+
+### 9.1 Full truth tables: changing the loss window
+
+The [4-bit data extract](dec13_order.csv) covers all 65536 rules. Input coordinate permutations and global output complementation count as symmetries, but input bit flips do not. Each of the 1992 classes gets one vote. The network is a 4→16→1 tanh model with 0/1 inputs and a Gaussian reference in standardized coordinates. For each class average probabilities over 8 SMC pools before taking negative logs. All 4 thresholds lie below $\ln(2)/16$, so passing implies all 16 labels are correct. All 572 classes with an original warning at any of the four nodes are retained.
+
+| Comparison | Spearman | Concordant / all class pairs | Fraction |
+|---|---:|---:|---:|
+| Cost: 0.04 vs 0.004 | 0.9972 | 1939365 / 1983036 | 97.80% |
+| Coefficient: 0.04→0.01 vs 0.01→0.004 | 0.9968 | 1941686 / 1983036 | 97.91% |
+
+![Contraction coefficients and ranks in the early and late windows](dec13_order.png)
+
+Panel A compares coefficients for each class across the two windows; panel B compares ranks. The diagonal denotes equality. **Most relative positions are preserved, but not exactly.** For reversed pairs the median absolute gap in the first window was 0.889. Restricting retrospectively to the 1406045 pairs with a first-window gap above 10 leaves only 5 reversals. This cutoff describes these data, not a universal definition of strictly greater complexity.
+
+To avoid sharing an endpoint or the same pools, use windows 0.04→0.016 and 0.01→0.004 and split the 8 pools 4+4 between windows. Across all 70 assignments concordance ranges from 97.10% to 97.29%. The splits reuse the same data and are not independent replicates; the pair count is not an independent sample size either.
+
+### 9.2 Changing width or radius
+
+**Width.** The [E38 depth-2 panel of 19 balanced targets](dec13_width.csv) forms 9 symmetry classes as above; use the median negative-log cost across targets in each class. Across widths 64, 128, 256 and 512, the endpoint cost at BCE 0.30 preserves 35/36 pair orders throughout; the 0.60→0.30 contraction coefficient also preserves 35/36. The endpoint exception involves the classes represented by 0x1337 and 0x7F02. These are full-target mean BCE events, with no guarantee of exact hard labels. This panel is not an exhaustive scan at every width.
+
+**Radius.** In the v1 fixed-sphere data from the [radial table](radial_curves.csv), radii 72, 80, 88 and 96 have 8 nodes each from BCE 0.03 to 0.001. At 32/32 slices the complemented single bit (copy in the table) costs less than parity2, which costs less than parity4. Adjacent-window coefficients preserve the same order in 28/28 comparisons. Only 3 rules were tested here.
+
+These comparisons support **more stable ranks than absolute values over the measured range**. Counting symmetry classes or selected rules neither weights candidates by their mass at a given training set nor supplies an independent program-length scale. It cannot replace a fixed-dataset covariance test.
+
+## 10. Are tighter loss, larger norms and greater width the same change? {#norm-loss-width}
+
+With a fixed network and measure, tightening BCE filters the same space: the new passing set is contained in the old one. Changing the norm compares directions on a sphere of another radius. Changing width even changes parameter dimension, requiring separate normalization. All three can change volume ratios between rules, but only the first naturally gives nested passing sets.
+
+### 10.1 The same answers under stricter requirements
+
+Write the signed output as $m_i=y_i z_i$, where $y_i\in\{-1,1\}$ and $z_i$ is the logit. For a single example,
+
+$$
+\ell(m)=\ln(1+e^{-m}),\qquad
+\ell(m)\le\epsilon\ \Longleftrightarrow\ m\ge a(\epsilon)=-\ln(e^\epsilon-1).
+$$
+
+Here greater precision first means assigning probability closer to 1 to the correct label, not changing an already correct class. On the same sphere one cannot arbitrarily scale all weights. Directions pushing many correct answers further at once may be only a subset of those that passed before. **Mean** BCE permits tradeoffs across examples. It does not require every $m_i$ to reach $a(\epsilon)$ and is not equivalent to increasing the absolute magnitude of wrong answers.
+
+### 10.2 How much of the norm effect can output gain reproduce?
+
+In the 97-dimensional parameter space, keep the radius at 72 and multiply stored logits by $s=96/72=4/3$, leaving every hard answer unchanged. Compare with the original sphere and the sphere of radius 96. This table uses the v1 endpoints BCE 0.004→0.001 and reports $\Delta K/\Delta a$ in bits per unit margin. This is neither the multipoint fit of Section 4.3 nor the cost per threshold halving in Section 9.
+
+| Rule | Radius 72 | Radius 72, output gain only | Radius 96 |
+|---|---:|---:|---:|
+| Complemented single bit | 1.951 | 1.433 | 1.374 |
+| parity2 | 5.690 | 4.075 | 3.774 |
+| parity4 | 13.085 | 8.833 | 7.911 |
+
+**Output gain alone reproduces much of the flattening, but not all of it.** Changing radius also changes the inputs to the hidden tanh units. A single loss shift cannot in general reproduce the comparison between spheres: moving from radius 72 at BCE 0.01 to radius 96 at BCE 0.0025 raises the complemented single-bit cost from 14.18 to 14.72 bits but lowers the parity4 cost from 64.18 to 60.16 bits. Moving the threshold in one direction on a single sphere cannot produce opposite changes like these.
+
+**How was output gain estimated?** Let $L_s$ average $\ell(s m_i)$ over the 16 inputs. If $\epsilon<\ln(2)/16$ and $L_s\le\epsilon$, all margins are positive. For $s>1$, the map $q\mapsto\ell(\ell^{-1}(q)/s)$ is concave on $0<q<\ln 2$. Jensen's inequality gives
+
+$$
+L_s\le\epsilon\ \Longrightarrow\ L_1\le\ell(a(\epsilon)/s)\le u,\qquad
+V_s(\epsilon)=\Pr(L_1\le u)\Pr(L_s\le\epsilon\mid L_1\le u).
+$$
+
+For 0.004 and 0.001 use the recorded enclosing thresholds $u=0.016$ and $u=0.0063$, respectively. Rescore stored logits in each pool, multiply each pass fraction by that pool's original probability and then average. For parity4 at 0.001, 235/3072 particles passed in the original run and 494/6144 in the enhanced run; the output-only slopes were 8.833 and 8.673. There is no separate enhanced measurement at radius 96. These counts are conditional, not volumes of the entire sphere.
+
+### 10.3 What remains unmatched and how to reproduce the checks
+
+Section 2.1 of the width chapter calibrates BCE across widths approximately using one reference cost. Like the output-gain comparison, it tests specific observables only. A more direct question would fix the inputs and labels, choose a common amplitude and tolerance in advance, then compare the joint probability of the 16 signed outputs landing in the same target region. Would the order survive? That changes the measured event and was not tested here.
+
+This reanalysis used existing records without retraining or rerunning SMC. Put the [reanalysis script](recheck_dec13.py), [class costs](dec13_order.csv), [width scan](dec13_width.csv), [sphere costs](radial_curves.csv), [per-pool gain counts](dec13_gain.csv) and [Rule30 crossings](dec13_rule30.csv) together and run **python recheck_dec13.py** (NumPy and SciPy). To redraw both figures, add the [plotting script](dec13_plot.py), Matplotlib and **--figures**. The public tables reproduce pooling, ranking, calibration and conditional estimates. They do not include raw weights or per-particle logits for rescoring from scratch.

@@ -20,6 +20,14 @@ Broad effectiveness therefore need not depend on one engineering detail having a
 
 The update on 2026-11-07 connects the early encoding experiments: all four addition symbol/position-shuffling conditions in the earlier paper reached low evaluation BCE, and historical source code also specifies real-valued input and output encodings. These make "learning structure" operational as learning task relations under fixed re-encoding. Encoding conversions can themselves be reused, but costs, priors and internal algorithms need not remain unchanged. Recorded results and source-code evidence are distinguished in the [encoding-decoding experiment connections](interpretation_update_20261106_en.md).
 
+### Must every rule have the same rank across architectures? {#relative-simplicity}
+
+**No.** We can distinguish encoding, satisfying the training constraints, preference among compatible explanations, and decoding. These are aspects of learning, not four successive training stages. Architecture and encoding determine which operations can be reused. Two structurally different rules may exchange ranks when the language changes. The analogy concerns the role of Kolmogorov complexity in induction: reusable descriptions compete with recording exceptions one by one. Neural costs need not numerically approximate shortest program lengths on a universal machine.
+
+Consider just two fixed rules. They disagree on a fraction $\delta$ of the true input distribution. If one supplies noiseless labels, the other still fits all $n$ independent examples with probability $(1-\delta)^n$. A large disagreement makes a misplaced preference easier to correct with data. A small disagreement limits the accuracy penalty for choosing the other rule on the same distribution. Many competitors, noisy observations or unseen regions at test time can change the conclusion. Repeating examples on which both agree cannot distinguish them.
+
+Fix an independent description criterion in advance. As requirements tighten, does **mean complexity**, weighted by the mass of passing parameters, decrease? The [mass-weighted covariance](theory_core_en.md#weighted-contraction) gives a condition for a falling mean. The [full-target ranking check](supplementary/updates_20261106/geometry/README_en.md#order-stability) asks whether the order persists across precision levels. Neither alone guarantees correct predictions about the world.
+
 ## 2 The Training Set Is the Object of Study
 
 For a fixed training set, the object is the parameter region satisfying its requirements and the mass occupied there by different complete functions. Higher-mass candidates occur more often; this does not mean that every training run deterministically selects the largest-mass function. Correspondence between static SMC distributions and SGD, Adam, or STP outcomes is an empirical relationship to be tested.
