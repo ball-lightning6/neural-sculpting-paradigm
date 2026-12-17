@@ -9,6 +9,14 @@
     "zh-CN": "theory-core.html",
     "en": "en/theory-core.html"
   },
+  "static_volume": {
+    "date": "2026-12-17",
+    "entry": {
+      "zh-CN": "static-volume.html",
+      "en": "en/static-volume.html"
+    },
+    "evidence": "assets/static_volume/evidence.zip"
+  },
   "october_theory": {
     "algorithmic_information": {
       "zh-CN": "ait-connections.html",

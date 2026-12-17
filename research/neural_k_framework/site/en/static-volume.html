@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Once every answer is correct, which implementations survive a tighter loss threshold? From the slope of Neural K to pressure on irregular graphs and a test of feature learning on held-out images.">
+  <title>How Static Volume Selects Internal Implementations · Neural K Research Archive</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../assets/site.js"></script>
+</head>
+<body data-page-kind="static-volume">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="Back to the research narrative">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K Research Archive</span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="index.html">Research</a><a class="top-link" href="theory-core.html">Core Theory</a><a class="top-link" href="experiments/index.html">Experiments</a><a class="top-link active" href="research-updates-latest.html">Updates</a><a class="top-link" href="references.html">References</a><a class="top-link" href="evidence-ledger.html">Evidence</a></nav>
+      <nav class="language-switch" aria-label="Language"><a href="../static-volume.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>Contents</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="On this page">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">On this page</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#freeze">With all answers fixed, how far can the readout go alone?</a></li>
+<li><a href="#selection">From Neural K to selection within a function</a></li>
+<li><a href="#plateau">Why a window of near-exponential contraction?</a><ul>
+<li><a href="#curvature">Two changes that can be measured separately</a></li>
+<li><a href="#two-points">A two-point model with a movable cap</a></li>
+<li><a href="#limits">What carries over?</a></li>
+</ul>
+</li>
+<li><a href="#directions">Why do slopes vary so much across rules?</a></li>
+<li><a href="#representation-cost">Computing Neural K from internal representations</a><ul>
+<li><a href="#kl-split">Exact decomposition: what do features and readout cost?</a></li>
+<li><a href="#readout-geometry">Route one: estimate the curve from hidden geometry</a></li>
+<li><a href="#slope-forecast">Route two: forecast an increment from one threshold</a></li>
+</ul>
+</li>
+<li><a href="#pressure">Pressure balance: what is independent of the wiring?</a><ul>
+<li><a href="#finite">A comparison that needs no derivatives</a></li>
+<li><a href="#response">A common measure of success</a></li>
+<li><a href="#fork">Same graph, different training labels</a></li>
+<li><a href="#loop">Which equations depend on the wiring?</a></li>
+</ul>
+</li>
+<li><a href="#features">Feature learning from a static perspective</a><ul>
+<li><a href="#reuse">What survives a change of readout?</a></li>
+<li><a href="#mnist">Can we predict MNIST features before training?</a></li>
+</ul>
+</li>
+<li><a href="#checks">Scope and verification</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="../assets/static_volume/evidence.zip">Data and checks (ZIP)</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">Research special · 2026-12-17</div>
+          <h1>How Static Volume Selects Internal Implementations</h1>
+          <p class="article-description">Once every answer is correct, which implementations survive a tighter loss threshold? From the slope of Neural K to pressure on irregular graphs and a test of feature learning on held-out images.</p>
+        </header>
+        <div class="article-body"><p>Give a network all 16 answers on four-bit inputs. At mean binary cross-entropy (BCE) below 0.004, even a single wrong sign is impossible: one such row would cost at least <span class="math-inline">$\ln 2/16\approx 0.0433$</span> on average. What still needs to change if the threshold falls to 0.001?</p>
+<p>One plausible answer is that <strong>the hidden layer has finished the computation, and the last layer just needs to express more confidence</strong>. We can test that idea. Why does the volume for a fixed rule sometimes <a href="#plateau">contract almost exponentially</a>? Can we <a href="#representation-cost">compute Neural K from internal representations</a>? How do parts of a network <a href="#pressure">share the cost of higher precision</a>? Can that selection predict <a href="#mnist">features learned in actual training</a>?</p>
+<h2 id="freeze">With all answers fixed, how far can the readout go alone?</h2>
+<p>We resampled 1,992 classes of complete four-bit rules, identifying input permutations and global label inversion. Weighting each class by its orbit size covers 65,536 truth tables. The 4→16→1 tanh network had independent Gaussian weights and biases with standard deviations 1/2 and 1/4 in its two layers. We ran 4 independent sequential Monte Carlo (SMC) pools of 256 particles per class.</p>
+<p>We drew 8 solutions per pool at 0.001 and traced their ancestors at 0.004. We froze the earlier hidden features but allowed the <strong>entire readout direction and bias</strong> to change, subject only to a norm budget. How much budget would make the old features sufficient at the new threshold?</p>
+<table>
+<thead>
+<tr>
+<th>Readout budget with earlier features frozen</th>
+<th style="text-align: right;">Fraction reaching 0.001, weighted by rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>At most the norm of the corresponding later readout</td>
+<td style="text-align: right;">0.0503%</td>
+</tr>
+<tr>
+<td>Increase that cap by another 10%</td>
+<td style="text-align: right;">62.03%</td>
+</tr>
+</tbody>
+</table>
+<p>Of 63,744 unweighted pairs, 67 admitted a feasible readout. For the other 63,677, a numerical lower bound on the best BCE exceeded the target. Particles can share ancestors; these were not independent training runs. Meanwhile, hidden feature similarity across independent pools, measured by centered kernel alignment (CKA), averaged 0.956. <a href="../assets/static_volume/freeze.csv">Counts by class</a></p>
+<p><strong>Similar features can differ sharply in how efficiently they support larger margins.</strong> With no norm limit, a correctly separating readout can always be amplified. At the budget the later solutions actually used, most earlier representations fell short. Neither the answers nor feature similarity alone establish that the internal solution has stabilized.</p>
+<h2 id="selection">From Neural K to selection within a function</h2>
+<p>Fix a dataset <span class="math-inline">$D$</span>, an architecture, and a reference measure <span class="math-inline">$\mu$</span>. Let <span class="math-inline">$V$</span> be the parameter mass with loss at most <span class="math-inline">$\epsilon$</span>, and let <span class="math-inline">$t$</span> measure precision depth:</p>
+<div class="math-display">$$
+V(t)=\mu\{L_D\le e^{-t}\},\qquad t=-\ln\epsilon,\qquad
+\kappa(t)=-\frac{d\ln V}{dt}.
+$$</div>
+<p>For a complete truth table, <span class="math-inline">$K=-\log_2 V$</span> is the <a href="theory-core.html">Neural K-profile</a> for this protocol; <span class="math-inline">$\kappa$</span> is its slope against <span class="math-inline">$-\log_2\epsilon$</span>. <strong>Cost and slope are distinct.</strong> When the slope is nearly constant over an interval, each halving of the threshold retains about the same fraction, <span class="math-inline">$2^{-\kappa}$</span>. Contraction is approximately exponential in <span class="math-inline">$t$</span>, or a power law in the raw BCE threshold.</p>
+<p>Divide the parameters into a backbone <span class="math-inline">$H$</span> and a readout. Write <span class="math-inline">$v_H(t)$</span> for the probability of passing the threshold when drawing the readout from its conditional reference distribution given the backbone. Then</p>
+<div class="math-display">$$
+V(t)=\int v_H(t)\,\mu_H(dH),\qquad
+Q_t(dH)=\frac{v_H(t)\,\mu_H(dH)}{V(t)}.
+$$</div>
+<p>The first expression asks <strong>how much mass passes</strong>. The second asks <strong>which features passing networks tend to use</strong>. Both the abundance of a backbone and the fraction of readouts that work with it matter. We compare static populations at different thresholds without tracking a network along a trajectory.</p>
+<p>With partial training data we can first group solutions by their predictions on unseen inputs. A shortcut that becomes infeasible loses all its mass. For two fixed groups that remain feasible, with passing masses <span class="math-inline">$V_i,V_j$</span>,</p>
+<div class="math-display">$$
+\frac{d}{dt}\ln\frac{V_i}{V_j}=\kappa_j-\kappa_i .
+$$</div>
+<p>The more slowly contracting group gains relative share. With all answers specified, selection can continue <strong>within the same function</strong>. Neither a permanent winner nor straight cost curves are required.</p>
+<h2 id="plateau">Why a window of near-exponential contraction?</h2>
+<h3 id="curvature">Two changes that can be measured separately</h3>
+<p>Write <span class="math-inline">$k_H=-\partial_t\ln v_H$</span>. Where the group masses are positive, differentiation and integration commute, and no moving-boundary terms are omitted, <span class="math-inline">$\kappa=\mathbb E_{Q_t}k_H$</span>. Differentiating the conditional distribution gives</p>
+<div class="math-display">$$
+\frac{d\kappa}{dt}
+=\mathbb E_{Q_t}[\partial_t k_H]
+-\operatorname{Var}_{Q_t}(k_H).
+$$</div>
+<p>The first term measures how fast the readout cost steepens on average if each backbone is held fixed. The second comes from changing shares. Backbones with above-average slopes lose share to those with lower slopes. Larger disparities give this reselection a larger effect.</p>
+<p>The identity does not force these terms to be close. <strong>Why might they nearly cancel?</strong> We can make the room for improvement an explicit control.</p>
+<h3 id="two-points">A two-point model with a movable cap</h3>
+<p>Two oppositely labeled examples have hidden features <span class="math-inline">$h_\pm=(\sqrt{1-a^2},\pm a)$</span>. Both have unit length. Only the second coordinate distinguishes them. The strength <span class="math-inline">$a$</span> follows a half-normal distribution of scale <span class="math-inline">$s$</span>, truncated to <span class="math-inline">$[0,A]$</span> with <span class="math-inline">$A\le1$</span>. Both readout weights are independent standard normals.</p>
+<p>Let <span class="math-inline">$q=-\ln(\exp(\epsilon)-1)$</span>, the signed margin needed if both margins are equal. At low loss <span class="math-inline">$q\approx t$</span>. For fixed <span class="math-inline">$a$</span>, the common coordinate helps one row and hurts the other. By convexity of BCE, the least-norm readout assigns zero weight to the common coordinate and <span class="math-inline">$q/a$</span> to the distinguishing coordinate. The minimum Gaussian energy at that strength is exactly</p>
+<div class="math-display">$$
+\frac12\left(\frac a s\right)^2+\frac12\left(\frac q a\right)^2
+=\frac q s+\frac12\left(\frac a s-\frac q a\right)^2 .
+$$</div>
+<p>Amplifying the readout alone costs quadratically in <span class="math-inline">$q$</span>. When both sides can adjust, the interior optimum is <span class="math-inline">$a_*=\sqrt{sq}$</span>. Both standardized strengths grow as a square root, so <strong>the leading energy is linear in <span class="math-inline">$q$</span></strong>. This predicts a slope near <span class="math-inline">$1/s$</span>. Minimum energy is not negative log volume: we still have to account for nearby solutions.</p>
+<p>Away from the cap, when mass is concentrated, expanding the square around <span class="math-inline">$a_*$</span> gives a standard deviation near <span class="math-inline">$s/2$</span>. The center moves but the spread barely changes. With <span class="math-inline">$k_a\approx q/a^2$</span>, the same scale gives</p>
+<div class="math-display">$$
+\mathbb E[\partial_t k_a]\approx\frac{1}{sq},\qquad
+\operatorname{Var}(k_a)\approx
+\left(\frac{2q}{a_*^3}\right)^2\frac{s^2}{4}
+=\frac{1}{sq}.
+$$</div>
+<p>This explains the cancellation in this model: both terms depend on the same balance point and the spread around it. The following probability integral over both readout weights and <span class="math-inline">$a$</span> uses the actual mean BCE constraint. <strong>It does not impose equal margins.</strong></p>
+<figure class="result-figure"><a href="../assets/static_volume/window_en.png" target="_blank" rel="noopener"><img src="../assets/static_volume/window_en.png" alt="As the reselection term fades, the contraction slope leaves its plateau in the two-point model" loading="lazy"></a><figcaption>Figure 1. With s = 0.07 and A = 1, the dashed horizontal line is the plateau predicted by minimum energy. The vertical lines mark where the optimum reaches the cap. Both terms on the right were computed separately, not inferred from the total curve.</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Mean BCE limit</th>
+<th style="text-align: right;">Mean strength ± standard deviation</th>
+<th style="text-align: right;">Fixed term</th>
+<th style="text-align: right;">Reselection</th>
+<th style="text-align: right;">Slope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.01</td>
+<td style="text-align: right;">0.5757 ± 0.0355</td>
+<td style="text-align: right;">2.945</td>
+<td style="text-align: right;">3.049</td>
+<td style="text-align: right;">14.42</td>
+</tr>
+<tr>
+<td>0.001</td>
+<td style="text-align: right;">0.7028 ± 0.0354</td>
+<td style="text-align: right;">2.007</td>
+<td style="text-align: right;">2.033</td>
+<td style="text-align: right;">14.30</td>
+</tr>
+<tr>
+<td>About 4.54 × 10⁻⁵</td>
+<td style="text-align: right;">0.8445 ± 0.0356</td>
+<td style="text-align: right;">1.397</td>
+<td style="text-align: right;">1.423</td>
+<td style="text-align: right;">14.23</td>
+</tr>
+<tr>
+<td>10⁻⁸</td>
+<td style="text-align: right;">0.9939 ± 0.0059</td>
+<td style="text-align: right;">1.009</td>
+<td style="text-align: right;">0.052</td>
+<td style="text-align: right;">18.71</td>
+</tr>
+</tbody>
+</table>
+<p>The fixed term also falls as the plateau ends. <strong>The supply of more efficient alternatives narrows</strong>, and the reselection term falls faster. The readout is unbounded, so solutions remain feasible, but their cost accelerates.</p>
+<p>When the cap moves to <span class="math-inline">$A$</span>, the optimum should reach it near <span class="math-inline">$q_c=A^2/s$</span>. We mark the transition when the ratio of reselection to fixed terms falls to <span class="math-inline">$1-2/\pi$</span>, the variance fraction of a normal distribution truncated at its center. Across 8 settings with two scales and four caps, the maximum relative discrepancy from integration was <strong>2.22%</strong> for the location, not for the whole curve. <a href="../assets/static_volume/window.csv">103 thresholds</a> · <a href="../assets/static_volume/caps.csv">Cap interventions</a></p>
+<h3 id="limits">What carries over?</h3>
+<p>Let <span class="math-inline">$G$</span> denote squared effective gain supplied by the backbone (<span class="math-inline">$a^2$</span> above). When a single gain summarizes the dominant solutions, a common margin dominates Gaussian readout cost, and the mass concentrates near low-cost solutions, a useful model is</p>
+<div class="math-display">$$
+-\ln V_f\ \approx\ \min_{G&gt;0}\left\{I_f(G)+\frac{q^2}{2G}\right\}.
+$$</div>
+<p><span class="math-inline">$I_f(G)$</span> is the statistical cost of supplying that gain. If it is approximately <span class="math-inline">$C_f+c_fG$</span> over an interval, the optimal <span class="math-inline">$G$</span> grows nearly in proportion to <span class="math-inline">$q$</span>, and total cost is close to <span class="math-inline">$C_f+\sqrt{2c_f}\,q$</span>. <strong>This gives one sufficient mechanism for a plateau and leaves a substantive question: why should ordinary networks have such a range of gain costs?</strong> Observing a plateau alone cannot identify that mechanism.</p>
+<p>Here, stability of representation means that a pattern of coordination is approximately preserved at a prespecified scale of observation. In the example, it is the spread around a moving center. That pattern needs its own measurement, independent of slope stability.</p>
+<p>A counterexample comes from complete three-bit tables in Gaussian networks with three hidden layers of width 16. We measured slopes from BCE 0.01 to 0.001 and from 0.001 to 0.00001, normalizing by each interval's log span. We took the late-to-early ratio per rule, then averaged equally over six nonconstant tasks:</p>
+<table>
+<thead>
+<tr>
+<th>Activation</th>
+<th style="text-align: right;">Last two hidden matrices independent</th>
+<th style="text-align: right;">Last two hidden matrices tied</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tanh</td>
+<td style="text-align: right;">1.020</td>
+<td style="text-align: right;">1.037</td>
+</tr>
+<tr>
+<td>ReLU</td>
+<td style="text-align: right;">0.798</td>
+<td style="text-align: right;">0.782</td>
+</tr>
+</tbody>
+</table>
+<p>At the same unrolled depth, ReLU contracted more slowly in the later interval. Sharing alone does not guarantee a plateau. On a fixed norm sphere there may also be a hard limit on achievable margin. <a href="../assets/static_volume/depth.csv">Per-task slopes, including constants separately</a></p>
+<h2 id="directions">Why do slopes vary so much across rules?</h2>
+<p>Consider the <a href="update-geometry.html#effective-directions">effective-parameter hypothesis</a>. If one adjustment helps many rows, there is an opportunity for reuse. Its economy depends both on how many combinations of parameters are constrained and on how fast their costs rise.</p>
+<p>In a separate full-table study of the same 4→16→1 network, whiten the parameters to standard Gaussian prior coordinates <span class="math-inline">$z$</span>. Among passing networks, the uncentered second moment <span class="math-inline">$\mathbb E[zz^\top]$</span> has eigenvalues <span class="math-inline">$r_i&gt;0$</span>. For a zero-mean Gaussian matching this moment, the cost captured in each direction is <span class="math-inline">$c_i=(r_i-1-\ln r_i)/(2\ln 2)$</span> bits. We describe the number of directions and their cost by a participation ratio and a mean intensity:</p>
+<div class="math-display">$$
+K_2=\sum_i c_i,\qquad n_{\rm eff}=\frac{K_2^2}{\sum_i c_i^2},\qquad u=\frac{K_2}{n_{\rm eff}} .
+$$</div>
+<table>
+<thead>
+<tr>
+<th>Full rule</th>
+<th style="text-align: right;">Mean participation</th>
+<th style="text-align: right;">Cost growth per direction</th>
+<th style="text-align: right;">Volume slope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copy first bit</td>
+<td style="text-align: right;">17.9</td>
+<td style="text-align: right;">1.35</td>
+<td style="text-align: right;">25.57</td>
+</tr>
+<tr>
+<td>AND2</td>
+<td style="text-align: right;">17.4</td>
+<td style="text-align: right;">2.29</td>
+<td style="text-align: right;">41.97</td>
+</tr>
+<tr>
+<td>XOR2</td>
+<td style="text-align: right;">39.9</td>
+<td style="text-align: right;">1.93</td>
+<td style="text-align: right;">84.42</td>
+</tr>
+</tbody>
+</table>
+<p>The interval is 0.01 to 0.001. The second column averages the two endpoint participation ratios. The third divides the change in <span class="math-inline">$u$</span> by <span class="math-inline">$\log_2 10$</span>. The last is calculated separately from total volume. Copy and AND involve similar counts but differ in cost growth. XOR has lower per-direction growth than AND but involves many more directions. <a href="../assets/static_volume/directions.csv">Endpoints for six rules</a></p>
+<p>Participation is neither a minimum parameter count nor a tally of reuse. Total cost includes departures from the matching Gaussian, and <span class="math-inline">$n_{\rm eff}$</span> itself can change. <strong>Multiplying the two columns does not give the Neural K slope.</strong> The diagnostic refines the hypothesis without replacing volume measurement.</p>
+<h2 id="representation-cost">Computing Neural K from internal representations</h2>
+<p>The volume slope for XOR2 in the table above is 84.42. Can we predict it from representations before looking at the full network's volume curve? Two questions matter here. How many bits does it cost to implement the rule at a given threshold? How many more bits will the next tightening cost?</p>
+<h3 id="kl-split">Exact decomposition: what do features and readout cost?</h3>
+<p>Fix a complete rule and a threshold with passing mass <span class="math-inline">$V&gt;0$</span>. Write <span class="math-inline">$R$</span> for the matrix of backbone features on all constrained inputs. Let <span class="math-inline">$P_R$</span> denote its prior distribution, <span class="math-inline">$Q_R$</span> its distribution among passing networks, and <span class="math-inline">$v(r)=\Pr(L_D\le\epsilon\mid R=r)$</span>. The <a href="#selection">conditional distribution above</a> gives <span class="math-inline">$dQ_R/dP_R=v/V$</span>. Taking base-2 logarithms and averaging over passing networks yields</p>
+<div class="math-display">$$
+\boxed{K=D_{\mathrm{KL},2}(Q_R\Vert P_R)
++\mathbb E_{r\sim Q_R}[-\log_2 v(r)]}.
+$$</div>
+<p><strong>The first term is the cost of selecting representations.</strong> It grows when passing networks concentrate on features rare under the prior. <strong>The second is the remaining cost given the representation.</strong> If all effects of the backbone on the loss pass through <span class="math-inline">$R$</span> and the readout is drawn independently, this is the average cost of reading out the target. Take the negative logarithm for each representation before averaging.</p>
+<p>The identity requires neither a Gaussian measure nor a particular wiring diagram. For a coarse statistic of the features, the remaining cost includes details that the statistic omits. The split depends on the level of description; the sum does not. Estimating the distributions can still be difficult.</p>
+<p>We can evaluate both terms in the <a href="#two-points">two-point model</a>. Set <span class="math-inline">$R=a$</span>, integrate the readout probability at each distinguishing strength, then compute both costs under the passing population. As before, <span class="math-inline">$s=0.07$</span> and <span class="math-inline">$A=1$</span>. All costs are in bits.</p>
+<table>
+<thead>
+<tr>
+<th>Mean BCE limit</th>
+<th style="text-align: right;">Feature selection</th>
+<th style="text-align: right;">Readout</th>
+<th style="text-align: right;">Total K</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.01</td>
+<td style="text-align: right;">48.243</td>
+<td style="text-align: right;">52.601</td>
+<td style="text-align: right;">100.844</td>
+</tr>
+<tr>
+<td>0.001</td>
+<td style="text-align: right;">72.162</td>
+<td style="text-align: right;">76.344</td>
+<td style="text-align: right;">148.507</td>
+</tr>
+<tr>
+<td>10⁻⁸</td>
+<td style="text-align: right;">147.847</td>
+<td style="text-align: right;">253.475</td>
+<td style="text-align: right;">401.322</td>
+</tr>
+<tr>
+<td>10⁻¹⁰</td>
+<td style="text-align: right;">149.912</td>
+<td style="text-align: right;">390.559</td>
+<td style="text-align: right;">540.471</td>
+</tr>
+</tbody>
+</table>
+<p>On the plateau, tightening from 0.01 to 0.001 adds 23.92 and 23.74 bits respectively. Near the feature cap, from 10⁻⁸ to 10⁻¹⁰, <strong>the readout accounts for about 98.5% of the additional cost</strong>. This describes two intervals in this model, not a law of equal costs across layers.</p>
+<h3 id="readout-geometry">Route one: estimate the curve from hidden geometry</h3>
+<p>For an independent standard Gaussian readout, absorb the actual scales and bias column into each feature row <span class="math-inline">$a_i$</span>, with labels <span class="math-inline">$y_i=\pm1$</span>. For a given backbone, how much signed margin can a unit readout budget guarantee on the worst row?</p>
+<div class="math-display">$$
+m(R)=\max_{\lVert w\rVert\le1}\min_i y_i a_i^\top w,\qquad
+\widehat K(t)=-\log_2\mathbb E_{P_R}
+\left[\exp\left(-\frac{t^2}{2m(R)^2}\right)\right].
+$$</div>
+<p>Approximating the required margin at low loss by <span class="math-inline">$t$</span>, the shortest readout has length <span class="math-inline">$t/m(R)$</span>. The expression uses its Gaussian energy to approximate the passing probability, with zero contribution for inseparable features. It omits the volume around good directions and differences in how rows share the BCE budget. We integrate over the <strong>backbone prior</strong> by SMC without drawing readouts to test the full BCE event or fitting architecture-specific corrections.</p>
+<p>We tested eight backbones of hidden width 16 on seven common tasks with complete three-bit tables. We recorded geometric predictions before comparing them with full-network SMC. The table scores <strong>interval slopes</strong> from BCE 0.01 to 0.001. The prespecified criteria were mean absolute relative error below 5%, maximum error at most 10%, and Spearman rank correlation of at least 0.90.</p>
+<table>
+<thead>
+<tr>
+<th>Backbone</th>
+<th style="text-align: right;">Mean error</th>
+<th style="text-align: right;">Max error</th>
+<th style="text-align: right;">Rank correlation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One hidden layer, tanh</td>
+<td style="text-align: right;">1.72%</td>
+<td style="text-align: right;">5.27%</td>
+<td style="text-align: right;">1.000</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>One hidden layer, ReLU</td>
+<td style="text-align: right;">9.37%</td>
+<td style="text-align: right;">53.36%</td>
+<td style="text-align: right;">1.000</td>
+<td>Fail</td>
+</tr>
+<tr>
+<td>Two hidden layers, ReLU</td>
+<td style="text-align: right;">2.91%</td>
+<td style="text-align: right;">6.35%</td>
+<td style="text-align: right;">1.000</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Two hidden layers, Leaky ReLU</td>
+<td style="text-align: right;">3.87%</td>
+<td style="text-align: right;">10.56%</td>
+<td style="text-align: right;">1.000</td>
+<td>Fail</td>
+</tr>
+<tr>
+<td>Three hidden layers, tanh, independent</td>
+<td style="text-align: right;">0.57%</td>
+<td style="text-align: right;">0.83%</td>
+<td style="text-align: right;">1.000</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Three hidden layers, tanh, last two tied</td>
+<td style="text-align: right;">0.57%</td>
+<td style="text-align: right;">1.26%</td>
+<td style="text-align: right;">1.000</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Two circular convolutions, tanh, flat readout</td>
+<td style="text-align: right;">0.49%</td>
+<td style="text-align: right;">0.79%</td>
+<td style="text-align: right;">1.000</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Three-step tanh RNN, final state</td>
+<td style="text-align: right;">2.91%</td>
+<td style="text-align: right;">8.55%</td>
+<td style="text-align: right;">0.964</td>
+<td>Pass</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Six passed. Accurate ranks need not mean accurate values.</strong> The single-hidden-layer ReLU network ranked all seven rules correctly, yet its predicted slope for three-bit parity was 160.93 against 104.94 measured. All 56 cases were retained, including 8 numerical warnings. The median absolute error in K at 0.001 was still 5.05 bits. <a href="../assets/static_volume/geometry.csv">Both endpoints by task, including warning flags</a></p>
+<h3 id="slope-forecast">Route two: forecast an increment from one threshold</h3>
+<p>This time we use full-network particles passing a BCE threshold of 0.01, without looking at later thresholds. For each particle, fix its backbone and whitened readout direction, varying only the readout length. On the complete four-bit table, <span class="math-inline">$16\epsilon&lt;\ln 2$</span> guarantees correct signs on every row. Increasing the length along such a ray decreases BCE monotonically. Once we find the minimum passing length, the Gaussian radius tail gives the ray's local slope and its rate of change.</p>
+<p>Compute population curvature as the <a href="#curvature">fixed term minus reselection</a>. A first-order expansion of the slope then predicts the interval average and the cost increment:</p>
+<div class="math-display">$$
+\widehat{\bar\kappa}=\kappa(t_0)+\frac{\Delta t}{2}\kappa'(t_0),
+\qquad \widehat{\Delta K}=\widehat{\bar\kappa}\frac{\Delta t}{\ln 2}.
+$$</div>
+<p>From 0.01 to 0.001, <span class="math-inline">$\Delta t=\ln 10$</span>. One batch provided the forecasts; two independently sampled batches measured interval slopes. The table reports median absolute relative errors on the same 18 four-bit rules.</p>
+<table>
+<thead>
+<tr>
+<th>Information used for prediction</th>
+<th style="text-align: right;">4→16→1 tanh</th>
+<th style="text-align: right;">4→16→16→1 tanh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reuse the slope from 0.04 to 0.01</td>
+<td style="text-align: right;">2.89%</td>
+<td style="text-align: right;">9.71%</td>
+</tr>
+<tr>
+<td>Local slope at 0.01 alone</td>
+<td style="text-align: right;">2.21%</td>
+<td style="text-align: right;">4.70%</td>
+</tr>
+<tr>
+<td>Slope and curvature at 0.01</td>
+<td style="text-align: right;"><strong>1.08%</strong></td>
+<td style="text-align: right;"><strong>2.10%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Return to XOR2 with one hidden layer. The initial local slope was 82.18. The fixed-ray term was 19.56 and the reselection term 17.90. Using the unrounded values gives a predicted interval slope of <strong>84.09</strong> against <strong>84.42</strong> measured. The predicted increment was <strong>279.33 bits</strong>, compared with <strong>280.44 bits</strong> measured. <a href="../assets/static_volume/forecast.csv">Components and independent endpoints for 36 cases</a></p>
+<p>This route uses the coordination of features and readout, not just a mean hidden feature matrix. A single threshold can tell us about nearby increments. Recovering absolute K at the endpoint still requires the starting cost, and a local expansion may fail across a plateau boundary.</p>
+<h2 id="pressure">Pressure balance: what is independent of the wiring?</h2>
+<h3 id="finite">A comparison that needs no derivatives</h3>
+<p>Replace a branch with a skip connection, or tie two previously independent matrices. Even if the parameter count changes, we can compare passing probabilities at two thresholds for the same task and loss scale, given a reference probability measure for each network. Let <span class="math-inline">$R(t)=\ln[V_1(t)/V_0(t)]$</span> denote the log-volume gain from this change. When all four masses are positive, the interval slopes satisfy the exact identity</p>
+<div class="math-display">$$
+\bar\kappa_1-\bar\kappa_0
+=-\frac{R(t_2)-R(t_1)}{t_2-t_1},\qquad t_2&gt;t_1.
+$$</div>
+<p>For example, a change that doubles passing mass at both thresholds leaves the interval slope unchanged. The slope falls only when the <strong>relative benefit grows at the tighter threshold</strong>. This requires neither regular wiring nor differentiability, but we still need to measure the gain. The diagram alone does not tell us its sign.</p>
+<h3 id="response">A common measure of success</h3>
+<p>Treat a network as a set of components that can be perturbed separately. For example, scale the prior standard deviation of one parameter block and measure whether the entire network is more or less likely to pass. For scale <span class="math-inline">$s_i$</span> define signed pressure <span class="math-inline">$\Pi_i$</span>. Where <span class="math-inline">$\ln V$</span> is twice continuously differentiable,</p>
+<div class="math-display">$$
+\Pi_i=\frac{\partial\ln V}{\partial\ln s_i},\qquad
+\frac{\partial\Pi_i}{\partial\ln s_j}
+=\frac{\partial\Pi_j}{\partial\ln s_i},\qquad
+\frac{\partial\kappa}{\partial\ln s_i}=-\frac{\partial\Pi_i}{\partial t}.
+$$</div>
+<p>The first cross relation says a change in one component can affect the marginal benefit of another, with equal local responses in both directions. The second connects pressure balance to Neural K: <strong>if scaling a module up helps more at tighter thresholds, scaling it up reduces the local contraction slope.</strong> If the benefit is identical at every threshold, only the level of the log-volume curve changes.</p>
+<p>These relations come from a single scalar, <span class="math-inline">$\ln V$</span>. They do not require a chain, a feedforward network, or equal pressures. For independent Gaussian blocks, set <span class="math-inline">$S_i=\lVert\theta_i/s_i\rVert^2-d_i$</span>, where <span class="math-inline">$d_i$</span> counts independent parameters. If the event does not depend explicitly on the scales, <span class="math-inline">$\Pi_i=\mathbb E[S_i\mid L_D\le\epsilon]$</span>, and the cross response of distinct blocks is the covariance of their scores in the passing population. <strong>A weight used three times is still drawn only once.</strong> On a fixed norm sphere independent block scaling may not be available; admissible interventions must be specified afresh.</p>
+<h3 id="fork">Same graph, different training labels</h3>
+<p>In a fork, the short branch A sees only the first bit, while B sees both bits. We add their readouts and require mean BCE at most 0.04 on all four bipolar inputs. With 1.5 tanh, we increased only the readout standard deviation of A by 25%. Passing mass rose <strong>14.7%</strong> for copying the first bit but fell <strong>20.1%</strong> for copying the second. A cannot distinguish values of the second bit; amplifying its random output burdens the other branch.</p>
+<figure class="result-figure"><a href="../assets/static_volume/graphs_en.png" target="_blank" rel="noopener"><img src="../assets/static_volume/graphs_en.png" alt="The branch effect changes sign with the task; predictions and measurements on four computation graphs" loading="lazy"></a><figcaption>Figure 2. Left: only the short branch scale changes. Right: each point is one intervention. The dashed line is agreement between the first-order forecast and measurement on a fresh sample. The orange point has the wrong predicted sign for the change in volume.</figcaption></figure>
+<p>We tested a fork, a skip connection, a repeated matrix and an elementwise product, with two activations, five label types and two interventions (increase A by 25% or W by 12%). We made predictions from each baseline sample before testing on fresh draws. First-order predictions got the signs right in <strong>79/80</strong> cases each for the volume change and the change in B pressure, with different misses. These 80 comparisons share graphs and tasks; they are not independent discoveries. <a href="../assets/static_volume/interventions.csv">Interventions and errors</a></p>
+<p>A separate two-way perturbation of the fork gives a numerical check. For the first bit, the covariance forecast was −0.346, changing A and measuring B gave −0.341, and the reverse gave −0.345. For the second bit the values were +0.732, +0.723 and +0.715. The symmetry concerns statistical responses, not neural signals traveling backwards. <a href="../assets/static_volume/reciprocal.csv">Reciprocal checks with standard errors</a></p>
+<h3 id="loop">Which equations depend on the wiring?</h3>
+<p>Use the same matrix W three times. A reads after its first use, B after its third. For a bias-free repeated block with a positively homogeneous activation of degree one, multiplying W by <span class="math-inline">$c$</span> scales the signals by <span class="math-inline">$c$</span> and <span class="math-inline">$c^3$</span>. Dividing each readout by the corresponding factor preserves every output. If the complete loss is also preserved, differentiation gives</p>
+<div class="math-display">$$
+\Pi_W=\Pi_A+3\Pi_B.
+$$</div>
+<table>
+<thead>
+<tr>
+<th>Loop copying the first bit</th>
+<th style="text-align: right;">Homogeneous formula</th>
+<th style="text-align: right;">Measured W pressure</th>
+<th style="text-align: right;">With activation correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leaky ReLU</td>
+<td style="text-align: right;">1.882</td>
+<td style="text-align: right;">1.874</td>
+<td style="text-align: right;">1.882</td>
+</tr>
+<tr>
+<td>1.5 tanh</td>
+<td style="text-align: right;">1.056</td>
+<td style="text-align: right;">0.432</td>
+<td style="text-align: right;">0.433</td>
+</tr>
+</tbody>
+</table>
+<p>The tanh activation is not homogeneous. At call <span class="math-inline">$j$</span>, let <span class="math-inline">$\delta_j$</span> denote the difference between scale pressures measured just before and just after the activation. This graph needs the extra term <span class="math-inline">$\delta_1+2\delta_2+3\delta_3$</span>. The correction uses internal responses. It checks the balance relation rather than predicting the result from wiring alone. <a href="../assets/static_volume/balance.csv">Balance terms by graph</a></p>
+<p>Auxiliary losses offer another constraint independent of wiring. If <span class="math-inline">$L=\sum_j c_j L_j$</span> with positive coefficients and a reference measure independent of them, define <span class="math-inline">$\rho_j=\partial(-\ln V)/\partial\ln c_j$</span>. Wherever differentiable, <span class="math-inline">$\sum_j\rho_j=\kappa$</span>: scaling all coefficients together is equivalent to tightening the threshold. This apportions <strong>loss requirements</strong>, not the pressures of the parameter blocks.</p>
+<p><strong>The common principle is a comparison of probabilities, with conditional constraints rather than fixed shares of a flow.</strong> Auxiliary losses or direct weight penalties require rechecking invariance of the full loss. For discrete switches, nonsmooth points or zero passing mass, finite probability comparisons may still be possible when logarithmic derivatives are not. Pressure does not measure operations, and reciprocity does not imply an exponential plateau.</p>
+<h2 id="features">Feature learning from a static perspective</h2>
+<h3 id="reuse">What survives a change of readout?</h3>
+<p>If selection changes the organization of computation, we should be able to test it with a question the original task never asked. We screened single-hidden-layer tanh networks on XOR of the first two bits. We then discarded the old readout, attached an independent Gaussian random readout and asked it to copy an input bit.</p>
+<p>Draw two distinct inputs uniformly. Given that the new head gets the first point right, what is the probability it gets the other right? Each head is drawn from a distribution with success probability 1/2 at a single point, so conditioning on that success does not reweight the hidden features. No new classifier is trained; the result is not XOR accuracy.</p>
+<table>
+<thead>
+<tr>
+<th>Complete five-bit table, source BCE ≤ 0.001</th>
+<th style="text-align: right;">Random hidden layer</th>
+<th style="text-align: right;">XOR-conditioned hidden layer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copy first bit</td>
+<td style="text-align: right;">51.50%</td>
+<td style="text-align: right;">58.06%</td>
+</tr>
+<tr>
+<td>Copy second bit</td>
+<td style="text-align: right;">51.50%</td>
+<td style="text-align: right;">58.07%</td>
+</tr>
+<tr>
+<td>Copy bits three through five, mean</td>
+<td style="text-align: right;">51.50%</td>
+<td style="text-align: right;">48.99%</td>
+</tr>
+</tbody>
+</table>
+<p>Across the 32 uniform rows, <strong>each bit individually is independent of the XOR label</strong>. Yet a new head can more easily use the two participating bits. This 5→16→1 experiment averaged 12 sampling pools. It tests new tasks, not new inputs.</p>
+<p>In a four-bit control, XOR constrained only the eight rows with decimal indices 2, 4, 6, 7, 9, 10, 12, 15 (most significant bit first). Both probes came from the other eight. The second and third bits have matching joint label counts with XOR within the observed set and again within the unseen set. Both start at 49.52% with random features. At a BCE threshold of 0.001, copying the second bit reaches <strong>55.20%</strong> and copying the third <strong>46.17%</strong>. <a href="../assets/static_volume/reuse.csv">Readout results by bit</a></p>
+<p>These follow-up comparisons show that features selected by the original task change the difficulty of other computations. Reuse depends on the new demand. Some tasks become easier, others harder. No individual neuron need encode an explicit symbol.</p>
+<h3 id="mnist">Can we predict MNIST features before training?</h3>
+<p>The earlier comparisons are between static populations. Here the test is stronger: <strong>record the static forecast first, then train</strong>. We constrained a 784→256→10 tanh network with 203,530 parameters on 1,000 MNIST images (100 per digit). Weight and bias standard deviations were 1/28 and 1/16 in the two layers. Full-network Hamiltonian Monte Carlo and readout-radius integration estimated the population with mean training cross-entropy at most 0.05. The sampling chains did not start from trained weights.</p>
+<p>We set aside another 500 images outside the constraint. Write <span class="math-inline">$H$</span> for the hidden activations on these images, <span class="math-inline">$G=HH^\top/256$</span> for their similarity matrix and <span class="math-inline">$G_0$</span> for its mean under the random prior. For each of the static and trained populations we computed the average change</p>
+<div class="math-display">$$
+\Delta=J(\mathbb E[G]-G_0)J,\qquad
+J=I-\frac{\mathbf 1\mathbf 1^\top}{500}.
+$$</div>
+<p>Multiplication by <span class="math-inline">$J$</span> on both sides removes each neuron's average response across images. Without pairing individual neurons, we can ask which images become more alike in hidden space and which become less alike.</p>
+<figure class="result-figure"><a href="../assets/static_volume/mnist_en.png" target="_blank" rel="noopener"><img src="../assets/static_volume/mnist_en.png" alt="MNIST predictions and the mean of 64 SGD runs, with a shared scale for changes in similarity by digit pair" loading="lazy"></a><figcaption>Figure 3. Each axis indexes digit classes. Orange indicates increased similarity and blue decreased similarity. Each cell averages 50 × 50 image pairs. Both maps use the same color scale. Scores below use the full 500 × 500 matrices.</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Matched training CE = 0.05</th>
+<th style="text-align: right;">Direction cosine</th>
+<th style="text-align: right;">Observed / predicted magnitude</th>
+<th style="text-align: right;">Relative error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Primary test: 64 SGD runs, momentum 0.9</td>
+<td style="text-align: right;">0.974</td>
+<td style="text-align: right;">2.336</td>
+<td style="text-align: right;">59.1%</td>
+</tr>
+<tr>
+<td>Paired follow-up: 32 runs, same settings</td>
+<td style="text-align: right;">0.972</td>
+<td style="text-align: right;">2.344</td>
+<td style="text-align: right;">59.4%</td>
+</tr>
+<tr>
+<td>Paired follow-up: 32 runs, layer-scaled steps, no momentum</td>
+<td style="text-align: right;">0.991</td>
+<td style="text-align: right;">1.011</td>
+<td style="text-align: right;">13.4%</td>
+</tr>
+</tbody>
+</table>
+<p>Direction cosine compares the flattened change matrices. Magnitude is the Frobenius norm. Relative error divides the norm of their difference by the observed norm. <strong>A cosine of 0.974 means the pattern of changes aligned closely, yet the observed magnitude was 2.34 times the prediction.</strong> This is neither accuracy nor 97.4% of variance explained.</p>
+<p>In the primary test, further removing the mean within each digit left a cosine of 0.908. Without any centering it was only 0.465. For the incremental change from training CE 0.30 to 0.05 alone, it was 0.689. The static forecast performs quite differently across components.</p>
+<p>The follow-up set the hidden-to-readout learning rate ratio to 256/784 and removed momentum. The magnitude gap narrowed substantially, but a matrix discrepancy remained. <strong>Static volume can predict some learned feature relationships without uniquely determining the training outcome.</strong> This comparison does not establish the same correspondence for other architectures or training methods. <a href="../assets/static_volume/mnist.csv">Scores and controls</a> · <a href="../assets/static_volume/digit_pairs.csv">Digit-pair means</a></p>
+<h2 id="checks">Scope and verification</h2>
+<p>This study takes <a href="theory-core.html">competition between functions</a> a step further: even when the complete function is fixed, implementations compete. Slope plateaus, responses across layers and reuse on new tasks reveal different aspects of this selection. Their evidence differs. Conditioning and smooth response identities are mathematical relations. The quantitative plateau mechanism was checked by integration in a two-point model. Four-bit rules, small irregular graphs and MNIST provide evidence under their respective protocols.</p>
+<p>A related approach is <a href="https://arxiv.org/abs/2602.22925" target="_blank" rel="noopener">Beyond NNGP</a> by Papagiannouli, Trevisan and Zitto. It treats predictors and internal kernels jointly in a large-deviation framework for wide Bayesian networks. Here the width is finite and fixed, the loss threshold varies, and we measure the mass of the entire passing population. These limits are not interchangeable.</p>
+<p><a href="../assets/static_volume/evidence.zip">Download 13 summary tables and verification scripts</a>. After extraction, <code>python check.py</code> uses NumPy and SciPy to reintegrate the two-point model, compute the KL split, recalculate both forecast errors from the task tables, and check counts, pressure comparisons and matrix errors. To redraw all three figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The remaining experiments are represented by summary statistics, not particle weights or original images. The package cannot rerun full-network sampling and training on its own.</p>
+<p>AI prepared this page from research notes and results dated December 14 to 17, 2026. It awaits author review. <a href="index.html">Research narrative</a> · <a href="theory-core.html">Core theory</a> · <a href="research-updates-latest.html">Research updates</a></p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

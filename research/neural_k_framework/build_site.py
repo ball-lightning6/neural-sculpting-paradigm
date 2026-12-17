@@ -24,7 +24,15 @@ WEB_ASSETS = ROOT / "web_assets"
 FIGURE_ROOT = ROOT / "assets" / "figures"
 NOVEMBER_ROOT = ROOT / "supplementary" / "updates_20261106"
 READER_TOPICS = {"geometry", "consensus", "scaffolding", "training_controls"}
+VOLUME_TABLES = (
+    "freeze.csv", "directions.csv", "window.csv", "caps.csv", "depth.csv",
+    "geometry.csv", "forecast.csv",
+    "interventions.csv", "balance.csv", "reciprocal.csv", "reuse.csv", "mnist.csv", "digit_pairs.csv",
+)
+VOLUME_CHECKS = ("check.py", "figures.py")
+VOLUME_FIGURES = tuple(f"{plot}_{lang}.png" for plot in ("window", "graphs", "mnist") for lang in ("zh", "en"))
 READER_ASSETS = {
+    "static_volume": VOLUME_TABLES + VOLUME_CHECKS + VOLUME_FIGURES,
     "rule30_width": ("train_width_scan.py", "matched_crossings.csv", "check_width.py"),
     "rule30_lag": ("check_lag.py", "checkpoints.csv", "e11_gradients.csv", "e11_trajectory.csv",
                    "rule30_lag.png", "paired_1024.zip", "paired_1024.png"),
@@ -687,6 +695,17 @@ def experiment_nav_en(experiments: list[Experiment], prefix: str, current: int |
     return '<div class="sidebar-label experiment-label">All experiments</div><nav class="experiment-nav">' + "".join(links) + "</nav>"
 
 
+def volume_entry(language: str) -> str:
+    if language == "zh":
+        title = "12 月 17 日专题：静态体积与内部实现"
+        detail = "为什么体积近似指数收缩？连通器能约束哪些架构？静态体积能预报特征学习吗？"
+    else:
+        title = "December 17: Static volume and internal solutions"
+        detail = "Exponential contraction, pressure balance across architectures, and a test of feature learning on MNIST."
+    return (f'<nav class="ledger-path latest-update" aria-label="{title}">'
+            f'<a href="static-volume.html"><strong>{title}</strong></a><span>{detail}</span></nav>')
+
+
 def build_paper(experiments: list[Experiment]) -> None:
     source = rewrite_main_links(read_text(ROOT / "short_paper_zh.md"), experiments)
     title = first_heading(source, "研究主文")
@@ -723,7 +742,7 @@ def build_paper(experiments: list[Experiment]) -> None:
       <a href="ait-connections.html">神经网络泛化与算法信息论</a>
     </nav>
     """
-    body = recent_updates.latest_notice("zh", "") + disclosure + core_entry + metrics + body
+    body = volume_entry("zh") + recent_updates.latest_notice("zh", "") + disclosure + core_entry + metrics + body
     page = page_template(
         title=title,
         description="用实验转折讲清训练 loss、函数体积、优化器运输与 Neural K-profile。",
@@ -809,6 +828,7 @@ def build_theory_core() -> None:
     body, toc = render_markdown(strip_first_h1(source))
     supplement_links = """
     <div class="metric-strip" aria-label="理论补充入口">
+      <div><strong><a href="static-volume.html">静态体积与内部实现</a></strong><span>指数收缩、连通器与特征学习的独立检验</span></div>
       <div><strong><a href="ait-connections.html">算法信息论主线</a></strong><span>丰富表示、简单性偏置与精度调节</span></div>
       <div><strong><a href="post-upload-language.html">严格概率语言</a></strong><span>联合输出、函数质量和信息更新</span></div>
       <div><strong><a href="post-upload-mdl.html">MDL—grokking 长推导</a></strong><span>竞争质量与样本相变</span></div>
@@ -1593,7 +1613,7 @@ def build_paper_en(experiments: list[Experiment], output: Path) -> None:
         title=title,
         description="An experiment-led account of training loss, function volume, optimizer transport, and the Neural K-profile.",
         eyebrow="Research narrative · English edition",
-        body=recent_updates.latest_notice("en", "") + disclosure + core_entry + metrics + body,
+        body=volume_entry("en") + recent_updates.latest_notice("en", "") + disclosure + core_entry + metrics + body,
         sidebar=toc_sidebar(toc, '<a class="sidebar-action" href="experiments/index.html">Browse all experiments →</a>', language="en"),
         prefix="../",
         nav_prefix="",
@@ -1673,6 +1693,7 @@ def build_theory_core_en(output: Path) -> None:
     body, toc = render_markdown(strip_first_h1(source))
     supplement_links = """
     <div class="metric-strip" aria-label="Theory supplements">
+      <div><strong><a href="static-volume.html">Static volume and internal solutions</a></strong><span>Exponential contraction, pressure balance, and feature learning</span></div>
       <div><strong><a href="ait-connections.html">Algorithmic information theory</a></strong><span>Rich representations, simplicity bias, and precision adjustment</span></div>
       <div><strong><a href="post-upload-language.html">Strict probability language</a></strong><span>Joint outputs, function mass, and updates</span></div>
       <div><strong><a href="post-upload-mdl.html">Long MDL–grokking derivation</a></strong><span>Competitor mass and sample transitions</span></div>
@@ -1835,6 +1856,8 @@ def copy_assets() -> None:
 def copy_public_theory_sources() -> None:
     """把理论源稿放入静态站点，方便从网页直接复查完整版本。"""
     sources = {
+        "zh/static_volume_zh.md": ROOT / "static_volume_zh.md",
+        "en/static_volume_en.md": ROOT / "static_volume_en.md",
         "zh/ait_connections_zh.md": ROOT / "ait_connections_zh.md",
         "en/ait_connections_en.md": ROOT / "ait_connections_en.md",
         "zh/width_double_descent_zh.md": ROOT / "width_double_descent_zh.md",
@@ -2024,6 +2047,35 @@ def build_october_theory_pages() -> None:
             (output / filename).write_text(page, encoding="utf-8")
 
 
+def build_static_volume() -> None:
+    """专题不占用实验编号；仅打包公开的汇总表与复核脚本。"""
+    assets = SITE_ROOT / "assets" / "static_volume"
+    with zipfile.ZipFile(assets / "evidence.zip", "w") as archive:
+        for name in VOLUME_TABLES + VOLUME_CHECKS:
+            entry = zipfile.ZipInfo(name, (2026, 12, 17, 0, 0, 0))
+            archive.writestr(entry, (assets / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+    for language in ("zh", "en"):
+        zh = language == "zh"
+        prefix = "" if zh else "../"
+        output = SITE_ROOT if zh else SITE_ROOT / "en"
+        source = read_text(ROOT / f"static_volume_{language}.md")
+        source = source.replace("(assets/static_volume/", f"({prefix}assets/static_volume/")
+        body, toc = render_markdown(strip_first_h1(source))
+        label = "复核数据与脚本 (ZIP)" if zh else "Data and checks (ZIP)"
+        download = f'<a class="sidebar-action" href="{prefix}assets/static_volume/evidence.zip">{label}</a>'
+        page = page_template(
+            title=first_heading(source, "Static volume"),
+            description=("训练集上的答案已经全对。继续降低损失，哪些实现能留下来？从 Neural K 的斜率到不规则网络中的压力平衡，再用未见图片检验特征学习。"
+                         if zh else "Once every answer is correct, which implementations survive a tighter loss threshold? From the slope of Neural K to pressure on irregular graphs and a test of feature learning on held-out images."),
+            eyebrow="独立研究专题 · 2026-12-17" if zh else "Research special · 2026-12-17",
+            body=body, sidebar=toc_sidebar(toc, download, language),
+            prefix=prefix, nav_prefix="", active="post-upload", page_kind="static-volume",
+            language=language, switch_href="en/static-volume.html" if zh else "../static-volume.html",
+        )
+        (output / "static-volume.html").write_text(page, encoding="utf-8")
+
+
 def build_recent_pages() -> None:
     """新问题独立编号，既有问题的补充由原实验页面承载。"""
     for language in ("zh", "en"):
@@ -2038,7 +2090,7 @@ def build_recent_pages() -> None:
             description=("按问题整理11月的新实验、原页补充与证据边界。" if is_chinese else
                          "November experiments, additions to earlier pages, and the limits of the evidence, organized by question."),
             eyebrow="研究进展 · 2026-11-23" if is_chinese else "Research update · 2026-11-23",
-            body=body,
+            body=volume_entry(language) + body,
             sidebar=toc_sidebar(toc, f'<a class="sidebar-action" href="experiments/index.html">{label}</a>', language),
             prefix=prefix, nav_prefix="", active="post-upload", page_kind="research-update",
             language=language,
@@ -2100,6 +2152,11 @@ def write_manifest(experiments: list[Experiment]) -> None:
         "entry": "index.html",
         "languages": {"zh-CN": "index.html", "en": "en/index.html"},
         "core_theory": {"zh-CN": "theory-core.html", "en": "en/theory-core.html"},
+        "static_volume": {
+            "date": "2026-12-17",
+            "entry": {"zh-CN": "static-volume.html", "en": "en/static-volume.html"},
+            "evidence": "assets/static_volume/evidence.zip",
+        },
         "october_theory": {
             "algorithmic_information": {"zh-CN": "ait-connections.html", "en": "en/ait-connections.html"},
             "double_descent": {"zh-CN": "width-double-descent.html", "en": "en/width-double-descent.html"},
@@ -2166,6 +2223,10 @@ def main() -> None:
         if not (path := ROOT / "assets" / folder / name).is_file()
     )
     missing_extensions.extend(str(path) for path in recent_updates.required_files() if not path.is_file())
+    missing_extensions.extend(
+        str(path) for language in ("zh", "en")
+        if not (path := ROOT / f"static_volume_{language}.md").is_file()
+    )
     if missing_extensions:
         raise RuntimeError(f"新增双语源稿未齐，不清理现有站点：{missing_extensions}")
     prepare_site_root()
@@ -2183,6 +2244,7 @@ def main() -> None:
     build_canonical_increment_pages()
     build_october_theory_pages()
     build_recent_pages()
+    build_static_volume()
     write_manifest(experiments)
     normalize_generated_html()
     html_count = len(list(SITE_ROOT.rglob("*.html")))
