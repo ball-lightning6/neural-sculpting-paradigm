@@ -28,11 +28,38 @@ VOLUME_TABLES = (
     "freeze.csv", "directions.csv", "window.csv", "caps.csv", "depth.csv",
     "geometry.csv", "forecast.csv",
     "interventions.csv", "balance.csv", "reciprocal.csv", "reuse.csv", "mnist.csv", "digit_pairs.csv",
+    "groups.csv", "response.csv", "resources.csv", "margins.csv", "reserves.csv",
+    "sharing.csv", "sharing_nodes.csv", "budgets.csv", "transport.csv",
+    "stress.csv", "normalization.csv", "five.csv", "cnn.csv", "cnn_steps.csv", "cnn_integral.csv",
+    "order.csv", "completions.csv", "duels.csv", "pairing.csv",
+    "radii.csv", "width.csv", "equivalent.csv",
 )
-VOLUME_CHECKS = ("check.py", "figures.py")
-VOLUME_FIGURES = tuple(f"{plot}_{lang}.png" for plot in ("window", "graphs", "mnist") for lang in ("zh", "en"))
+FEATURE_TABLES = (
+    "tasks.csv", "heads.csv", "routes.csv", "drift.csv", "ablation.csv",
+    "swap.csv", "exact.csv", "twins.csv", "twins_flip.csv",
+    "geometry.csv", "counts.csv", "permutation.csv", "offsets.csv",
+    "usefulness.csv", "branches.csv", "effects.csv", "breakdown.csv", "votes.csv", "pressure.csv",
+)
+STUDY_SUPPORT = ("check.py", "figures.py", "guide_zh.md", "guide_en.md")
+STUDY_DATE = "2026-12-20"
+# 一个专题对应中英两页。压缩包只收入数据、字段说明与重算脚本，不含实验工作目录。
+STUDIES = {
+    "static_volume": (VOLUME_TABLES, ("window", "sharing", "cnn", "graphs", "duel", "mnist")),
+    "static_features": (FEATURE_TABLES, ("switch", "transfer", "geometry", "path")),
+}
+STUDY_DESCRIPTIONS = {
+    "static_volume": (
+        "同一函数的实现如何分担更高的精度要求？从四位规则、一维 CNN 和规则对决看指数窗口与架构偏好。",
+        "How do internal solutions share the cost of higher precision? Four-bit rules, a 1D CNN and rule duels test the limits of exponential contraction.",
+    ),
+    "static_features": (
+        "不追踪训练，能否预报网络会保留哪些特征，改变一些输出连接后又会怎样回答？用五位任务和 MNIST 检验。",
+        "Can a static distribution predict which features a network retains and what happens when we flip selected output weights? Tests on a five-bit task and MNIST.",
+    ),
+}
 READER_ASSETS = {
-    "static_volume": VOLUME_TABLES + VOLUME_CHECKS + VOLUME_FIGURES,
+    **{stem: tables + STUDY_SUPPORT + tuple(f"{plot}_{lang}.png" for plot in plots for lang in ("zh", "en"))
+       for stem, (tables, plots) in STUDIES.items()},
     "rule30_width": ("train_width_scan.py", "matched_crossings.csv", "check_width.py"),
     "rule30_lag": ("check_lag.py", "checkpoints.csv", "e11_gradients.csv", "e11_trajectory.csv",
                    "rule30_lag.png", "paired_1024.zip", "paired_1024.png"),
@@ -85,10 +112,17 @@ def november_experiment_notice(slug: str, language: str, prefix: str) -> str:
         label = ("看两条 loss 曲线：哪些种子最终在整个验证集上全对？" if language == "zh"
                  else "Compare the loss curves: which runs eventually get every validation example right?")
         return f'<p class="ledger-path"><a href="{prefix}width-double-descent.html#post-fit-generalization-lag">{label}</a></p>'
+    if slug == "e34":
+        label = ("4+4 位复核：把同一层换到另一臂，哪条规则会胜出？" if language == "zh"
+                 else "Four bits per branch: does moving one layer change which rule wins?")
+        return related + f'<p class="ledger-path study-links"><a href="{prefix}static-volume.html#duel-depth">{label}</a></p>'
     if slug == "e38":
+        label = ("宽度与任务增益：可达到的上限和先验的集中" if language == "zh"
+                 else "Width and task gain: attainable range versus concentration")
+        more = f'<a href="{prefix}width-double-descent.html#width-concentration">{label}</a>'
         label = ("配套训练证据：增宽后，Rule30 需要多少样本？" if language == "zh"
                  else "Training comparison: how many Rule30 examples does a wider network need?")
-        return f'<p class="ledger-path"><a href="{prefix}width-double-descent.html#rule30-width-transition">{label}</a></p>'
+        return f'<p class="ledger-path study-links"><a href="{prefix}width-double-descent.html#rule30-width-transition">{label}</a>{more}</p>'
     targets = NOVEMBER_EXPERIMENT_LINKS.get(slug, ())
     if not targets:
         return related
@@ -697,13 +731,15 @@ def experiment_nav_en(experiments: list[Experiment], prefix: str, current: int |
 
 def volume_entry(language: str) -> str:
     if language == "zh":
-        title = "12 月 17 日专题：静态体积与内部实现"
-        detail = "为什么体积近似指数收缩？连通器能约束哪些架构？静态体积能预报特征学习吗？"
+        title = "12 月 20 日 · 静态体积专题"
+        links = (("static-volume.html", "内部实现与指数收缩"),
+                 ("static-features.html", "特征学习与可解释性"))
     else:
-        title = "December 17: Static volume and internal solutions"
-        detail = "Exponential contraction, pressure balance across architectures, and a test of feature learning on MNIST."
-    return (f'<nav class="ledger-path latest-update" aria-label="{title}">'
-            f'<a href="static-volume.html"><strong>{title}</strong></a><span>{detail}</span></nav>')
+        title = "December 20 · Static volume"
+        links = (("static-volume.html", "Internal solutions and contraction"),
+                 ("static-features.html", "Feature learning and interpretability"))
+    entries = "".join(f'<a href="{href}">{label}</a>' for href, label in links)
+    return f'<nav class="ledger-path study-links" aria-label="{title}"><span>{title}</span>{entries}</nav>'
 
 
 def build_paper(experiments: list[Experiment]) -> None:
@@ -829,6 +865,7 @@ def build_theory_core() -> None:
     supplement_links = """
     <div class="metric-strip" aria-label="理论补充入口">
       <div><strong><a href="static-volume.html">静态体积与内部实现</a></strong><span>指数收缩、连通器与特征学习的独立检验</span></div>
+      <div><strong><a href="static-features.html">特征学习与可解释性</a></strong><span>特征复用、换头和翻转连接的干预检验</span></div>
       <div><strong><a href="ait-connections.html">算法信息论主线</a></strong><span>丰富表示、简单性偏置与精度调节</span></div>
       <div><strong><a href="post-upload-language.html">严格概率语言</a></strong><span>联合输出、函数质量和信息更新</span></div>
       <div><strong><a href="post-upload-mdl.html">MDL—grokking 长推导</a></strong><span>竞争质量与样本相变</span></div>
@@ -1694,6 +1731,7 @@ def build_theory_core_en(output: Path) -> None:
     supplement_links = """
     <div class="metric-strip" aria-label="Theory supplements">
       <div><strong><a href="static-volume.html">Static volume and internal solutions</a></strong><span>Exponential contraction, pressure balance, and feature learning</span></div>
+      <div><strong><a href="static-features.html">Feature learning and interpretability</a></strong><span>Feature reuse, new heads and interventions on output weights</span></div>
       <div><strong><a href="ait-connections.html">Algorithmic information theory</a></strong><span>Rich representations, simplicity bias, and precision adjustment</span></div>
       <div><strong><a href="post-upload-language.html">Strict probability language</a></strong><span>Joint outputs, function mass, and updates</span></div>
       <div><strong><a href="post-upload-mdl.html">Long MDL–grokking derivation</a></strong><span>Competitor mass and sample transitions</span></div>
@@ -1856,8 +1894,8 @@ def copy_assets() -> None:
 def copy_public_theory_sources() -> None:
     """把理论源稿放入静态站点，方便从网页直接复查完整版本。"""
     sources = {
-        "zh/static_volume_zh.md": ROOT / "static_volume_zh.md",
-        "en/static_volume_en.md": ROOT / "static_volume_en.md",
+        **{f"{lang}/{stem}_{lang}.md": ROOT / f"{stem}_{lang}.md"
+           for stem in STUDIES for lang in ("zh", "en")},
         "zh/ait_connections_zh.md": ROOT / "ait_connections_zh.md",
         "en/ait_connections_en.md": ROOT / "ait_connections_en.md",
         "zh/width_double_descent_zh.md": ROOT / "width_double_descent_zh.md",
@@ -1943,6 +1981,8 @@ def build_october_theory_pages() -> None:
         output = SITE_ROOT if language == "zh" else SITE_ROOT / "en"
         routes = {
             (ROOT / f"theory_core_{language}.md").resolve(): output / "theory-core.html",
+            **{(ROOT / f"{stem}_{language}.md").resolve(): output / (stem.replace("_", "-") + ".html")
+               for stem in STUDIES},
             (ROOT / f"references_{language}.md").resolve(): output / "references.html",
             (ROOT / f"evidence_ledger_{language}.md").resolve(): output / "evidence-ledger.html",
             (ROOT / f"width_double_descent_{language}.md").resolve(): output / "width-double-descent.html",
@@ -1984,7 +2024,9 @@ def build_october_theory_pages() -> None:
                     "update-geometry.html": {"order-stability", "norm-loss-width"},
                     "update-consensus.html": {"training-time-agreement"},
                     "update-related-work.html": {"omnigrok"},
-                    "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap", "effective-loss", "rule30-effective-check"},
+                    "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap", "effective-loss", "rule30-effective-check", "width-concentration"},
+                    "static-volume.html": {"ordering", "resources", "pressure", "duel-depth", "limits"},
+                    "static-features.html": {"switch", "transfer", "joint"},
                     "update-training-controls.html": {"rule30-norm-agreement"},
                 }.get(destination.name, ()):
                     fragment = ""
@@ -2047,33 +2089,35 @@ def build_october_theory_pages() -> None:
             (output / filename).write_text(page, encoding="utf-8")
 
 
-def build_static_volume() -> None:
-    """专题不占用实验编号；仅打包公开的汇总表与复核脚本。"""
-    assets = SITE_ROOT / "assets" / "static_volume"
-    with zipfile.ZipFile(assets / "evidence.zip", "w") as archive:
-        for name in VOLUME_TABLES + VOLUME_CHECKS:
-            entry = zipfile.ZipInfo(name, (2026, 12, 17, 0, 0, 0))
-            archive.writestr(entry, (assets / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+def build_static_studies() -> None:
+    """主题名同时确定源稿、双语页面、资源目录和复核包的路径。"""
+    for stem, (tables, _) in STUDIES.items():
+        assets = SITE_ROOT / "assets" / stem
+        filename = stem.replace("_", "-") + ".html"
+        with zipfile.ZipFile(assets / "evidence.zip", "w") as archive:
+            for name in tables + STUDY_SUPPORT:
+                entry = zipfile.ZipInfo(name, tuple(map(int, STUDY_DATE.split("-"))) + (0, 0, 0))
+                entry.external_attr = 0o100644 << 16
+                archive.writestr(entry, (assets / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
-    for language in ("zh", "en"):
-        zh = language == "zh"
-        prefix = "" if zh else "../"
-        output = SITE_ROOT if zh else SITE_ROOT / "en"
-        source = read_text(ROOT / f"static_volume_{language}.md")
-        source = source.replace("(assets/static_volume/", f"({prefix}assets/static_volume/")
-        body, toc = render_markdown(strip_first_h1(source))
-        label = "复核数据与脚本 (ZIP)" if zh else "Data and checks (ZIP)"
-        download = f'<a class="sidebar-action" href="{prefix}assets/static_volume/evidence.zip">{label}</a>'
-        page = page_template(
-            title=first_heading(source, "Static volume"),
-            description=("训练集上的答案已经全对。继续降低损失，哪些实现能留下来？从 Neural K 的斜率到不规则网络中的压力平衡，再用未见图片检验特征学习。"
-                         if zh else "Once every answer is correct, which implementations survive a tighter loss threshold? From the slope of Neural K to pressure on irregular graphs and a test of feature learning on held-out images."),
-            eyebrow="独立研究专题 · 2026-12-17" if zh else "Research special · 2026-12-17",
-            body=body, sidebar=toc_sidebar(toc, download, language),
-            prefix=prefix, nav_prefix="", active="post-upload", page_kind="static-volume",
-            language=language, switch_href="en/static-volume.html" if zh else "../static-volume.html",
-        )
-        (output / "static-volume.html").write_text(page, encoding="utf-8")
+        for language in ("zh", "en"):
+            zh = language == "zh"
+            prefix = "" if zh else "../"
+            output = SITE_ROOT if zh else SITE_ROOT / "en"
+            source = read_text(ROOT / f"{stem}_{language}.md")
+            source = source.replace("(assets/", f"({prefix}assets/")
+            body, toc = render_markdown(strip_first_h1(source))
+            label = "复核数据与脚本 (ZIP)" if zh else "Data and checks (ZIP)"
+            download = f'<a class="sidebar-action" href="{prefix}assets/{stem}/evidence.zip">{label}</a>'
+            page = page_template(
+                title=first_heading(source, "Static volume"),
+                description=STUDY_DESCRIPTIONS[stem][0 if zh else 1],
+                eyebrow=("独立研究专题 · " if zh else "Research special · ") + STUDY_DATE,
+                body=body, sidebar=toc_sidebar(toc, download, language),
+                prefix=prefix, nav_prefix="", active="post-upload", page_kind=filename[:-5],
+                language=language, switch_href=("en/" if zh else "../") + filename,
+            )
+            (output / filename).write_text(page, encoding="utf-8")
 
 
 def build_recent_pages() -> None:
@@ -2152,11 +2196,11 @@ def write_manifest(experiments: list[Experiment]) -> None:
         "entry": "index.html",
         "languages": {"zh-CN": "index.html", "en": "en/index.html"},
         "core_theory": {"zh-CN": "theory-core.html", "en": "en/theory-core.html"},
-        "static_volume": {
-            "date": "2026-12-17",
-            "entry": {"zh-CN": "static-volume.html", "en": "en/static-volume.html"},
-            "evidence": "assets/static_volume/evidence.zip",
-        },
+        **{stem: {
+            "date": STUDY_DATE,
+            "entry": {"zh-CN": stem.replace("_", "-") + ".html", "en": "en/" + stem.replace("_", "-") + ".html"},
+            "evidence": f"assets/{stem}/evidence.zip",
+        } for stem in STUDIES},
         "october_theory": {
             "algorithmic_information": {"zh-CN": "ait-connections.html", "en": "en/ait-connections.html"},
             "double_descent": {"zh-CN": "width-double-descent.html", "en": "en/width-double-descent.html"},
@@ -2224,8 +2268,8 @@ def main() -> None:
     )
     missing_extensions.extend(str(path) for path in recent_updates.required_files() if not path.is_file())
     missing_extensions.extend(
-        str(path) for language in ("zh", "en")
-        if not (path := ROOT / f"static_volume_{language}.md").is_file()
+        str(path) for stem in STUDIES for language in ("zh", "en")
+        if not (path := ROOT / f"{stem}_{language}.md").is_file()
     )
     if missing_extensions:
         raise RuntimeError(f"新增双语源稿未齐，不清理现有站点：{missing_extensions}")
@@ -2244,7 +2288,7 @@ def main() -> None:
     build_canonical_increment_pages()
     build_october_theory_pages()
     build_recent_pages()
-    build_static_volume()
+    build_static_studies()
     write_manifest(experiments)
     normalize_generated_html()
     html_count = len(list(SITE_ROOT.rglob("*.html")))

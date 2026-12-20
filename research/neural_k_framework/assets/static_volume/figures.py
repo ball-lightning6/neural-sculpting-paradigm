@@ -119,9 +119,96 @@ def mnist(lang):
     save(fig,"mnist",lang)
 
 
+def records(name):
+    with (ROOT / (name + ".csv")).open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def sharing(lang):
+    zh = lang == "zh"
+    fig, (a, b) = panels()
+    fig.subplots_adjust(wspace=.34)
+    data = records("groups")
+    for key, title, color, symbol in (("xor", "XOR", TEAL, "o"),
+                                      ("bit", "复制一位" if zh else "Copy one bit", RUST, "s")):
+        r = [row for row in data if row["task"] == key]
+        t, frac, prices = [np.array([float(p[k]) for p in r]) for k in ("tau", "active", "K")]
+        for ax, y in ((a, 100*frac), (b, prices/prices[0])):
+            ax.plot(t, y, lw=2.4, marker=symbol, ms=6.5, color=color, label=title)
+    a.set_title("有多少组一起出力？" if zh else "Strong groups (%)", loc="left", pad=14)
+    b.set_title("收缩系数相对起点的倍数" if zh else "Slope relative to start", loc="left", pad=14)
+    a.set(ylim=(-4, 105), yticks=[0, 25, 50, 75, 100], yticklabels=[f"{v}%" for v in range(0, 101, 25)])
+    b.set(ylim=(.96, 1.57), yticks=[1, 1.15, 1.3, 1.45])
+    for ax in (a, b):
+        ax.set(xlim=(.06, .52), xticks=[.08, .16, .24, .36, .50])
+        ax.set_xlabel(("归一化精度 " if zh else "Scaled depth ") + r"$t/\sqrt{M}$", labelpad=7)
+        ax.legend(loc="upper left")
+    save(fig, "sharing", lang)
+
+
+def cnn(lang):
+    zh = lang == "zh"
+    fig, (a, b) = panels()
+    fig.subplots_adjust(wspace=.31)
+    a.set_title("局部收缩系数" if zh else "Local contraction slope", loc="left", pad=14)
+    b.set_title("两端系数的涨幅" if zh else "Increase across the window", loc="left", pad=14)
+    a.set_xlabel("平均 BCE 门槛" if zh else "Mean BCE threshold", labelpad=7)
+    a.set(xlim=(-.25, 8.25), xticks=[0, 2, 4, 6, 8], xticklabels=[".010", ".0056", ".0032", ".0018", ".001"],
+          ylim=(60, 94), yticks=[60, 68, 76, 84, 92])
+    b.set(ylim=(0, 63), yticks=[0, 15, 30, 45, 60], yticklabels=[f"{x}%" for x in range(0, 61, 15)])
+    for i, (key, title, color, symbol) in enumerate([
+            ("adjacent", "相邻" if zh else "Adjacent", TEAL, "o"),
+            ("count", "计数" if zh else "Count", RUST, "s")]):
+        series = [p for p in records("cnn_steps") if p["task"] == key]
+        a.plot([int(r["slot"]) for r in series], [float(r["k"]) for r in series],
+               marker=symbol, color=color, lw=2.4, label=title)
+        row = next(v for v in records("cnn") if v["tag"] == "combined" and v["task"] == key)
+        y = [100*(float(row[k])-1) for k in ("frozen_ratio", "prior_ratio", "ratio")]
+        bars = b.bar(np.arange(3)+(i-.5)*.41, y, color=color, width=.37)
+        b.bar_label(bars, fmt="%.1f", padding=4, fontsize=10, color=color)
+    b.set_xticks(range(3), ["冻结预报", "重配预报", "实测"] if zh else ["Fixed", "Adaptive", "Measured"])
+    a.legend(ncols=2, loc="upper left", handlelength=1.4, columnspacing=1.2)
+    save(fig, "cnn", lang)
+
+
+def duel(lang):
+    zh = lang == "zh"
+    fig, (a, b) = panels()
+    fig.subplots_adjust(wspace=.43, bottom=.27)
+    data = {r["tag"]: r for r in records("duels") if float(r["cut"]) == .001}
+    names = (["奇偶 / 异或", "异或 / 多数", "异或 / 选择器"] if zh else
+             ["Parity\nvs XOR", "XOR\nvs majority", "XOR\nvs selector"])
+    a.set_title("冲突行上选择左侧的比例" if zh else "Follow left on conflicts", loc="left", pad=14)
+    b.set_title("全表成本差：左减右（bit）" if zh else "Full cost: left minus right (bits)", loc="left", pad=14)
+    for ax in (a, b):
+        ax.set(xticks=range(3), xticklabels=names, xlim=(-.45, 2.45))
+        ax.tick_params(axis="x", labelsize=10)
+    a.set(ylim=(-7, 107), yticks=[0, 25, 50, 75, 100], yticklabels=[f"{v}%" for v in range(0, 101, 25)])
+    b.set(ylim=(-720, 695), yticks=[-600, -300, 0, 300, 600])
+    b.axhline(0, color=MUTED, lw=1.2)
+    a.axhline(50, color=MUTED, lw=1.1, ls=":")
+    for i, task in enumerate(("par", "maj", "mux")):
+        for ax, field in ((a, "adam"), (b, "full_c")):
+            tags = ["11", "21", "12"] if ax is a else ["11", "21"]
+            y = [100*float(data[task+"_"+d][field]) if ax is a else
+                 float(data[task+"_"+d][field])-float(data[task+"_"+d]["full_s"]) for d in tags]
+            ax.vlines(i, min(y), max(y), lw=3, color="#c3d4d0")
+            for d, value, color, mark in zip(tags, y, (BLUE, TEAL, RUST), ("s", "o", "D")):
+                ax.scatter(i, value, s=69, color=color, marker=mark, zorder=3,
+                           label=d if i == 0 else None)
+    handles, _ = a.get_legend_handles_labels()
+    fig.legend(handles, (["各一层", "左侧加深", "右侧加深（仅左图）"] if zh else
+                         ["One each", "Deeper left", "Deeper right (left panel only)"]),
+               loc="lower center", bbox_to_anchor=(.52, -.015), ncols=3)
+    save(fig, "duel", lang)
+
+
 if __name__ == "__main__":
     for language in ("zh","en"):
         plt.rcParams["font.family"] = "sans-serif" if language == "zh" else "DejaVu Sans"
         plateau(language)
+        sharing(language)
+        cnn(language)
         graph(language)
+        duel(language)
         mnist(language)

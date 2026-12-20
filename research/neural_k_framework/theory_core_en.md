@@ -138,6 +138,8 @@ Complexity is first of all a profile: the volume at a fixed loss is one cross-se
 
 On complete 4-bit truth tables, identifying rules related by input permutations or global output complementation gives 1,992 classes. Comparing the contraction rates for mean BCE from 0.04 to 0.01 and from 0.01 to 0.004, **97.91% of class pairs retained their order**. About 97% did so even with disjoint endpoints and sampling pools. Smaller width and radius panels also preserved many comparisons, but there were reversals and no exhaustive scan across architectures. [Grouping, controls and counterexamples](update-geometry.html#order-stability)
 
+December 20 check: comparing disjoint windows from 0.04 to 0.01 and 0.004 to 0.001, pairwise agreement was 97.20% in the original scan and 96.36% in an independent repeat. [Slope reversals and volume reversals](static-volume.html#ordering) are distinct. [Moving one layer between branches](static-volume.html#duel-depth) can also change which complete rule is easier to realize.
+
 These results support looking for stable relative difficulty within a representation language. They do not imply a single ranking across architectures. This comparison counts pairs of complete targets; **it cannot substitute for the mass-weighted covariance at fixed training data above**. Tightening the loss, changing the norm and widening the network can all alter relative preferences, but the interventions are not interchangeable. [Norm control](update-geometry.html#norm-loss-width) · [Width and effective loss](width-double-descent.html#effective-loss)
 
 ### 2.1 Aggregate volume curves and the least-complex sufficient representation {#minimal-sufficient-representation}

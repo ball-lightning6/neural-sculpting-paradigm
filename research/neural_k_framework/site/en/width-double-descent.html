@@ -44,6 +44,7 @@
 <li><a href="#2-how-stringent-is-the-same-loss-at-different-widths">2. How stringent is the same loss at different widths?</a><ul>
 <li><a href="#effective-loss">2.1 Calibrating effective loss with a simple reference rule</a></li>
 <li><a href="#2-2-redundant-implementations-remain-a-possible-explanation">2.2 Redundant implementations remain a possible explanation</a></li>
+<li><a href="#width-concentration">2.3 More attainable, yet less probable?</a></li>
 </ul>
 </li>
 <li><a href="#3-connecting-capacity-and-training-time-double-descent">3. Connecting capacity and training-time double descent</a><ul>
@@ -112,7 +113,7 @@ $$</div>
 \rho_W=(Z_W)_\#\mu_W,
 \qquad
 V_W^{\mathrm{full}}(f;\epsilon)
-=\rho_W\{z:\mathcal L_f(z)\leq\epsilon\}.
+=\rho_W\{z: \mathcal L_f(z)\leq\epsilon\}.
 $$</div>
 <p>The same rule and threshold specify the same output event, so the probabilities that different networks assign to that event can be compared. The object of comparison is the preference of different neural generative mechanisms for the same requirement, not a direct ratio of unnormalized Euclidean volumes in different dimensions.</p>
 <p>However, a relative volume ratio removes only an overall normalization factor, not the effect of redistributing measure across regions. What is held common here is the construction rule of uniform sampling in normalized parameters and fan-in scaling; biases in later layers also scale with width. The intervention therefore changes width together with its associated parameterization and reference measure. The conclusion concerns relative preferences in this protocol family, not a measure-independent law of objective complexity or a necessary effect of adding neurons alone.</p>
@@ -177,6 +178,89 @@ $$</div>
 <p>This intuition accommodates two observations: complex tasks may lose accessibility first when a network is narrowed toward its capacity boundary; once simple and complex tasks are both accessible, further widening may favor the relative mass of simple tasks.</p>
 <p>New parameters do not automatically confer probability mass. Completely free additional coordinates expand the event and the total space together under a normalized measure; preserving an existing function with new neurons can also require disabling, cancellation, or coordination. The asymmetry in the gains of different rules is what needs explanation.</p>
 <p>This experiment neither directly counts such functional decompositions nor proves the source of coordination costs; it measures changes in the relative mass of continuous-loss events. The redundant-implementation account remains a mechanism intuition requiring further constraints.</p>
+<h3 id="width-concentration">2.3 More attainable, yet less probable?</h3>
+<p><strong>Increasing radius and increasing width change different things.</strong> Radius can amplify a signal in a given direction. Width also changes how far typical random features deviate from their average. We test them separately and do not compare slopes across the two measures.</p>
+<p><strong>Radius control.</strong> Fix a 4→16→1 tanh network on a uniform sphere of 97 whitened coordinates. From BCE 0.004 to 0.001 use reference margin <span class="math-inline">$a=-\ln(\exp(\epsilon)-1)$</span> and measure the increase in <span class="math-inline">$-\log_2 V$</span> per unit of margin. Before changing the total radius, keep the original sphere and multiply only the output by 4/3.</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th style="text-align: right;">Radius 72</th>
+<th style="text-align: right;">Output scaling only</th>
+<th style="text-align: right;">Radius 96</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Negate one bit</td>
+<td style="text-align: right;">1.951</td>
+<td style="text-align: right;">1.433</td>
+<td style="text-align: right;">1.374</td>
+</tr>
+<tr>
+<td>Four-bit parity</td>
+<td style="text-align: right;">13.085</td>
+<td style="text-align: right;">8.833</td>
+<td style="text-align: right;">7.911</td>
+</tr>
+<tr>
+<td>Difference</td>
+<td style="text-align: right;">11.133</td>
+<td style="text-align: right;">7.400</td>
+<td style="text-align: right;">6.536</td>
+</tr>
+</tbody>
+</table>
+<p>For an identical margin requirement on every row, amplifying the output relaxes the original margin requirement. More expensive rules then save more in absolute terms. The <strong>slope gap</strong> shrinks; common scaling need not change the ratio of slopes. Mean BCE does not impose identical margins, and expanding the sphere also changes hidden activations. Differences are taken before rounding. This control accounts for about 81% of the reduction in this gap. The 81% from width alignment above is a separate calculation. <a href="../assets/static_volume/radii.csv">Four radii and scaling controls</a></p>
+<p><strong>Width control.</strong> Return to the two hidden tanh layers, uniform box prior and 19 balanced tables in E38. Let <span class="math-inline">$r_j=\sum_i y_i h_{ij}/16$</span> measure alignment of final hidden unit <span class="math-inline">$j$</span> with the labels. Given the features, independent readout coordinates are uniform on <span class="math-inline">$[-1,1]$</span>. The conditional variance <span class="math-inline">$Q$</span> of the mean signed margin and its maximum over the box are</p>
+<div class="math-display">$$
+Q=\frac{1}{3W}\sum_j r_j^2,\qquad
+Z_{\max}=\frac{1}{\sqrt W}\sum_j |r_j|.
+$$</div>
+<p>At each width we drew two independent batches of 1,024 hidden configurations. The table takes medians after computing per-target statistics. The last two columns use the earlier single-bit reference to find thresholds matching the cost at width 64 and BCE 0.30.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Width</th>
+<th style="text-align: right;">Mean maximum</th>
+<th style="text-align: right;">Relative SD of conditional variance</th>
+<th style="text-align: right;">Measured threshold</th>
+<th style="text-align: right;">Backtested threshold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">0.367</td>
+<td style="text-align: right;">23.2%</td>
+<td style="text-align: right;">0.3000</td>
+<td style="text-align: right;">Reference</td>
+</tr>
+<tr>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">0.519</td>
+<td style="text-align: right;">16.1%</td>
+<td style="text-align: right;">0.3405</td>
+<td style="text-align: right;">0.3434</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">11.4%</td>
+<td style="text-align: right;">0.3701</td>
+<td style="text-align: right;">0.3739</td>
+</tr>
+<tr>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;">1.042</td>
+<td style="text-align: right;">8.1%</td>
+<td style="text-align: right;">0.3893</td>
+<td style="text-align: right;">0.3927</td>
+</tr>
+</tbody>
+</table>
+<p>The attainable maximum rises while the mean of <span class="math-inline">$Q$</span> stays near 0.0011 and its fluctuations shrink. Rules that especially benefit from unusually high gain may lose more of that advantage. The backtest uses measured costs at width 64 and independent prior fourth moments to match a single-scale Gaussian mixture, scaling effective dimension by the width ratio. We proposed the method after seeing earlier results, not as a blind test on new tasks.</p>
+<p>At width 512 the looser 0.3893 threshold is already as rare as 0.3000 at width 64. Gaps remain across the other 17 targets after alignment. A maximum mean margin does not guarantee simultaneous margins, and prior concentration alone cannot determine extreme tails. This helps explain how preference can strengthen again beyond sufficient capacity, not where the double-descent peak lies. <a href="../assets/static_volume/width.csv">Prior projections</a> · <a href="../assets/static_volume/equivalent.csv">Threshold backtest</a> · <a href="static-volume.html#resources">Representation and headroom</a></p>
 <h2 id="3-connecting-capacity-and-training-time-double-descent">3. Connecting capacity and training-time double descent</h2>
 <p>Earlier loss studies distinguished two effects that can occur together: low-cost shortcuts insufficient for the current constraints are eliminated; among implementations that remain compatible, function-dependent mass redistribution occurs and favors candidates with lower reference costs under some protocols. This draft uses those effects to explain double descent, rather than describing the entire process as continuously increasing or decreasing function complexity.</p>
 <h3 id="3-1-the-shared-premise-is-maintaining-training-set-fit-in-the-later-regime">3.1 The shared premise is maintaining training-set fit in the later regime</h3>

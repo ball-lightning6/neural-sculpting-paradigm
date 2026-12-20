@@ -203,6 +203,7 @@ $$</div>
 <p><strong>体积收缩定律是测度相关的经验律，不是Gaussian专属的定理。</strong> Gaussian、均匀球和其他已测权重下都可出现近似稳定的有限窗口系数；改变权重又会改变数值、斜率和曲率。11月1日的径向重加权诊断还比较了匹配平均平方范数的exp[-(r/a_p)^p]族：p=1.5、2.5、3也能保持近似稳定的窗口收缩，说明Gaussian参与平直化不意味着只有Gaussian才有效。这是已有粒子上的只读重加权，不是各权重下的新独立SMC；独立非Gaussian采样提供另一层补充证据。<a href="update-geometry.html">测度、球面与径向权重</a></p>
 <h3 id="order-stability">排序比绝对数值更稳吗？</h3>
 <p>在 4 位完整真值表上，把输入位置置换和整体输出取反等价的规则合并为 1,992 类。比较平均 BCE 从 0.04 到 0.01、再从 0.01 到 0.004 的两段收缩系数，<strong>97.91% 的类别对保持次序</strong>。把两段的端点和采样池都分开，仍有约 97% 保持次序。宽度和球面半径的小面板也保留了许多次序，但有换序，且没有在不同架构上穷举全部函数。<a href="update-geometry.html#order-stability">分组、对照和反例</a></p>
+<p>12 月 20 日复核：分开 0.04 到 0.01 与 0.004 到 0.001 两个区间，原扫描与独立复测的成对同序率分别为 97.20% 和 96.36%。<a href="static-volume.html#ordering">斜率与体积的换序</a>是两个问题；<a href="static-volume.html#duel-depth">把同一层换到另一条支路</a>还能改变哪条完整规则更容易实现。</p>
 <p>这些结果支持在给定表示语言中寻找稳定的相对难度，不意味着存在一张跨架构不变的排行榜。这里比较的是完整目标，按类别对计数，<strong>不能用同序率代替上面的固定训练集加权协方差</strong>。同样，收紧损失、改变范数与增宽网络有时都能调节相对偏好，却不是可互换的操作。<a href="update-geometry.html#norm-loss-width">范数对照</a> · <a href="width-double-descent.html#effective-loss">宽度与等效损失</a></p>
 <h3 id="minimal-sufficient-representation">2.1 总体积曲线与最低充分表示</h3>
 <p><strong>核心图像是：精度足够高后，复杂度系数可能趋于恰好足以描述被约束对象的最简单表示。</strong> 更简单但不充分的近似不能满足要求；额外复杂的实现若持续收缩得更快，其相对质量会降低。这是“最低充分表示主导”的机制假说，既针对部分训练集，也针对全规则样本，不只是在说测试候选的复杂度直方图变窄。</p>
@@ -896,6 +897,7 @@ $$</div>
 <p>11月复核进一步记录了跨架构曲率、径向混合与其他范数函数重加权、辅助监督的样本效率、agreement与独立复杂度的联系，以及时间与多seed系综差异。参考<a href="research-updates.html">本轮总览</a>。已有连续loss体积工作及反例也须保留：不能将本框架写成“前人未考虑loss”，更不能把所有静态/优化器偏差预先归因于阈值未对齐。<a href="update-related-work.html">相关工作</a></p>
     <div class="metric-strip" aria-label="理论补充入口">
       <div><strong><a href="static-volume.html">静态体积与内部实现</a></strong><span>指数收缩、连通器与特征学习的独立检验</span></div>
+      <div><strong><a href="static-features.html">特征学习与可解释性</a></strong><span>特征复用、换头和翻转连接的干预检验</span></div>
       <div><strong><a href="ait-connections.html">算法信息论主线</a></strong><span>丰富表示、简单性偏置与精度调节</span></div>
       <div><strong><a href="post-upload-language.html">严格概率语言</a></strong><span>联合输出、函数质量和信息更新</span></div>
       <div><strong><a href="post-upload-mdl.html">MDL—grokking 长推导</a></strong><span>竞争质量与样本相变</span></div>

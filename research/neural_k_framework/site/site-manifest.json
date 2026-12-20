@@ -10,12 +10,20 @@
     "en": "en/theory-core.html"
   },
   "static_volume": {
-    "date": "2026-12-17",
+    "date": "2026-12-20",
     "entry": {
       "zh-CN": "static-volume.html",
       "en": "en/static-volume.html"
     },
     "evidence": "assets/static_volume/evidence.zip"
+  },
+  "static_features": {
+    "date": "2026-12-20",
+    "entry": {
+      "zh-CN": "static-features.html",
+      "en": "en/static-features.html"
+    },
+    "evidence": "assets/static_features/evidence.zip"
   },
   "october_theory": {
     "algorithmic_information": {

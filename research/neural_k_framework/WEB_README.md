@@ -12,7 +12,8 @@ site/index.html
 
 - `site/index.html`：研究主文；
 - `site/theory-core.html`：只保留最终命题与必要公式的独立理论核心；
-- `site/static-volume.html`：静态体积与内部实现独立专题，连接 Neural K 斜率、连通器平衡和特征学习；
+- `site/static-volume.html`：静态体积与内部实现，含四位回测、卷积、连通器、排序与规则对决；
+- `site/static-features.html`：特征学习与可解释性，含五位干预、复用机制与 MNIST 对照；
 - `site/experiments/index.html`：E01–E40 实验索引；
 - `site/experiments/e01.html` 至 `e40.html`：实验详情；
 - `site/references.html`：明确引用、完整书目信息与论文原文入口；
@@ -24,9 +25,20 @@ site/index.html
 - `site/research-updates.html`：2026-10-27之后的工作总览，连接五组新证据报告；
 - `site/interpretation-update.html`：测度、末层缩放、幅度正则、复杂度与预测之间的概念修订；
 - `site/update-*.html`：几何、辅助监督、共识、训练控制与相关工作五个专题；
-- `site/en/`：对应英文版本；当前共140个中英文HTML页面，每页可切换语言并保持当前页面。
+- `site/en/`：对应英文版本；当前共142个中英文HTML页面，每页可切换语言并保持当前页面。
 
-2026-12-17 的专题使用 `static_volume_zh.md` 和 `static_volume_en.md`，首页、研究进展和理论核心补充入口均指向独立页面，不占实验编号。`assets/static_volume/` 只含公开统计表、复核脚本和双语图。`python assets/static_volume/check.py` 复核统计与两点积分（NumPy、SciPy），`python assets/static_volume/figures.py` 重绘图表（另需 Matplotlib 和中文字体）。普通构建直接使用现成图片，并按白名单生成 `evidence.zip`，不依赖内部研究目录。
+2026-12-20 的两个独立专题由 `static_volume_{zh,en}.md`、`static_features_{zh,en}.md` 生成，不占实验编号。首页、最新进展和理论核心均有入口。E34 链接到等预算换边的规则对决，E38 链接到双下降页的半径与宽度补充。
+
+两个专题各有一套公开材料，目录为 `assets/static_volume/`、`assets/static_features/`。各目录中的 `guide_zh.md` 与 `guide_en.md` 说明表的单位、筛查和证据边界。普通构建使用已生成的图片，按 `build_site.py` 中的白名单生成各自的 `evidence.zip`，不读取内部研究目录。复算使用 NumPy 和 SciPy，重绘另需 Matplotlib 和中文字体：
+
+```bash
+python assets/static_volume/check.py
+python assets/static_features/check.py
+python assets/static_volume/figures.py
+python assets/static_features/figures.py
+```
+
+在任一解压目录也可运行 `python check.py` 或 `python figures.py`。检查针对公开汇总、解析例子和构造，不会重新训练或执行整网 SMC。
 
 这两份10月理论增补仅接入网站，不加入正式论文或PDF。E38单列在实验索引中；MNIST探索性对照没有被标成已完成的严格文献复现。
 
@@ -56,7 +68,7 @@ python validate_site.py
 - 当前中英文 HTML 页面是否齐全；
 - 本地链接、图片、脚本和页内锚点是否存在；
 - 实验索引是否包含 40 张卡片；
-- 静态体积专题的三处入口、章节、图表语言、双语源稿和公开复核包内容是否一致；
+- 静态体积与静态特征学习两个专题的入口与互链、章节、图表语言与顺序、双语源稿、公开复核包内容，以及 E34、E38 支线锚点是否一致；
 - 主文是否链接 E01–E38，并包含关键结果图；
 - 历史 E01–E30 页是否包含概览、动机和结果分区，E31–E38 是否有完整报告；
 - 中英文标题编号、表格、图片、公式和代码块结构是否对应。

@@ -44,7 +44,7 @@ $$
 \rho_W=(Z_W)_\#\mu_W,
 \qquad
 V_W^{\mathrm{full}}(f;\epsilon)
-=\rho_W\{z:\mathcal L_f(z)\leq\epsilon\}.
+=\rho_W\{z: \mathcal L_f(z)\leq\epsilon\}.
 $$
 
 The same rule and threshold specify the same output event, so the probabilities that different networks assign to that event can be compared. The object of comparison is the preference of different neural generative mechanisms for the same requirement, not a direct ratio of unnormalized Euclidean volumes in different dimensions.
@@ -102,6 +102,40 @@ This intuition accommodates two observations: complex tasks may lose accessibili
 New parameters do not automatically confer probability mass. Completely free additional coordinates expand the event and the total space together under a normalized measure; preserving an existing function with new neurons can also require disabling, cancellation, or coordination. The asymmetry in the gains of different rules is what needs explanation.
 
 This experiment neither directly counts such functional decompositions nor proves the source of coordination costs; it measures changes in the relative mass of continuous-loss events. The redundant-implementation account remains a mechanism intuition requiring further constraints.
+
+### 2.3 More attainable, yet less probable? {#width-concentration}
+
+**Increasing radius and increasing width change different things.** Radius can amplify a signal in a given direction. Width also changes how far typical random features deviate from their average. We test them separately and do not compare slopes across the two measures.
+
+**Radius control.** Fix a 4→16→1 tanh network on a uniform sphere of 97 whitened coordinates. From BCE 0.004 to 0.001 use reference margin $a=-\ln(\exp(\epsilon)-1)$ and measure the increase in $-\log_2 V$ per unit of margin. Before changing the total radius, keep the original sphere and multiply only the output by 4/3.
+
+| Rule | Radius 72 | Output scaling only | Radius 96 |
+|---|---:|---:|---:|
+| Negate one bit | 1.951 | 1.433 | 1.374 |
+| Four-bit parity | 13.085 | 8.833 | 7.911 |
+| Difference | 11.133 | 7.400 | 6.536 |
+
+For an identical margin requirement on every row, amplifying the output relaxes the original margin requirement. More expensive rules then save more in absolute terms. The **slope gap** shrinks; common scaling need not change the ratio of slopes. Mean BCE does not impose identical margins, and expanding the sphere also changes hidden activations. Differences are taken before rounding. This control accounts for about 81% of the reduction in this gap. The 81% from width alignment above is a separate calculation. [Four radii and scaling controls](assets/static_volume/radii.csv)
+
+**Width control.** Return to the two hidden tanh layers, uniform box prior and 19 balanced tables in E38. Let $r_j=\sum_i y_i h_{ij}/16$ measure alignment of final hidden unit $j$ with the labels. Given the features, independent readout coordinates are uniform on $[-1,1]$. The conditional variance $Q$ of the mean signed margin and its maximum over the box are
+
+$$
+Q=\frac{1}{3W}\sum_j r_j^2,\qquad
+Z_{\max}=\frac{1}{\sqrt W}\sum_j |r_j|.
+$$
+
+At each width we drew two independent batches of 1,024 hidden configurations. The table takes medians after computing per-target statistics. The last two columns use the earlier single-bit reference to find thresholds matching the cost at width 64 and BCE 0.30.
+
+| Width | Mean maximum | Relative SD of conditional variance | Measured threshold | Backtested threshold |
+|---:|---:|---:|---:|---:|
+| 64 | 0.367 | 23.2% | 0.3000 | Reference |
+| 128 | 0.519 | 16.1% | 0.3405 | 0.3434 |
+| 256 | 0.736 | 11.4% | 0.3701 | 0.3739 |
+| 512 | 1.042 | 8.1% | 0.3893 | 0.3927 |
+
+The attainable maximum rises while the mean of $Q$ stays near 0.0011 and its fluctuations shrink. Rules that especially benefit from unusually high gain may lose more of that advantage. The backtest uses measured costs at width 64 and independent prior fourth moments to match a single-scale Gaussian mixture, scaling effective dimension by the width ratio. We proposed the method after seeing earlier results, not as a blind test on new tasks.
+
+At width 512 the looser 0.3893 threshold is already as rare as 0.3000 at width 64. Gaps remain across the other 17 targets after alignment. A maximum mean margin does not guarantee simultaneous margins, and prior concentration alone cannot determine extreme tails. This helps explain how preference can strengthen again beyond sufficient capacity, not where the double-descent peak lies. [Prior projections](assets/static_volume/width.csv) · [Threshold backtest](assets/static_volume/equivalent.csv) · [Representation and headroom](static_volume_en.md#resources)
 
 ## 3. Connecting capacity and training-time double descent
 

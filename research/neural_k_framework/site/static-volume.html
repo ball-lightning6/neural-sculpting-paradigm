@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="训练集上的答案已经全对。继续降低损失，哪些实现能留下来？从 Neural K 的斜率到不规则网络中的压力平衡，再用未见图片检验特征学习。">
+  <meta name="description" content="同一函数的实现如何分担更高的精度要求？从四位规则、一维 CNN 和规则对决看指数窗口与架构偏好。">
   <title>静态体积如何选择网络的内部实现 · Neural K 研究档案</title>
   <link rel="stylesheet" href="assets/site.css">
   <script>
@@ -45,11 +45,25 @@
 <li><a href="#limits">从这个例子能带走什么？</a></li>
 </ul>
 </li>
+<li><a href="#sharing-model">计算分摊怎样产生一段直线？</a><ul>
+<li><a href="#one-unit">普通四位网络：只看一个单元能知道多少？</a></li>
+</ul>
+</li>
+<li><a href="#resources">怎样分清表征稳定、资源余量和体积？</a><ul>
+<li><a href="#margin-gaps">为什么训练行会近似同步？</a></li>
+<li><a href="#reserve-test">只改余量分布，弯曲方向会变吗？</a></li>
+</ul>
+</li>
+<li><a href="#cnn-window">只改两个标签，一维卷积的曲线怎么弯？</a><ul>
+<li><a href="#stress">曲线很直，局部系数也会变</a></li>
+</ul>
+</li>
 <li><a href="#directions">为什么不同规则的斜率差这么大？</a></li>
 <li><a href="#representation-cost">从内部表征计算 Neural K</a><ul>
 <li><a href="#kl-split">严格分解：表征花多少，读出花多少？</a></li>
 <li><a href="#readout-geometry">路线一：从隐藏几何估计整条曲线</a></li>
 <li><a href="#slope-forecast">路线二：从一个截面预报下一段增量</a></li>
+<li><a href="#five-bit">五位前瞻：只在起点观察，能预报往哪边弯吗？</a></li>
 </ul>
 </li>
 <li><a href="#pressure">连通器：哪些关系不依赖网络长什么样？</a><ul>
@@ -57,9 +71,13 @@
 <li><a href="#response">共同的量是达标体积</a></li>
 <li><a href="#fork">同样的接线，只换训练标签</a></li>
 <li><a href="#loop">哪些式子必须看具体接线？</a></li>
+<li><a href="#cost-shares">连通器能预测怎样的分担？</a></li>
 </ul>
 </li>
+<li><a href="#ordering">斜率会变，规则次序也会变吗？</a></li>
+<li><a href="#duel-depth">规则对决：把同一层换到另一边</a></li>
 <li><a href="#features">静态视角下的特征学习</a><ul>
+<li><a href="#transfer-map">从一个斜率到一张隐藏关系矩阵</a></li>
 <li><a href="#reuse">丢掉原读出，隐藏层还留下了什么？</a></li>
 <li><a href="#mnist">能否在训练之前预报 MNIST 的隐藏特征？</a></li>
 </ul>
@@ -75,12 +93,13 @@
     <main class="main-content" id="main-content">
       <article class="article">
         <header class="article-header">
-          <div class="eyebrow">独立研究专题 · 2026-12-17</div>
+          <div class="eyebrow">独立研究专题 · 2026-12-20</div>
           <h1>静态体积如何选择网络的内部实现</h1>
-          <p class="article-description">训练集上的答案已经全对。继续降低损失，哪些实现能留下来？从 Neural K 的斜率到不规则网络中的压力平衡，再用未见图片检验特征学习。</p>
+          <p class="article-description">同一函数的实现如何分担更高的精度要求？从四位规则、一维 CNN 和规则对决看指数窗口与架构偏好。</p>
         </header>
         <div class="article-body"><p>把四位输入的 16 个答案全部告诉网络。到平均二元交叉熵（BCE）小于 0.004 时，网络连一个符号都不可能答错：只错一行，平均损失就至少是 <span class="math-inline">$\ln 2/16\approx 0.0433$</span>。如果现在再把门槛压到 0.001，网络还需要改变什么？</p>
 <p>一个自然的猜想是：<strong>隐藏层已经完成了计算，只要最后一层把答案说得更肯定。</strong> 这个猜想可以检验。同一规则的体积为什么会<a href="#plateau">近似指数收缩</a>？能否<a href="#representation-cost">从内部表征计算 Neural K</a>？各部分怎样<a href="#pressure">分担提高精度的代价</a>？从这种选择中，能否预报<a href="#mnist">真实训练会形成的特征</a>？</p>
+<p><strong>12 月 20 日补充</strong>：<a href="#sharing-model">分摊机制与四位回测</a> · <a href="#resources">表征与余量</a> · <a href="#five-bit">五位前瞻</a> · <a href="#cnn-window">一维卷积</a> · <a href="#ordering">复杂度排序</a> · <a href="#duel-depth">规则对决</a> · <a href="static-features.html">特征学习与可解释性</a></p>
 <h2 id="freeze">答案固定后，读出还能独自承担多少？</h2>
 <p>我们重新采样了四位世界的 1,992 类完整规则。输入位的排列和整张表的标签取反视为等价，按每类包含的规则数加权可覆盖 65,536 张真值表。网络是 4→16→1 的 tanh 网络，权重与偏置独立高斯，两层标准差分别为 1/2 和 1/4。每类独立运行 4 个序贯蒙特卡洛（SMC）粒子池，每池 256 个粒子。</p>
 <p>从每池抽 8 个达到 0.001 的实现，回溯它们在 0.004 处的祖先。冻结祖先的隐藏层，允许重选<strong>整个读出方向和偏置</strong>，只限制读出向量的长度。给它多少预算，才能用旧特征达到新门槛？</p>
@@ -197,7 +216,7 @@ $$</div>
 <div class="math-display">$$
 -\ln V_f\ \approx\ \min_{G&gt;0}\left\{I_f(G)+\frac{q^2}{2G}\right\}.
 $$</div>
-<p><span class="math-inline">$I_f(G)$</span> 是主干提供这种增益的统计代价。若它在一段内近似为 <span class="math-inline">$C_f+c_fG$</span>，最优 <span class="math-inline">$G$</span> 就近似正比于 <span class="math-inline">$q$</span>，总成本近似为 <span class="math-inline">$C_f+\sqrt{2c_f}\,q$</span>。<strong>这给出产生平台的一个充分机制，却留下了真正的推广难题：普通网络为什么常有这样一段增益成本？</strong> 不能从测到平台反推增益一定服从这个模型。</p>
+<p><span class="math-inline">$I_f(G)$</span> 是主干提供这种增益的统计代价。若它在一段内近似为 <span class="math-inline">$C_f+c_fG$</span>，最优 <span class="math-inline">$G$</span> 就近似正比于 <span class="math-inline">$q$</span>，总成本近似为 <span class="math-inline">$C_f+\sqrt{2c_f}\,q$</span>。这给出了一个充分机制，但仅凭平台不能反推增益服从这个模型。下面用独立于总体积曲线的量来检验。</p>
 <p>这里把表征稳定理解为：在事前指定的观察尺度下，达标群体的配合规律大致不变，例如上例中随中心一起移动的分布宽度。必须额外观察这种规律，不能单凭收缩系数平稳就认定表征稳定。</p>
 <p>一个反例来自三位全表、三隐藏层、每层宽 16 的静态高斯实验。分别测量 BCE 从 0.01 到 0.001、从 0.001 到 0.00001 的平均斜率，按各窗口对数跨度归一化。先逐规则求后段与前段的比，再对六个非常数任务等权平均：</p>
 <table>
@@ -222,6 +241,187 @@ $$</div>
 </tbody>
 </table>
 <p>相同展开深度下，ReLU 的后段反而变缓。共享本身不能保证平台；固定总范数的网络还可能存在不可超过的裕量上限。<a href="assets/static_volume/depth.csv">逐任务斜率，另列常数</a></p>
+<h2 id="sharing-model">计算分摊怎样产生一段直线？</h2>
+<p>假设主要训练行的正确裕量都要增加。只把读出放大一倍，独立高斯读出的平方代价会变成四倍。如果隐藏信号和读出强度能分别乘以 <span class="math-inline">$\sqrt{2}$</span>，共同幅度同样翻倍，两边的平方代价却都只翻倍。<strong>连通器的作用是让增加一边的代价，能由另一边的节省来补偿。</strong> 需要解释的是这种交换能持续多久。</p>
+<p>一个能把概率算尽的例子：<span class="math-inline">$X,Y$</span> 是两个独立的二维标准高斯向量。将它们换成独立的 <span class="math-inline">$(X+Y)/\sqrt{2}$</span> 与 <span class="math-inline">$(X-Y)/\sqrt{2}$</span>。内积是这两者的平方长度之差的一半，即两个均值为 1 的独立指数变量之差。因此对 <span class="math-inline">$q\ge0$</span>，</p>
+<div class="math-display">$$
+\Pr(X^\top Y\ge q)=\int_0^\infty e^{-(q+s)}e^{-s}\,ds=\tfrac12 e^{-q}.
+$$</div>
+<p>这里连方向的体积也算进去了。但普通 tanh 单元不能无限增强。另一条路是<strong>让更多合适的计算同时出力</strong>。假设有 <span class="math-inline">$k$</span> 组可并用的特征，每组都能沿同一组训练需求贡献约 <span class="math-inline">$r^2$</span> 的平方增益，获得每组的额外负对数概率约为 <span class="math-inline">$c$</span>。忽略组间干扰和组合数的变化，把组数暂作连续变量，得到</p>
+<div class="math-display">$$
+F(q,k)\simeq ck+\frac{q^2}{2kr^2},\quad
+k_*=\frac{q}{r\sqrt{2c}},\quad F(q,k_*)\simeq\frac{\sqrt{2c}}{r}q .
+$$</div>
+<p>前一项为组织特征付费，后一项为读出付费。在最优点附近，增加一组花的钱等于它替读出省的钱。只要同样的交换还能继续，要求再提高同样一截，就再增加近似同样多的组，体积就再乘近似相同的比例。这是<strong>有条件的物理解释</strong>。几组计算若只能分别在不同网络里实现，不能把它们的增益加在一起。</p>
+<p>为什么有一定的鲁棒性？在同一个主项模型中，若增益成本改为 <span class="math-inline">$I_f(G)=C+cG^p$</span>，<span class="math-inline">$c,p&gt;0$</span>，内点最优满足 <span class="math-inline">$G_*^{p+1}=q^2/(2cp)$</span>。于是总成本对裕量的斜率正比于 <span class="math-inline">$q^{(p-1)/(p+1)}$</span>。即使 <span class="math-inline">$p$</span> 在 2/3 到 3/2 之间变化，斜率的幂也只在 −0.2 到 0.2 之间。BCE 从 0.01 到 0.001，参考裕量只增长到约 1.5 倍，此时斜率改变不到 9%。<strong>这解释了不同机制为何可能在有限窗口里看起来相似</strong>，没有假定真实任务的增益成本都落在这个范围。</p>
+<figure class="result-figure"><a href="assets/static_volume/sharing_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/sharing_zh.png" alt="同一分组网络在 XOR 与复制任务下的强组占比和归一化收缩系数" loading="lazy"></a><figcaption>图 2：两位完整表，128 组，每组 128 个 tanh 单元。横轴是按总单元数平方根归一化的精度深度。斜率图以各任务首点为基准；强组按事先给定的增益门槛计数。</figcaption></figure>
+<p>在这个刻意设计的网络中，组内共用一个高斯增益 <span class="math-inline">$a$</span>，方差为 1/128。强组的判据是 <span class="math-inline">$|a|&gt;1.04021/2$</span>，来自先验单元计算。记总单元数为 <span class="math-inline">$M$</span>。当 <span class="math-inline">$t/\sqrt M$</span> 从 0.08 增到 0.24，XOR 的强组比例从 28.6% 增到 75.8%，<span class="math-inline">$\kappa/\sqrt M$</span> 却只从 5.479 增到 5.531。到 0.50，强组接近用满，系数升到 5.805。同一接线只换成复制一位，前一窗口已经从 1.369 升到 1.741。强组比例只是独立观测，不等于模型中的最优组数。<a href="assets/static_volume/groups.csv">逐档结果</a></p>
+<h3 id="one-unit">普通四位网络：只看一个单元能知道多少？</h3>
+<p>对开头的 4→16→1 网络，不预设有多少个强组。把一个未经训练的隐藏单元的四个输入权重和一个偏置作高斯积分，保留它对 16 行的<strong>联合</strong>响应。能同时推高几行的特征比推高一行却压低另一行更有用。在 BCE 0.004 处分别估计固定特征与允许重选时的弹性 <span class="math-inline">$\alpha=d\ln\kappa/d\ln t$</span>，再用 <span class="math-inline">$\widehat\kappa(t)=\widehat\kappa(t_0)(t/t_0)^\alpha$</span> 积分到两侧。没有用整网实测斜率拟合单元参数。</p>
+<p>比较前段 0.01 到 0.004 与后段 0.004 到 0.001 的平均斜率，记 <span class="math-inline">$d=\ln(\bar\kappa_2/\bar\kappa_1)$</span>。这是用旧的 8 池 SMC 做的<strong>历史回测</strong>。1,992 类中有 1,991 类数值完整，其中 998 类全程无警报。下表是逐类的 <span class="math-inline">$d$</span> 绝对误差中位数。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th style="text-align: right;">完整 1,991 类</th>
+<th style="text-align: right;">无警报 998 类</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不重选隐藏特征</td>
+<td style="text-align: right;">0.1990</td>
+<td style="text-align: right;">0.2053</td>
+</tr>
+<tr>
+<td>直接猜完全平直</td>
+<td style="text-align: right;">0.0212</td>
+<td style="text-align: right;">0.0207</td>
+</tr>
+<tr>
+<td>允许各训练行重新配合</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">0.0034</td>
+</tr>
+<tr>
+<td>两半独立池的实测差，作参照</td>
+<td style="text-align: right;">0.0044</td>
+<td style="text-align: right;">0.0034</td>
+</tr>
+</tbody>
+</table>
+<p>无警报组的弹性中位数从 1.104 降到 0.092。即使事后给一个更强的基准，所有题都猜 <span class="math-inline">$d=0.02$</span>，误差仍为 0.0053，联合响应在 998 类中胜出 647 类。它对<strong>弯曲程度</strong>有解释力，但不是精确的概率估计：该组整窗平均斜率的相对误差中位数只有 1.72%，换算成两端体积比，误差中位仍约 104 倍。带警报的四位奇偶更是反例，预报 0.0045，旧表约 0.0502。<a href="assets/static_volume/response.csv">逐规则回测</a></p>
+<h2 id="resources">怎样分清表征稳定、资源余量和体积？</h2>
+<p>把一半训练行的要求提高 10%，另一半降低 10%，隐藏表征不动。现在需要多长的读出？把两半对调，再换几种分组。这能测出哪些要求相互帮助，哪些彼此牵制，且不用先看体积曲线。</p>
+<p>令 <span class="math-inline">$B$</span> 为给定隐藏表 <span class="math-inline">$H$</span> 后的读出设计矩阵，每行乘标签正负号，包含实际缩放与偏置列。对白化的线性读出 <span class="math-inline">$v$</span> 和目标裕量向量 <span class="math-inline">$u$</span>，在可严格分离时定义</p>
+<div class="math-display">$$
+W_H(u)=\min_{Bv\ge u}\lVert v\rVert,\qquad
+g_H=W_H(\mathbf 1)^{-2},\qquad R_H(u)=\frac{W_H(u)}{W_H(\mathbf 1)} .
+$$</div>
+<ul>
+<li><strong>表征是否稳定</strong>：扣除整体强弱，群体对同一批相对要求的反应 <span class="math-inline">$R_H$</span> 是否近似不变？要指定观察位置、探针与容差。这里仅看最后一个隐藏层的接口，不要求神经元或前面各层不变。</li>
+<li><strong>还剩多少资源</strong>：单位读出预算能取得的共同裕量为 <span class="math-inline">$\sqrt{g_H}$</span>。只准调读出、长度上限为 <span class="math-inline">$b$</span>，离共同目标 <span class="math-inline">$q$</span> 还剩 <span class="math-inline">$b\sqrt{g_H}-q$</span>，负值表示不够。固定总范数时，分给隐藏层的预算要扣掉。</li>
+<li><strong>能否大量获得</strong>：即使有少数表征能达到很高的增益，先验里这样的实现有多少？这才关系到静态体积。上限高、可用余量大、容易抽到，是不同的判断。</li>
+</ul>
+<p>在 131 个经筛查的四位规则上，每题测 30 种相对要求。BCE 从 0.01 到 0.001，各题平均平方增益的增长倍数中位为 1.530；各题先算群体平均 <span class="math-inline">$R_H$</span> 在 30 个探针上的平均绝对变化，再取题间中位，只有 0.790 个百分点。以 0.5、1、2 个百分点为容差，分别有 9、109、131 题符合。<strong>配合方式相近，能出多大力却变了。</strong> <a href="assets/static_volume/resources.csv">逐题测量</a></p>
+<h3 id="margin-gaps">为什么训练行会近似同步？</h3>
+<p>正确裕量 <span class="math-inline">$m_i$</span> 较大时，第 <span class="math-inline">$i$</span> 行的 BCE 为 <span class="math-inline">$\ell_i=\ln(1+e^{-m_i})\simeq e^{-m_i}$</span>，所以 <span class="math-inline">$m_i-m_j\simeq\ln(\ell_j/\ell_i)$</span>。若几行承担的损失份额稳定，且平均损失随门槛一起降低，它们的裕量就会近似同步增加。这不是在要求每个样本都等幅，也没有推出内部表示唯一。</p>
+<p>例如只有 1111 是例外的四位表，例外及其四个最近邻合计承担 98.35% 到 99.68% 的损失。这五行的平均裕量分别增加 2.24 至 2.36，接近 <span class="math-inline">$\ln 10$</span>，而容易行 0000 增加了 5.07。若只给部分标签，未见行根本不在这项损失里，它们的答案或幅度仍能随候选实现的相对份额变化。<a href="assets/static_volume/margins.csv">16 行的裕量与损失份额</a></p>
+<h3 id="reserve-test">只改余量分布，弯曲方向会变吗？</h3>
+<p>固定四位 AND、各隐藏层宽 16、白化参数均方根 10 的球面。固定每个实现的隐藏表和读出长度，只转读出方向，把能达到的最大精度深度记为 <span class="math-inline">$T_*$</span>。按起点余量 <span class="math-inline">$T_*-t$</span> 分十档，重新加权：窄组取相邻两档，两端组取最低和最高档。先配平三组起始斜率，再将权重原样用于独立样本。下表为 BCE 从 0.01 到 0.003162 的平均斜率减去各组实测起点斜率。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">隐藏层数</th>
+<th style="text-align: right;">窄组</th>
+<th style="text-align: right;">原分布</th>
+<th style="text-align: right;">两端组</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">+0.221</td>
+<td style="text-align: right;">+0.022</td>
+<td style="text-align: right;">−0.285</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">+0.089</td>
+<td style="text-align: right;">−0.010</td>
+<td style="text-align: right;">−0.176</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">+0.063</td>
+<td style="text-align: right;">−0.015</td>
+<td style="text-align: right;">−0.132</td>
+</tr>
+</tbody>
+</table>
+<p>窄组一起接近上限。两端组中，余量小的实现很快让出份额，余量大的实现接替。起点相近，后面却可以分别变陡和变缓。在均方根 12.5 的球面上也保持这一顺序。这里改动了群体权重，并非同一原始测度自动产生三条曲线。<a href="assets/static_volume/reserves.csv">独立验证表</a></p>
+<h2 id="cnn-window">只改两个标签，一维卷积的曲线怎么弯？</h2>
+<p>把四个 0/1 排成环。任务一问有没有相邻的两个 1，任务二问至少有两个 1 吗。16 行中只有 0101 和 1010 换了标签。网络使用 16 个宽 3 的循环卷积核，tanh 后全局平均，再线性读出，共 81 个独立标准高斯坐标。含偏置的两次仿射分别除以 <span class="math-inline">$\sqrt 3$</span> 和 4。</p>
+<p>先对<strong>同一个卷积核</strong>的四个参数积分，在每行按三位窗口出现的频率合并响应。把四个位置各当一个独立核会丢掉共享关系。只在 BCE 0.004 估计弹性，在测量整网前锁定两端涨幅的预报。下表的涨幅都按 0.01 到 0.001 的局部系数之比减 1 计算。</p>
+<table>
+<thead>
+<tr>
+<th>量</th>
+<th style="text-align: right;">相邻</th>
+<th style="text-align: right;">计数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>冻结特征响应的预报</td>
+<td style="text-align: right;">+55.06%</td>
+<td style="text-align: right;">+55.38%</td>
+</tr>
+<tr>
+<td>允许卷积特征重配的预报</td>
+<td style="text-align: right;">+8.39%</td>
+<td style="text-align: right;">+12.58%</td>
+</tr>
+<tr>
+<td>局部积分实测</td>
+<td style="text-align: right;">+8.76%</td>
+<td style="text-align: right;">+12.95%</td>
+</tr>
+<tr>
+<td>独立 SMC 的后半段与前半段均价之比</td>
+<td style="text-align: right;">1.0422</td>
+<td style="text-align: right;">1.0638</td>
+</tr>
+<tr>
+<td>冻结早档卷积核后最短读出平方长度均值 / 晚档实测均值</td>
+<td style="text-align: right;">1.367</td>
+<td style="text-align: right;">1.318</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="assets/static_volume/cnn_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/cnn_zh.png" alt="相邻与计数任务的九档局部收缩系数、预报涨幅和实测涨幅" loading="lazy"></a><figcaption>图 3：横跨一个数量级的 BCE，左图保留各题的绝对系数。右图比较起止点的相对变化。相邻任务每提高一档都更贵，涨幅却更小。</figcaption></figure>
+<p>按预先约定的 <span class="math-inline">$\ln(\max\kappa/\min\kappa)\le0.10$</span> 检查 9 个节点，相邻达标，计数略超。这不是两种相变。事后沿同一个训练需求方向分解，相邻的隐藏信号与读出分量分别增长至 1.181 和 1.298 倍，计数为 1.167 和 1.335 倍。<strong>乘起来等于共同幅度，是定义；各自增长多少，是观测。</strong> 冻结检验允许重新挑选整个读出，只要求平均 BCE 达标。旧特征也能完成任务，但更费读出预算。<a href="assets/static_volume/cnn.csv">预报与分解</a> · <a href="assets/static_volume/cnn_steps.csv">九档局部量</a> · <a href="assets/static_volume/cnn_integral.csv">独立体积测量</a></p>
+<h3 id="stress">曲线很直，局部系数也会变</h3>
+<p>同一窗口、同一对数容差，另一批三位和四位混合架构的高斯记录中，278 组有 259 组通过数值筛查。比较前后段均值，186 组近稳；比较起止点，83 组；要求 6 个节点最大与最小之比也符合，剩 74 组。这是有意挑选的压力测试，不是现实网络的比例调查。<a href="assets/static_volume/stress.csv">保留未过检项的清单</a></p>
+<p>同一批记录里，195 个组合在高斯和三档球面上都通过检查。只比较这 195 个组合的端点，用同一容差分类。各题以末档找到的最低白化半平方范数的<strong>上界</strong>作基准，球面锁定的是该能量的倍数，不是所有题用同一个绝对半径。</p>
+<table>
+<thead>
+<tr>
+<th>测度或预算</th>
+<th style="text-align: right;">下降</th>
+<th style="text-align: right;">近稳</th>
+<th style="text-align: right;">上升</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>高斯</td>
+<td style="text-align: right;">94</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">28</td>
+</tr>
+<tr>
+<td>球面 1.15 倍</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">195</td>
+</tr>
+<tr>
+<td>球面 2 倍</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">128</td>
+</tr>
+<tr>
+<td>球面 5 倍</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">107</td>
+<td style="text-align: right;">39</td>
+</tr>
+</tbody>
+</table>
+<p>收紧范数预算，接近可达边界的实现就更多。放宽后，平台又会出现，但也有许多曲线转为下降。高斯允许不同半径的份额随门槛改变，不能把它当作某一个球面。</p>
+<p>更直接的对照是两个正交输入、宽 512 的 RMS 归一化网络。固定增益时，高斯下负对数体积直线拟合的 <span class="math-inline">$R^2$</span> 高达 0.9978，局部系数却变为起点的 1.413 倍。加一个可调的共享增益，比值变为 0.963。改用固定范数球面，两种结构分别为 1.455 和 0.967。多一个能和读出配合的尺度，足以改变这里的弯曲方向。<a href="assets/static_volume/normalization.csv">归一化积分</a></p>
 <h2 id="directions">为什么不同规则的斜率差这么大？</h2>
 <p>回到<a href="update-geometry.html#effective-directions">有效参数假说</a>。如果一次调整可以同时满足很多行，就有复用的机会。但要衡量这种经济性，除了有多少参数组合受限，还要问每个组合的代价涨得多快。</p>
 <p>在同一个 4→16→1 网络的另一组完整规则实验中，将参数白化为先验标准高斯 <span class="math-inline">$z$</span>。设达标群体的未中心化二阶矩 <span class="math-inline">$\mathbb E[zz^\top]$</span> 的特征值为 <span class="math-inline">$r_i&gt;0$</span>。用匹配该二阶矩的零均值高斯概括群体，每个方向能解释的成本为 <span class="math-inline">$c_i=(r_i-1-\ln r_i)/(2\ln 2)$</span> bit。以这些成本的参与数和平均强度分别描述方向数与代价：</p>
@@ -423,6 +623,48 @@ $$</div>
 </table>
 <p>回到单隐藏层 XOR2。起点局部斜率是 82.18。固定射线变陡项为 19.56，重选项为 17.90。代入未舍入数值，预报区间斜率 <strong>84.09</strong>，实测 <strong>84.42</strong>；对应新增 <strong>279.33 bit</strong>，实测 <strong>280.44 bit</strong>。<a href="assets/static_volume/forecast.csv">36 组分项与独立实测端点</a></p>
 <p>这条路线用到了表征与读出的配合，不是只看一张平均隐藏特征矩阵。它能从一个截面预报附近要多付多少；要恢复终点的绝对 K，仍需起点成本。跨过平台边界时，局部展开也可能失准。</p>
+<h3 id="five-bit">五位前瞻：只在起点观察，能预报往哪边弯吗？</h3>
+<p>这次不使用后续门槛的任何斜率。选定 11 种小网络，包含多层、残差、循环共享、卷积和归一化，分别配上 7 个任务。给齐 32 个标签，先在 BCE 0.01 测隐藏表，封存预报，再用独立随机流测整网到 0.001。主干接独立线性高斯读出。</p>
+<p>对每张隐藏表，求起点达标的最短白化读出，把长度平方的一半记为 <span class="math-inline">$R$</span>。以隐藏先验乘 <span class="math-inline">$e^{-R}$</span> 再归一化，不可分的表权重为零。用这个群体计算两个数：</p>
+<div class="math-display">$$
+D_R=\frac{2\operatorname{Var}(R)}{\mathbb E R},\qquad
+u=\mathbb E\left[\frac{\sum_i m_i\sigma(-m_i)}{\sum_i\ell_i}\right].
+$$</div>
+<p>这里 <span class="math-inline">$m_i$</span> 是最短读出在训练行的正确裕量，<span class="math-inline">$\sigma$</span> 为 sigmoid。<strong>第一项看不同隐藏表能替读出省多少钱，第二项看同一份读出放大时，训练集的损失下降多快。</strong> 后者就是前面<a href="#margin-gaps">训练行的损失分担</a>进入预报的位置。</p>
+<p>具体地，把读出长度乘以 <span class="math-inline">$s$</span>，近似成本是 <span class="math-inline">$-\ln\mathbb E_{\rm prior}\exp(-s^2R)$</span>。其对 <span class="math-inline">$s$</span> 的斜率为 <span class="math-inline">$2s$</span> 乘以重新加权后的平均能量。再对这个斜率取对数弹性，在 <span class="math-inline">$s=1$</span> 处恰为 <span class="math-inline">$1-D_R$</span>。直接放大给出 1，重选效率不同的隐藏表扣掉 <span class="math-inline">$D_R$</span>。把这个弹性近似延续到下一段、以 <span class="math-inline">$s\simeq1+\ln(10)/u$</span> 换算所需放大倍数，得到</p>
+<div class="math-display">$$
+\frac{\widehat\kappa_1}{\widehat\kappa_0}
+\simeq\left(1+\frac{\ln 10}{u}\right)^{1-D_R}.
+$$</div>
+<p><strong>接近 1 的是哪一个量？</strong> 若起点测得的 <span class="math-inline">$D_R$</span> 接近 1，继续提高裕量时读出变贵的趋势就会被重选大致抵消。若明显偏小或偏大，则预报变陡或变缓。这不是拿测到的平直程度定义表征稳定。近似之处是忽略了读出方向的体积，并将起点的关系外推；它仍需起点采样。</p>
+<table>
+<thead>
+<tr>
+<th>五位完整表</th>
+<th style="text-align: right;">组合数</th>
+<th style="text-align: right;">端点比相对误差中位</th>
+<th style="text-align: right;">明显变化时方向正确</th>
+<th style="text-align: right;">下降、近稳、上升三分类正确</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全部首轮记录，含警报</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">1.79%</td>
+<td style="text-align: right;">52 / 52</td>
+<td style="text-align: right;">74 / 77</td>
+</tr>
+<tr>
+<td>隐藏与整网同时过检</td>
+<td style="text-align: right;">59</td>
+<td style="text-align: right;">1.48%</td>
+<td style="text-align: right;">37 / 37</td>
+<td style="text-align: right;">57 / 59</td>
+</tr>
+</tbody>
+</table>
+<p>按端点比的绝对自然对数不超过 0.10 判近稳。过检组里实测下降、近稳、上升分别有 33、22、4 组；两次错判分别是双层 tanh 的单例外和双层 ReLU 的常数。恒猜不变的误差中位为 16.26%。未过检的增益归一化五位奇偶甚至有零接受链。<strong>能预报偏离平台的方向，与平台普遍成立，是两种结论。</strong> <a href="assets/static_volume/five.csv">77 组预报、实测与筛查</a></p>
 <h2 id="pressure">连通器：哪些关系不依赖网络长什么样？</h2>
 <h3 id="finite">先从不需要求导的比较开始</h3>
 <p>把一条支路改成跳连，或让两个原本独立的矩阵共享权重。即使改动前后的参数个数不同，只要任务、损失刻度一致，各自的参考概率测度已经指定，就可以比较两个门槛下的达标质量。令 <span class="math-inline">$R(t)=\ln[V_1(t)/V_0(t)]$</span> 表示改动带来的对数体积收益。四个质量都为正时，区间平均斜率严格满足</p>
@@ -443,7 +685,7 @@ $$</div>
 <p>这些关系来自同一个标量 <span class="math-inline">$\ln V$</span>，不要求串联、前馈或各层压力相等。对于独立高斯块，设 <span class="math-inline">$S_i=\lVert\theta_i/s_i\rVert^2-d_i$</span>，<span class="math-inline">$d_i$</span> 是独立参数数。达标事件不显含尺度时，<span class="math-inline">$\Pi_i=\mathbb E[S_i\mid L_D\le\epsilon]$</span>；不同块的交叉响应就是达标群体中两者的协方差。<strong>同一组权重用三次，先验仍只抽一次。</strong> 在同范数球面上，各块未必能独立缩放，必须另定允许的干预。</p>
 <h3 id="fork">同样的接线，只换训练标签</h3>
 <p>分叉图里，短路 A 只看第一位，另一路 B 看两位，两路读出相加。对全部四个双极输入要求平均 BCE 不高于 0.04。使用 1.5 tanh 时，只把 A 的读出标准差提高 25%。要求复制第一位，达标体积增加 <strong>14.7%</strong>；改为复制第二位，体积反而减少 <strong>20.1%</strong>。A 无法区分第二位，放大它的随机输出会给另一支路增加负担。</p>
-<figure class="result-figure"><a href="assets/static_volume/graphs_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/graphs_zh.png" alt="同一支路的作用随任务反向，四种计算图上的体积变化预报与实测对照" loading="lazy"></a><figcaption>图 2：左图只改变分叉图的短路尺度。右图每点是一项干预，虚线表示一阶预报与另一批样本的实测值相等；橙点是体积变化方向判错的那一项。</figcaption></figure>
+<figure class="result-figure"><a href="assets/static_volume/graphs_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/graphs_zh.png" alt="同一支路的作用随任务反向，四种计算图上的体积变化预报与实测对照" loading="lazy"></a><figcaption>图 4：左图只改变分叉图的短路尺度。右图每点是一项干预，虚线表示一阶预报与另一批样本的实测值相等；橙点是体积变化方向判错的那一项。</figcaption></figure>
 <p>在分叉、跳连、循环复用、逐元素乘法四张小图上，分别用两种激活、五类标签和两项干预（A 放大 25% 或 W 放大 12%）。先从各自基准样本预报，再换一批随机数检验。体积变化与 B 压力变化的一阶方向各对 <strong>79/80</strong>，错的不是同一项。80 项共享任务和计算图，不能视为 80 次独立发现。<a href="assets/static_volume/interventions.csv">干预与误差</a></p>
 <p>分叉图的另一组双向微扰还给出了数值对照。复制首位时，协方差预报为 −0.346，改变 A 测 B 得 −0.341，反向得 −0.345；复制次位时三者分别为 +0.732、+0.723、+0.715。这里的对称性是统计响应，不是神经信号倒流。<a href="assets/static_volume/reciprocal.csv">双向复核与标准误</a></p>
 <h3 id="loop">哪些式子必须看具体接线？</h3>
@@ -478,7 +720,107 @@ $$</div>
 <p>tanh 不满足齐次性。记第 <span class="math-inline">$j$</span> 次调用在激活前与激活后插入尺度时，两种压力之差为 <span class="math-inline">$\delta_j$</span>，该图需要额外加上 <span class="math-inline">$\delta_1+2\delta_2+3\delta_3$</span>。修正使用了内部响应，是平衡关系的核对，不是仅凭接线作出的预报。<a href="assets/static_volume/balance.csv">逐图平衡项</a></p>
 <p>辅助损失也有一条与接线无关的约束。若 <span class="math-inline">$L=\sum_j c_j L_j$</span>，各系数为正、参考测度不随系数改变，定义 <span class="math-inline">$\rho_j=\partial(-\ln V)/\partial\ln c_j$</span>，则在可微处 <span class="math-inline">$\sum_j\rho_j=\kappa$</span>。因为同时放大所有系数等效于相应收紧门槛。这里分摊的是<strong>损失要求</strong>，不能把它误读为各个模块的压力之和。</p>
 <p><strong>所以，通用的是比较原则和有条件的约束，不是一套固定的分流比例。</strong> 给隐藏层加辅助损失、对权重直接加正则，都要重查变换是否保持完整损失。对于离散开关、不可微点或达标体积为零的门槛，可以先比较有限干预前后的概率，不应强行套用对数导数。压力不是计算量，互易也推不出指数平台。</p>
+<h3 id="cost-shares">连通器能预测怎样的分担？</h3>
+<p>把上文的 <a href="#kl-split">KL 分解</a>用自然对数写成 <span class="math-inline">$F=A+B$</span>。<span class="math-inline">$A$</span> 是达标群体重选主干的代价，<span class="math-inline">$B=\mathbb E_{Q_t}[-\ln v_H(t)]$</span> 是条件读出代价。收紧一次门槛，读出承担的份额是 <span class="math-inline">$\Delta B/\Delta F$</span>。这个数既不是读出参数占比，也不是上面卷积例子的幅度增长份额。</p>
+<p>对 7 种三位计算图、各 7 个任务，先排除一个按接线就不可能实现的全奇偶组合。剩下 48 组都用 16 个模块。用一个未训练模块在训练行上的联合响应预报局部斜率和新增读出份额，再与整网条件群体比较。先验积分有 38 组通过数值检查，实测有 42 组通过，<strong>交集为 35 组</strong>。只在交集上：</p>
+<table>
+<thead>
+<tr>
+<th>比较量</th>
+<th style="text-align: right;">误差中位数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BCE 0.01、0.004、0.001 的局部系数，绝对相对误差</td>
+<td style="text-align: right;">0.745%</td>
+</tr>
+<tr>
+<td>从 0.01 到 0.001 的新增读出份额，绝对误差</td>
+<td style="text-align: right;">0.517 个百分点</td>
+</tr>
+<tr>
+<td>同一份额若总猜各付一半</td>
+<td style="text-align: right;">14.15 个百分点</td>
+</tr>
+</tbody>
+</table>
+<p>平衡约束的是<strong>可以交换的那一小步</strong>，不要求各层支付相同总价。上面的加法模型在内点给出各半，是那种代价形式的结果，不是连通器的前提。13 个未双过检组合没有计入误差，也不能当成预报成功。<a href="assets/static_volume/sharing.csv">逐图筛查与份额</a> · <a href="assets/static_volume/sharing_nodes.csv">局部系数</a></p>
+<p>收紧预算也会改变分担。对 14 张表，分别以高斯、锁总范数、锁各层范数采样。比较同一中心附近 <span class="math-inline">$\ln\kappa$</span> 的割线斜率乘中心 <span class="math-inline">$t$</span>。双侧过检的 13 张表中，两种锁定都让这个量上升。按原实验以预报增幅作分母，绝对相对误差中位数分别为 1.35% 和 2.41%。四位奇偶未过检。锁住<strong>条件平均</strong>范数与把每个实现限制在球面上是两种约束，这里检验的是后者的近似。<a href="assets/static_volume/budgets.csv">三种预算</a> · <a href="width-double-descent.html#width-concentration">范数与宽度为何不同</a></p>
+<h2 id="ordering">斜率会变，规则次序也会变吗？</h2>
+<p><strong>原来少见的一方可以反超，而不必先发生斜率换序。</strong> 两个实现的初始体积不一样。只要原先较少的一方一直收缩较慢，累计优势足以抹平起点差距，体积就会换序。反过来，斜率一度换序也不一定改变赢家。</p>
+<p>对四位全表，把前段 0.04 到 0.01 和后段 0.004 到 0.001 隔开。每段都不允许错分。每个等价类只计一次，比较各自区间平均斜率。前段差距用较小值作分母。</p>
+<table>
+<thead>
+<tr>
+<th>记录</th>
+<th style="text-align: right;">类数</th>
+<th style="text-align: right;">Spearman</th>
+<th style="text-align: right;">成对同序</th>
+<th style="text-align: right;">前段差距至少 5% 的换序对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原 8 池</td>
+<td style="text-align: right;">1,991</td>
+<td style="text-align: right;">0.99465</td>
+<td style="text-align: right;">97.20%</td>
+<td style="text-align: right;">1,181 / 1,619,925</td>
+</tr>
+<tr>
+<td>独立 4 池复测</td>
+<td style="text-align: right;">1,992</td>
+<td style="text-align: right;">0.99135</td>
+<td style="text-align: right;">96.36%</td>
+<td style="text-align: right;">3,276 / 1,640,158</td>
+</tr>
+</tbody>
+</table>
+<p>再从 16 行任取 12 行及其标签，比较每组 16 张相容的<strong>完整表</strong>。收缩最慢的等价类在两段间保持不变的比例为 92.93% 和 90.01%；第一名比第二个不同类至少领先 5% 时，为 99.969% 和 99.870%。设置高度重叠，不能视为独立重复。每张完整表都约束了余下 4 行，<strong>这不是只训练 12 行时的条件投票</strong>。采样本身也会改变近邻名次。<a href="assets/static_volume/order.csv">各口径的排序</a> · <a href="assets/static_volume/completions.csv">补全分组</a> · <a href="theory-core.html#order-stability">回到理论核心</a></p>
+<h2 id="duel-depth">规则对决：把同一层换到另一边</h2>
+<p>延续 <a href="experiments/e34.html">E34</a>，左右分支各看独立的 4 位。只在两条规则同意的 128 行训练，在另外 128 行看网络听哪一边。这里没有额外的正确答案。两臂均为宽 16 的 tanh，接一个共同线性读出。每格从 256 个高斯初值分别做全批 Adam 训练，在平均 BCE 首次不高于 0.001 时，先算每个网络在冲突行上匹配左规则的比例，再取平均。</p>
+<table>
+<thead>
+<tr>
+<th>左规则对右规则</th>
+<th style="text-align: right;">各一层</th>
+<th style="text-align: right;">左二右一</th>
+<th style="text-align: right;">左一右二</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三位奇偶 对 两位异或</td>
+<td style="text-align: right;">20.94%</td>
+<td style="text-align: right;">99.71%</td>
+<td style="text-align: right;">0%</td>
+</tr>
+<tr>
+<td>两位异或 对 三位多数</td>
+<td style="text-align: right;">12.99%</td>
+<td style="text-align: right;">96.40%</td>
+<td style="text-align: right;">0%</td>
+</tr>
+<tr>
+<td>两位异或 对 选择器</td>
+<td style="text-align: right;">80.33%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">0%</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="assets/static_volume/duel_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/duel_zh.png" alt="三个对决中左臂的冲突行匹配率和完整目标成本如何随深度改变" loading="lazy"></a><figcaption>图 5：左边是训练后的选择，右边是事后另给全表标签的静态成本差。两条深度不对称的网络都是 465 个参数；等深基线只有 193 个。</figcaption></figure>
+<p>严格的等预算对照是后两列。深臂与浅臂分别沿用相同的初值，交换它们接收的任务。以超过半数冲突行定义偏好，三场各 256 对都随深臂换边。三场共用初值序列，不是 768 个独立任务。第一场给齐 256 个标签后，左 / 右完整规则的 Neural K 从等深时约 1,443 / 1,180 bit 变为加深左侧后的 744 / 1,179 bit。<strong>哪条规则更便宜，取决于网络把计算机会放在哪里。</strong></p>
+<p>但直接按一致集 <span class="math-inline">$D$</span> 采样并没有可靠地预报投票。等深的异或对选择器，SMC 约 11.3%，Adam 为 80.3%。另一个可查的报警来自第一场左二右一：逐行损失非负，故 <span class="math-inline">$K_D(0.003)\le K_{\rm full}(0.001)$</span>，因为完整表的平均损失至多为 0.001 时，一致集上至多为 0.002。直达估计却约为 983 对 744 bit，违反包含关系。不同采样路径也有分歧，不能把差额全归于优化器，或把两张完整表的体积直接当作赔率。<a href="assets/static_volume/duels.csv">逐门槛数据</a> · <a href="assets/static_volume/pairing.csv">配对换边</a></p>
 <h2 id="features">静态视角下的特征学习</h2>
+<h3 id="transfer-map">从一个斜率到一张隐藏关系矩阵</h3>
+<p>同一套行权还能预报比斜率更具体的量。令 <span class="math-inline">$B_D$</span> 为乘过标签的训练行，<span class="math-inline">$B_X$</span> 为<strong>不带标签</strong>的未见行。先在达标群体中求平均，再计算</p>
+<div class="math-display">$$
+P=\mathbb E[B_XB_D^\top]\left(\mathbb E[B_DB_D^\top]\right)^\dagger .
+$$</div>
+<p>它描述隐藏层如何把训练行的信号传给其他输入。三位和四位各 10 张部分表，只给一半输入的标签。预先记录整张矩阵的变化预报，再用 640 条新链比较固定总范数球面与高斯下的<strong>变化速度之差</strong>。按题方向余弦中位为 0.9893；合计平方误差是不变预报的 5.77%。改为逐网算矩阵再平均，两数变为 0.9552 和 21.33%。两种平均不能互换。这项比较的两边都是静态群体，不是分类正确率。<a href="assets/static_volume/transport.csv">逐题矩阵检验</a></p>
+<p>能否进一步预报<strong>训练后的网络</strong>会怎样回答？<a href="static-features.html">特征学习与可解释性专题</a>把这一问题拆成三个检验：翻转部分读出连接、把旧特征交给新任务、在 MNIST 上剔除分类头直接能读到的方向。</p>
 <h3 id="reuse">丢掉原读出，隐藏层还留下了什么？</h3>
 <p>如果内部选择确实改变了计算的组织方式，就应该能用一个原任务没有提出过的问题检验它。令原任务为前两位异或，筛选合格的单隐藏层 tanh 网络。丢掉原读出，接一个独立的高斯随机读出，改问它能否复制某个输入位。</p>
 <p>均匀选两个不同输入，已知新头在第一点答对，测它在另一点也答对的概率。新头单点答对的概率始终是 1/2，因此第一个条件不会重新筛选隐藏层。这里没有训练新分类器，测的也不是 XOR 准确率。</p>
@@ -519,7 +861,7 @@ $$</div>
 J=I-\frac{\mathbf 1\mathbf 1^\top}{500}.
 $$</div>
 <p>两边乘 <span class="math-inline">$J$</span> 相当于先扣掉每个神经元对这批图像的平均响应。这样无需逐个匹配神经元，就能问：哪些图像在隐藏空间中变得更相似，哪些更不相似？</p>
-<figure class="result-figure"><a href="assets/static_volume/mnist_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/mnist_zh.png" alt="MNIST 静态预测和 64 次 SGD 平均的类别对相似度变化，同一颜色刻度" loading="lazy"></a><figcaption>图 3：横纵轴都是数字类别，橙色表示相似度增加，蓝色表示降低。每格是 50 × 50 张图片配对的均值。两图共用色标；下表在完整的 500 × 500 矩阵上评分。</figcaption></figure>
+<figure class="result-figure"><a href="assets/static_volume/mnist_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/mnist_zh.png" alt="MNIST 静态预测和 64 次 SGD 平均的类别对相似度变化，同一颜色刻度" loading="lazy"></a><figcaption>图 6：横纵轴都是数字类别，橙色表示相似度增加，蓝色表示降低。每格是 50 × 50 张图片配对的均值。两图共用色标；下表在完整的 500 × 500 矩阵上评分。</figcaption></figure>
 <table>
 <thead>
 <tr>
@@ -553,11 +895,12 @@ $$</div>
 <p>方向余弦把两张变化矩阵展成向量再比较。幅度是 Frobenius 范数，相对误差是差矩阵的范数除以实测范数。<strong>0.974 表示相对关系的变化方向接近，实际变化却是预测的 2.34 倍。</strong> 它既不是分类准确率，也不是解释了 97.4% 的方差。</p>
 <p>在主检验里，进一步扣掉各数字内部的均值，余弦仍有 0.908；完全不中心化则只有 0.465。单独比较训练 CE 从 0.30 到 0.05 的新增变化，余弦为 0.689。静态预报对不同成分的把握相差很大。</p>
 <p>后续配对将隐藏层与读出的学习率比调为 256/784，并去掉动量。幅度差明显缩小，但仍有矩阵误差。这个对照说明<strong>静态体积能预报某些真实特征关系，却不能唯一决定训练结果</strong>。它不证明其他架构或训练方法也有相同对应。<a href="assets/static_volume/mnist.csv">评分与分项对照</a> · <a href="assets/static_volume/digit_pairs.csv">图中的类别均值</a></p>
+<p>进一步的检验把真标签和置乱标签的分类头能直接读取的方向都剔除，再比较<a href="static-features.html#joint">剩下的 238 维</a>。这里不再问“像不像整个网络”，而是追问哪些任务相关的结构、复用和干预效应仍能从静态分布预报。</p>
 <h2 id="checks">证据范围与复核</h2>
 <p>这组研究把<a href="theory-core.html">函数之间的竞争</a>向前推进了一步：即使完整函数已经固定，内部实现仍在竞争。指数平台、层间响应和新任务能否复用已有特征，是从不同方向观察这种选择。它们的证据强度不同：条件分布与光滑响应是数学关系；平台的定量解释在两点模型里得到了积分检验；四位规则、不规则小图和 MNIST 给出的是各自协议下的证据。</p>
 <p>相关理论可对照 Papagiannouli、Trevisan 和 Zitto 的 <a href="https://arxiv.org/abs/2602.22925" target="_blank" rel="noopener">Beyond NNGP</a>。他们在宽贝叶斯网络的大偏差框架中联合考虑预测函数和内部核。这里固定有限宽度，改变损失门槛，研究的是整群达标实现的质量；两种极限不能直接互换。</p>
-<p><a href="assets/static_volume/evidence.zip">下载 13 张汇总表与复核脚本</a>。解压后，<code>python check.py</code> 使用 NumPy 和 SciPy 重新积分两点模型并计算 KL 分解，从逐任务数据复算两种预报的误差，核对冻结计数、压力和矩阵误差。<code>python figures.py</code> 另需 Matplotlib 和中文字体，可重绘三组图。其余实验提供汇总统计，不包含逐粒子权重或原始图像，不能仅凭此包重跑整网采样与训练。</p>
-<p>本页由 AI 根据 2026 年 12 月 14 至 17 日的研究记录和结果表整理，待作者审阅。<a href="index.html">研究主文</a> · <a href="theory-core.html">理论核心</a> · <a href="research-updates-latest.html">研究进展</a></p></div>
+<p><a href="assets/static_volume/evidence.zip">下载 35 张统计表、字段说明和复核脚本</a> · <a href="assets/static_volume/guide_zh.md">数据说明</a>。解压后运行 <code>python check.py</code>（NumPy、SciPy），可重新积分两点模型、核对 KL 分解、回测、对决和排序等汇总量。<code>python figures.py</code> 另需 Matplotlib 和中文字体，可重绘 6 组图。复核包不含逐粒子权重和原始图像，不能单独重跑训练或全部采样。</p>
+<p>本页由 AI 根据 2026 年 12 月 14 至 20 日的研究记录和结果表整理，待作者审阅。<a href="index.html">研究主文</a> · <a href="theory-core.html">理论核心</a> · <a href="research-updates-latest.html">研究进展</a></p></div>
 
       </article>
     </main>

@@ -164,7 +164,196 @@ def check_tables():
         np.testing.assert_allclose(float(r["rel"]), rel, atol=1e-7)
 
 
+def check_windows():
+    # 将单元弹性积分成两个窗口的均价，不能把端点比、割线比与绝对概率混用。
+    data = rows("response")
+    both = [r for r in data if r["all_ok"] == "1"]
+    clean = [r for r in both if r["clean"] == "1"]
+    assert (len(data), len(both), len(clean)) == (1992, 1991, 998)
+    t0, t1, t2 = -np.log([.01, .004, .001])
+    for group in (both, clean):
+        for field, prediction in (("fix", "frozen"), ("alpha", "joint")):
+            a = 1 + column(group, field)
+            early = (1 - (t0/t1)**a) / (t1 - t0)
+            late = ((t2/t1)**a - 1) / (t2 - t1)
+            np.testing.assert_allclose(np.log(late/early), column(group, prediction), atol=1e-9)
+        d = column(group, "obs")
+        joint = abs(column(group, "joint") - d)
+        err = [abs(column(group, "frozen") - d), abs(d), abs(d - .02), joint,
+               abs(column(group, "half0") - column(group, "half1"))]
+        print("Backtest", len(group), "median |error| (fixed, zero, .02, joint, pool split):",
+              np.round(np.median(err, axis=1), 5), "wins vs .02:", sum(joint < abs(d - .02)))
+    slopes, truth = [column(clean, k) for k in ("rate", "truth")]
+    print("Clean: elasticity fixed vs joint", np.median(column(clean, "fix")), np.median(column(clean, "alpha")))
+    print("Median slope error %.3f%%; volume-ratio factor %.2f" %
+          (100*np.median(abs(slopes/truth - 1)), 10**np.median(abs(slopes - truth))))
+    assert sum(joint < abs(d - .02)) == 647
+
+    for task in ("xor", "bit"):
+        curve = [r for r in rows("groups") if r["task"] == task]
+        assert len(curve) == 6 and all(r["ok"] == "1" for r in curve)
+        print("Grouped", task, "strong fraction", column(curve, "active")[[0, 3, 5]],
+              "normalized slopes", column(curve, "K")[[0, 3, 5]])
+    screened = [r for r in rows("stress") if r["ok"] == "1"]
+    ran = [r for r in screened if float(r["budget"]) < 0]
+    counts = [sum(abs(np.log(column(ran, k))) <= .10) for k in ("halves", "ratio", "span")]
+    assert (len(ran), counts) == (259, [186, 83, 74])
+    print("Screened archive:", len(ran), "passes for halves / endpoints / all nodes", counts)
+    by_case = {}
+    for r in screened:
+        key = (r["n"], r["rule"], r["g"])
+        by_case.setdefault(key, {})[float(r["budget"])] = float(r["ratio"])
+    same_cases = [r for r in by_case.values() if len(r) == 4]
+    assert len(same_cases) == 195
+    for budget in (-1, 1.15, 2, 5):
+        ratios = np.log([r[budget] for r in same_cases])
+        print("Common cases", budget, "decrease, flat, increase:",
+              sum(ratios < -.1), sum(abs(ratios) <= .1), sum(ratios > .1))
+    rms = rows("normalization")
+    np.testing.assert_allclose(column(rms, "last") / column(rms, "first"), column(rms, "ratio"))
+    print("RMS endpoint ratios (fixed G, S; adjustable G, S)", column(rms, "ratio"))
+
+
+def check_five_bits():
+    all_rows = rows("five")
+    good = [r for r in all_rows if r["good"] == "1"]
+    assert len({(r["arch"], r["task"]) for r in all_rows}) == 77 and len(good) == 59
+
+    def classes(values):
+        log_ratio = np.log(values)
+        return np.where(abs(log_ratio) <= .10, 0, np.sign(log_ratio))
+
+    for records in (all_rows, good):
+        pred = (1 + np.log(10)/column(records, "U"))**(1-column(records, "Q"))
+        actual = column(records, "K1")/column(records, "K0")
+        np.testing.assert_allclose(pred, column(records, "pred"))
+        np.testing.assert_allclose(actual, column(records, "truth"))
+        hit = classes(pred) == classes(actual)
+        np.testing.assert_array_equal(hit, column(records, "pred_class"))
+        clear = classes(actual) != 0
+        print("Five bits:", len(records), "median error %.3f%%; flat baseline %.3f%%" %
+              (100*np.median(abs(pred/actual-1)), 100*np.median(abs(1/actual-1))),
+              "directions", sum((pred[clear]-1)*(actual[clear]-1) > 0), "/", sum(clear),
+              "classes", sum(hit), "/", len(records))
+    assert [(r["arch"], r["task"]) for r, ok in zip(good, hit) if not ok] == [
+        ("T2", "single"), ("R2", "constant")]
+
+
+def check_resources():
+    pack = rows("resources")
+    assert len(pack) == 131
+    move = column(pack, "r_full") * 100
+    counts = [sum(move <= limit) for limit in (.5, 1, 2)]
+    assert counts == [9, 109, 131]
+    print("Gains, probe shift (pp), threshold counts:",
+          np.median(column(pack, "growth")), np.median(move), counts)
+    all_rows = rows("margins")
+    hard = [r for r in all_rows if int(r["i"]).bit_count() >= 3]
+    assert len(hard) == 5
+    delta = column(hard, "late") - column(hard, "early")
+    print("Exception and neighbors, loss shares, margin change range:",
+          [column(hard, k).sum() for k in ("share0", "share1")], delta.min(), delta.max())
+    for scale in (10, 12.5):
+        for depth in (1, 2, 3):
+            r = sorted((x for x in rows("reserves") if float(x["s"]) == scale and int(x["depth"]) == depth),
+                       key=lambda x: int(x["g"]))
+            bends = column(r, "first") - column(r, "k0")
+            np.testing.assert_allclose(bends, column(r, "bend"), atol=1e-9)
+            assert bends[0] > bends[1] > bends[2]
+            print("RMS, layers, holdout bends:", scale, depth, np.round(bends, 4))
+
+
+def check_coordination():
+    trials = rows("sharing")
+    keys = {(r["g"], r["f"]) for r in trials if r["both"] == "1"}
+    assert (len(trials), sum(column(trials, "prior_ok")), sum(column(trials, "ok")), len(keys)) == (48, 38, 42, 35)
+    sub = [r for r in trials if (r["g"], r["f"]) in keys]
+    nodes = [r for r in rows("sharing_nodes") if (r["g"], r["f"]) in keys]
+    assert len(nodes) == 3 * len(keys)
+    actual = column(sub, "reader")
+    errors = 100 * np.array([np.median(abs(column(nodes, "predK")/column(nodes, "K") - 1)),
+                             np.median(abs(column(sub, "pred") - actual)), np.median(abs(.5 - actual))])
+    np.testing.assert_allclose(errors, [.745, .517, 14.15], atol=.005)
+    print("35 paired passes: local error (%), share error (pp), half baseline (pp)", errors)
+    locked = [r for r in rows("budgets") if r["Spair"] == r["Ppair"] == "1"]
+    assert len(locked) == 13
+    for field, pred in (("S", "l"), ("P", "p")):
+        effect = column(locked, field) - column(locked, "G")
+        assert min(effect) > 0
+        prediction = column(locked, pred)
+        reported = effect/prediction - 1
+        np.testing.assert_allclose(reported, column(locked, field+"err"), atol=1e-9)
+        print(field, "median budget error (predicted / measured denominators) %.2f%% / %.2f%%" %
+              (100*np.median(abs(reported)), 100*np.median(abs(prediction/effect - 1))))
+    for target in ("matrix", "per_net", "gram"):
+        tests = [r for r in rows("transport") if r["target"] == target and r["ok"] == "1"]
+        assert len(tests) == 20
+        print(target, "median cosine %.4f; residual squared %.2f%%" % (np.median(column(tests, "cos")),
+              100*np.sum(column(tests, "diff")**2)/np.sum(column(tests, "frob")**2)))
+
+
+def check_cnn():
+    for r in rows("cnn"):
+        if r["tag"] != "combined":
+            continue
+        task = r["task"]
+        data = [p for p in rows("cnn_steps") if p["task"] == task and p["ok"] == "1"]
+        k = column(data, "k")
+        assert len(k) == 9
+        np.testing.assert_allclose([k[-1]/k[0], k.max()/k.min(), float(r["H"])*float(r["O"])],
+                                   [float(r[c]) for c in ("ratio", "span", "M")], rtol=1e-6)
+        print("1D CNN", task, "increase (%): frozen, forecast, measured",
+              [round(100*(float(r[c])-1), 2) for c in ("frozen_ratio", "prior_ratio", "ratio")],
+              "within tolerance:", np.log(k.max()/k.min()) <= .10)
+    for r in rows("cnn_integral"):
+        np.testing.assert_allclose(float(r["back"])/float(r["front"]), float(r["half"]), atol=1e-8)
+
+
+def check_comparisons():
+    for r in rows("order"):
+        n = int(r["n"])
+        assert int(r["pairs"]) == n*(n-1)//2
+        agreement = 1 - int(r["flips"])/int(r["pairs"])
+        np.testing.assert_allclose(agreement, float(r["concordance"]), atol=1e-7)
+        print("Rank", r["method"], "%.3f%% concordant;" % (100*agreement),
+              r["flips_5"], "/", r["pairs_5"], "reversals with 5% gap")
+    for r in rows("completions"):
+        print(r["sample"], "winner retention %.3f%%; with 5%% gap %.3f%%" %
+              (100*(1-int(r["changed"])/int(r["panels"])), 100*(1-int(r["gap05_changed"])/int(r["gap05"]))))
+    duels = {(r["tag"], float(r["cut"])): r for r in rows("duels")}
+    for r in rows("pairing"):
+        assert int(r["flip"]) == int(r["n"]) == 256
+        group = [duels[r["pair"]+"_"+d, .001] for d in ("11", "21", "12")]
+        print("Left matches (%)", r["pair"], 100*column(group, "adam"))
+        gaps = column(group[:2], "full_c") - column(group[:2], "full_s")
+        assert gaps[0] > 0 > gaps[1]
+    # 保留违反必要包含关系的采样诊断，不把直达估计当成真值。
+    direct = float(duels["par_21", .003]["direct_K"])
+    full = float(duels["par_21", .001]["full_c"])
+    assert direct > full
+    print("WARNING as reported: nested costs out of order, %.2f vs %.2f bits" % (direct, full))
+
+    radius = {(r["rule"], int(r["R"])): r for r in rows("radii")}
+    def gap(size, key):
+        return float(radius["parity4", size][key]) - float(radius["copy", size][key])
+    gaps = gap(72, "measured"), gap(96, "scaled"), gap(96, "measured")
+    print("Radius gaps:", gaps, "scaling fraction", (gaps[0]-gaps[1])/(gaps[0]-gaps[2]))
+    for w in (64, 128, 256, 512):
+        records = [r for r in rows("width") if int(r["width"]) == w]
+        assert len(records) == 19
+        print(w, "reach, relative SD, relative 99th percentile",
+              [np.median(column(records, k)) for k in ("reach", "cv", "p99")])
+    for r in rows("equivalent"):
+        print("Threshold", r["n"], "actual %.4f vs predicted %.4f" % (float(r["actual_e"]), float(r["pred_e"])))
+
+
 if __name__ == "__main__":
     check_tables()
     check_predictions()
     check_integrals()
+    check_windows()
+    check_five_bits()
+    check_resources()
+    check_coordination()
+    check_cnn()
+    check_comparisons()

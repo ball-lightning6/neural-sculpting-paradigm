@@ -44,6 +44,7 @@
 <li><a href="#2-同一个-loss-对不同宽度有多严格">2. 同一个 loss，对不同宽度有多严格？</a><ul>
 <li><a href="#effective-loss">2.1 用一条简单规则校准等效 loss</a></li>
 <li><a href="#2-2-冗余实现仍是一种可能的解释">2.2 冗余实现仍是一种可能的解释</a></li>
+<li><a href="#width-concentration">2.3 能达到更高，为什么反而更稀少？</a></li>
 </ul>
 </li>
 <li><a href="#3-与容量轴和训练时间轴的双下降相联系">3. 与容量轴和训练时间轴的双下降相联系</a><ul>
@@ -112,7 +113,7 @@ $$</div>
 \rho_W=(Z_W)_\#\mu_W,
 \qquad
 V_W^{\mathrm{full}}(f;\epsilon)
-=\rho_W\{z:\mathcal L_f(z)\leq\epsilon\}.
+=\rho_W\{z: \mathcal L_f(z)\leq\epsilon\}.
 $$</div>
 <p>同一规则和阈值规定同一个输出事件，所以不同网络向该事件分配的概率可以比较。比较对象是不同神经生成机制对同一要求的偏好，不是把不同维数的未归一化欧式体积直接相除。</p>
 <p>但取相对体积比只消除整体归一化因子，不消除测度在不同区域间重新分配权重的影响。本轮统一的是归一化参数均匀采样与fan-in缩放的构造规则，后续层bias也按宽度缩放；改变的是宽度及其配套参数化和参考测度。因此结论是该协议族的相对偏好变化，不能升级为测度无关的客观复杂度定律或纯粹增加神经元数量的必然效果。</p>
@@ -177,6 +178,89 @@ $$</div>
 <p>这个直觉同时容纳两种现象：缩窄到容量边界附近时，复杂任务可能先失去可达性；在简单和复杂任务均已可达之后，继续增宽可能更有利于简单任务的相对质量。</p>
 <p>新增参数并非自动获得的概率质量。完全自由的新增坐标在归一化测度下同时扩张事件和总体空间；新增神经元保持既有功能也可能需要关闭、抵消或协调。需要解释的是不同规则的收益为何不对称。</p>
 <p>本轮实验没有直接计数这些功能分解或证明协调成本的来源；它测到的是连续loss事件的相对质量变化。冗余实现的解释仍是待进一步约束的机制直觉。</p>
+<h3 id="width-concentration">2.3 能达到更高，为什么反而更稀少？</h3>
+<p><strong>增大半径和增加宽度改变的不是同一件事。</strong> 前者可以让同一个方向发出更强的信号；后者还会改变大多数随机特征能偏离平均值多远。下面分别测它们，不把两种测度的斜率放在一起比较。</p>
+<p><strong>半径对照。</strong> 固定 4→16→1 tanh，在 97 个白化坐标的均匀球面上，比较 BCE 从 0.004 到 0.001 时，每单位参考裕量 <span class="math-inline">$a=-\ln(\exp(\epsilon)-1)$</span> 增加的 <span class="math-inline">$-\log_2 V$</span>。改变总半径之前，先保持原球面，仅将输出乘以 4/3。</p>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th style="text-align: right;">半径 72</th>
+<th style="text-align: right;">只放大输出</th>
+<th style="text-align: right;">半径 96</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单比特取反</td>
+<td style="text-align: right;">1.951</td>
+<td style="text-align: right;">1.433</td>
+<td style="text-align: right;">1.374</td>
+</tr>
+<tr>
+<td>四位奇偶</td>
+<td style="text-align: right;">13.085</td>
+<td style="text-align: right;">8.833</td>
+<td style="text-align: right;">7.911</td>
+</tr>
+<tr>
+<td>两者之差</td>
+<td style="text-align: right;">11.133</td>
+<td style="text-align: right;">7.400</td>
+<td style="text-align: right;">6.536</td>
+</tr>
+</tbody>
+</table>
+<p>若每行要求同一裕量，放大输出就等于降低原来的幅度要求。原来每单位越贵，节省的绝对量越大。这里缩小的是<strong>斜率差</strong>，不是说同比缩放必然改变斜率比。平均 BCE 不严格等于逐行同裕量，扩大整张球面也会改变隐藏激活。各列先取差再舍入。这个对照约占差值降幅的 81%，与上一节对齐宽度后的 81% 是两次不同的计算。<a href="assets/static_volume/radii.csv">四个半径与缩放对照</a></p>
+<p><strong>宽度对照。</strong> 回到 E38 的两层 tanh、均匀盒测度和 19 张平衡表。令 <span class="math-inline">$r_j=\sum_i y_i h_{ij}/16$</span> 为末隐层第 <span class="math-inline">$j$</span> 个单元与标签的平均乘积。固定隐藏特征，读出坐标独立均匀分布于 <span class="math-inline">$[-1,1]$</span>。平均正确裕量的条件方差 <span class="math-inline">$Q$</span> 与盒内可取得的上限分别为</p>
+<div class="math-display">$$
+Q=\frac{1}{3W}\sum_j r_j^2,\qquad
+Z_{\max}=\frac{1}{\sqrt W}\sum_j |r_j|.
+$$</div>
+<p>每个宽度独立抽两批各 1,024 份隐藏权重。下表为逐题计算后的中位数。最后两列回到上一节的单比特参照，比较与宽 64、BCE 0.30 等成本的门槛。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">宽度</th>
+<th style="text-align: right;">平均上限</th>
+<th style="text-align: right;">条件方差的相对标准差</th>
+<th style="text-align: right;">等效门槛实测</th>
+<th style="text-align: right;">等效门槛回测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">0.367</td>
+<td style="text-align: right;">23.2%</td>
+<td style="text-align: right;">0.3000</td>
+<td style="text-align: right;">参照</td>
+</tr>
+<tr>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">0.519</td>
+<td style="text-align: right;">16.1%</td>
+<td style="text-align: right;">0.3405</td>
+<td style="text-align: right;">0.3434</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">11.4%</td>
+<td style="text-align: right;">0.3701</td>
+<td style="text-align: right;">0.3739</td>
+</tr>
+<tr>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;">1.042</td>
+<td style="text-align: right;">8.1%</td>
+<td style="text-align: right;">0.3893</td>
+<td style="text-align: right;">0.3927</td>
+</tr>
+</tbody>
+</table>
+<p>可达到的上限上升，<span class="math-inline">$Q$</span> 的均值却保持在约 0.0011，波动显著变小。依赖偶然高增益来节省读出成本的规则，可能因此失去更多优势。表中回测用宽 64 的实测成本和独立先验的四阶矩匹配单尺度高斯混合，再按宽度比放大等效维数。方法是在看过旧结果后提出的，不是新任务的盲测。</p>
+<p>换言之，宽 512 在较松的 0.3893 就已和宽 64 的 0.3000 一样稀少。对齐后其余 17 个目标仍有差异。平均裕量的上限不保证每行可以同时满足，先验集中也不能单独决定极端尾概率。这解释了容量足够后偏好为何可能再增强，不能据此定位整个双下降峰。<a href="assets/static_volume/width.csv">先验投影</a> · <a href="assets/static_volume/equivalent.csv">等效门槛回测</a> · <a href="static-volume.html#resources">表征与可用余量</a></p>
 <h2 id="3-与容量轴和训练时间轴的双下降相联系">3. 与容量轴和训练时间轴的双下降相联系</h2>
 <p>此前的loss研究区分了两种可同时发生的作用：不够胜任当前约束的低成本捷径被淘汰；仍然兼容的实现之间发生函数相关的质量重排，在部分协议下偏向参考成本较低的候选。本文用这两个作用解释双下降，而不是把整个过程概括成函数复杂度一直增加或一直下降。</p>
 <h3 id="3-1-共同前提是后段保持训练集拟合">3.1 共同前提是后段保持训练集拟合</h3>

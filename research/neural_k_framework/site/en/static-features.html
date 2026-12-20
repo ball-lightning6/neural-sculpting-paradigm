@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Can a static distribution predict which features a network retains and what happens when we flip selected output weights? Tests on a five-bit task and MNIST.">
+  <title>Can Static Volume Explain Feature Learning? · Neural K Research Archive</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../assets/site.js"></script>
+</head>
+<body data-page-kind="static-features">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="Back to the research narrative">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K Research Archive</span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="index.html">Research</a><a class="top-link" href="theory-core.html">Core Theory</a><a class="top-link" href="experiments/index.html">Experiments</a><a class="top-link active" href="research-updates-latest.html">Updates</a><a class="top-link" href="references.html">References</a><a class="top-link" href="evidence-ledger.html">Evidence</a></nav>
+      <nav class="language-switch" aria-label="Language"><a href="../static-features.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>Contents</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="On this page">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">On this page</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#switch">Swapping two questions</a><ul>
+<li><a href="#sign-rule">Which connections should change?</a></li>
+<li><a href="#twins">Identical outputs, different interventions</a></li>
+</ul>
+</li>
+<li><a href="#transfer">Why is an attribute useful where it is not requested?</a><ul>
+<li><a href="#reweight">Change the loss weights, not the answers</a></li>
+<li><a href="#ablation">Does the original network use the feature?</a></li>
+</ul>
+</li>
+<li><a href="#selection-proof">What follows without simulation?</a><ul>
+<li><a href="#target-bound">One readout: why are weak features rare?</a></li>
+<li><a href="#new-heads">Independent readouts: why can reuse be selective?</a></li>
+</ul>
+</li>
+<li><a href="#joint">MNIST beyond directions the classifiers can read</a><ul>
+<li><a href="#nullspace">Why are there 238 dimensions left?</a></li>
+<li><a href="#replication">Both agreement and discrepancies replicate</a></li>
+</ul>
+</li>
+<li><a href="#path">Where does training differ?</a><ul>
+<li><a href="#full-batch">Remove batch order from the comparison</a></li>
+<li><a href="#bridge">A link to pressure balance</a></li>
+</ul>
+</li>
+<li><a href="#checks">What does the evidence support?</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="../assets/static_features/evidence.zip">Data and checks (ZIP)</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">Research special · 2026-12-20</div>
+          <h1>Can Static Volume Explain Feature Learning?</h1>
+          <p class="article-description">Can a static distribution predict which features a network retains and what happens when we flip selected output weights? Tests on a five-bit task and MNIST.</p>
+        </header>
+        <div class="article-body"><p>A network gets all 32 answers right. Keep its inputs fixed, do no more training, and reverse the signs of selected connections from hidden units to the output. Will it start answering a different question? Before seeing a fresh set of trained networks, static sampling predicted that <strong>accuracy on the other question would rise from 50% to about 68%</strong>.</p>
+<p>This asks more of an explanation than recovering the original answers. We select a population in parameter space using a specified prior and loss threshold, examine its internal computations and test whether that account predicts an intervention on trained networks. <strong>No trained endpoint initializes the sampler. No unit-by-unit match is required.</strong></p>
+<p><a href="#switch">Sign flips</a> · <a href="#transfer">Reuse on a new task</a> · <a href="#selection-proof">Two derivations</a> · <a href="#joint">MNIST beyond the readout</a> · <a href="#path">Where training differs</a> · <a href="#checks">Verification</a></p>
+<p>The <a href="static-volume.html#selection">static volume study</a> asks how much probability passes a threshold. Here we ask a second question of the same population: what happens if we change part of a network? Fix the architecture, training set and prior <span class="math-inline">$\mu$</span>. Let <span class="math-inline">$T$</span> be the intervention and <span class="math-inline">$a$</span> the score afterward. The forecast is</p>
+<div class="math-display">$$
+\widehat a=\frac{\int_{\{L(\theta)\le\epsilon\}} a(T\theta)\,\mu(d\theta)}
+{\mu\{L(\theta)\le\epsilon\}} .
+$$</div>
+<p>Eligibility depends only on the original task. We do not select networks again based on how well the intervention worked. We can compute this average before seeing new training results, then check the prediction on independent runs.</p>
+<h2 id="switch">Swapping two questions</h2>
+<p>The five inputs are signs, ±1. Write the products of the two pairs as <span class="math-inline">$u=x_1x_2$</span> and <span class="math-inline">$v=x_3x_4$</span>. A switch <span class="math-inline">$c$</span> selects the question. The network receives labels only for the original task.</p>
+<table>
+<thead>
+<tr>
+<th>Switch</th>
+<th>Original task</th>
+<th>Swapped task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+1</td>
+<td>First product</td>
+<td>Second product</td>
+</tr>
+<tr>
+<td>−1</td>
+<td>Second product</td>
+<td>First product</td>
+</tr>
+</tbody>
+</table>
+<p>The targets agree on 16 rows and disagree on 16. A perfect original solution is exactly half right after the swap. The main experiment scales the first input pair to 0.7 while retaining labels computed from the original signs. This breaks the symmetry between the input blocks.</p>
+<p>The network is a 5→16→1 tanh model with biases. Whitened coordinates are independent standard Gaussians, with hidden and output affine maps divided by <span class="math-inline">$\sqrt 5$</span> and 4. At mean binary cross-entropy (BCE) at most 0.004 over the 32 rows, we compare two static estimates with three full-batch training protocols. The main estimate uses 12 sequential Monte Carlo (SMC) pools of 512 particles each. A second uses 12 groups of annealed chains without particle replication. Whitened SGD updates the standard Gaussian coordinates above; ordinary SGD updates the physical weights.</p>
+<h3 id="sign-rule">Which connections should change?</h3>
+<p>For each hidden unit inspect only the incoming switch weight <span class="math-inline">$w$</span> and hidden bias <span class="math-inline">$b$</span>. If <span class="math-inline">$|w|&gt;|b|$</span>, multiply its outgoing weight by −1 and leave everything else alone. <strong>No input switch, output bias or training step changes.</strong></p>
+<p>Why these units? Their offsets <span class="math-inline">$b+w$</span> and <span class="math-inline">$b-w$</span> have opposite signs. Simultaneously negating all four content inputs preserves the product. Since tanh is odd, the average response to that product, <span class="math-inline">$s(a)=\mathbb E[u\tanh(r^\top x+a)]$</span>, obeys <span class="math-inline">$s(-a)=-s(a)$</span>. The offsets usually differ in magnitude, so the sign test suggests a grouping but does not by itself predict behavior.</p>
+<p>For each group's contribution <span class="math-inline">$z_j$</span> to the logit, compute <span class="math-inline">$\mathbb E[u z_j]$</span> and divide by the original network's <span class="math-inline">$\mathbb E[u z]$</span> when that attribute is required. Average over both attributes. The main static estimate gives:</p>
+<table>
+<thead>
+<tr>
+<th>Group contributions</th>
+<th style="text-align: right;">Unselected</th>
+<th style="text-align: right;">Selected, before flipping</th>
+<th>Interaction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attribute needed</td>
+<td style="text-align: right;">+0.495</td>
+<td style="text-align: right;">+0.505</td>
+<td>Add</td>
+</tr>
+<tr>
+<td>Attribute not asked for here</td>
+<td style="text-align: right;">+0.247</td>
+<td style="text-align: right;">−0.247</td>
+<td>Cancel</td>
+</tr>
+</tbody>
+</table>
+<p>This explains why a sign flip might expose a canceled signal. It does not turn an average signal into accuracy. We actually flip each static sample, score every row, then average under the conditional distribution.</p>
+<figure class="result-figure"><a href="../assets/static_features/switch_en.png" target="_blank" rel="noopener"><img src="../assets/static_features/switch_en.png" alt="Swapped-task accuracy after targeted and random sign flips in static and newly trained networks" loading="lazy"></a><figcaption>Figure 1. Targeted flips versus flipping the same number of random connections on the same task. Lines show 95% intervals for the targeted operation. Each training protocol uses the same 128 fresh initializations.</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Population</th>
+<th style="text-align: right;">Swapped accuracy</th>
+<th style="text-align: right;">95% interval</th>
+<th style="text-align: right;">Random flips</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Static SMC</td>
+<td style="text-align: right;">67.83%</td>
+<td style="text-align: right;">67.29% to 68.36%</td>
+<td style="text-align: right;">50.01%</td>
+</tr>
+<tr>
+<td>Static chains</td>
+<td style="text-align: right;">67.74%</td>
+<td style="text-align: right;">67.26% to 68.21%</td>
+<td style="text-align: right;">50.01%</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">63.45%</td>
+<td style="text-align: right;">62.18% to 64.73%</td>
+<td style="text-align: right;">49.87%</td>
+</tr>
+<tr>
+<td>Whitened SGD</td>
+<td style="text-align: right;">65.28%</td>
+<td style="text-align: right;">64.08% to 66.49%</td>
+<td style="text-align: right;">49.99%</td>
+</tr>
+<tr>
+<td>Adam</td>
+<td style="text-align: right;">70.61%</td>
+<td style="text-align: right;">69.18% to 72.04%</td>
+<td style="text-align: right;">49.96%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The direction was right, not the exact numbers.</strong> The grouping was a post hoc discovery from the previous experiment. We locked the intervention, scoring and static forecasts before training on these 128 fresh initializations. Intervals describe variation across pools, chain groups or starts for this task, not sampling bias or variation across tasks.</p>
+<p>The random control used 256 draws per network. A subsequent exhaustive check considered every equal-size subset per trained network, totaling 4,227,522 choices. The selected intervention beat its own random mean in 378 of 384 results, yet <strong>none got all 32 swapped rows right</strong>. The three protocols share starts, so these are not 384 independent initializations. <a href="../assets/static_features/swap.csv">Interventions and contributions</a> · <a href="../assets/static_features/exact.csv">Exhaustive control</a></p>
+<h3 id="twins">Identical outputs, different interventions</h3>
+<p>Two constructed networks have identical logits on all 32 rows, the same readout, layer norms, input-column norms and bias norms. We flip the same 8 positions. One scores 50% on the swapped task, the other 100%.</p>
+<p>The first has a target signal of 2.913 after the flip but a common offset of −3.018, placing every row below zero. The second has a signal of only 0.131 but an offset of −0.032, enough to separate the rows. <strong>Original outputs and norms do not specify internal coordination.</strong> Nor does constructing two solutions tell us which is more common. That is a probability question. The verification script rebuilds both from parameters. <a href="../assets/static_features/twins.csv">Construction and norms</a> · <a href="../assets/static_features/twins_flip.csv">After flipping</a></p>
+<h2 id="transfer">Why is an attribute useful where it is not requested?</h2>
+<p>Return to the observation that led to the flip test. When the switch asks for the second product, the first is unrelated to the correct answer on these 16 rows but useful in the other context. Compare it with a cross-product <strong>never requested in either context</strong>. Start with symmetric inputs and equal loss weights.</p>
+<p>Center each column of the hidden activation matrix <span class="math-inline">$H$</span> within each half. For a balanced ±1 attribute vector <span class="math-inline">$a$</span>, the share of energy along the attribute is <span class="math-inline">$R(a)=\lVert a^\top H\rVert^2/(16\lVert H\rVert_F^2)$</span>. The table averages measurements made separately in each context. It does not report accuracy.</p>
+<table>
+<thead>
+<tr>
+<th>Population</th>
+<th style="text-align: right;">Needed here</th>
+<th style="text-align: right;">Needed only elsewhere</th>
+<th style="text-align: right;">Never asked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Untrained</td>
+<td style="text-align: right;">0.64%</td>
+<td style="text-align: right;">0.61%</td>
+<td style="text-align: right;">0.66%</td>
+</tr>
+<tr>
+<td>Static SMC</td>
+<td style="text-align: right;">14.34%</td>
+<td style="text-align: right;">4.74%</td>
+<td style="text-align: right;">0.023%</td>
+</tr>
+<tr>
+<td>Static chains</td>
+<td style="text-align: right;">14.21%</td>
+<td style="text-align: right;">4.54%</td>
+<td style="text-align: right;">0.030%</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">11.99%</td>
+<td style="text-align: right;">3.82%</td>
+<td style="text-align: right;">0.143%</td>
+</tr>
+<tr>
+<td>Whitened SGD</td>
+<td style="text-align: right;">14.18%</td>
+<td style="text-align: right;">4.07%</td>
+<td style="text-align: right;">0.070%</td>
+</tr>
+<tr>
+<td>Adam</td>
+<td style="text-align: right;">14.76%</td>
+<td style="text-align: right;">4.35%</td>
+<td style="text-align: right;">0.064%</td>
+</tr>
+</tbody>
+</table>
+<h3 id="reweight">Change the loss weights, not the answers</h3>
+<p>Return to encoding 0.7. Use <span class="math-inline">$L_\lambda=\sum_i(1+\lambda c_i)\ell_i/32$</span> to change the weight ratio between contexts from 1:3 to 3:1. Even a mistake on a least-weighted row costs at least <span class="math-inline">$\ln 2/64$</span> on average, above 0.004. Every passing network still gives exactly the same answers.</p>
+<p>Measure each product where it is not requested. The change in their difference <span class="math-inline">$D=R(u\mid c=-1)-R(v\mid c=+1)$</span> tracks a shift in representation. Separately, freeze the backbone and fit a linear readout to each new question on 8 rows, testing on the other 8. Measure how the difference in their accuracies shifts. Both columns report <strong>3:1 minus 1:3, in percentage points</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Population</th>
+<th style="text-align: right;">Change in energy gap</th>
+<th style="text-align: right;">Change in new-head accuracy gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Static SMC</td>
+<td style="text-align: right;">+2.56</td>
+<td style="text-align: right;">+21.77</td>
+</tr>
+<tr>
+<td>Static chains</td>
+<td style="text-align: right;">+2.48</td>
+<td style="text-align: right;">+19.42</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">+1.86</td>
+<td style="text-align: right;">+8.80</td>
+</tr>
+<tr>
+<td>Whitened SGD</td>
+<td style="text-align: right;">+2.96</td>
+<td style="text-align: right;">+14.89</td>
+</tr>
+<tr>
+<td>Adam</td>
+<td style="text-align: right;">+4.52</td>
+<td style="text-align: right;">+34.60</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/static_features/transfer_en.png" target="_blank" rel="noopener"><img src="../assets/static_features/transfer_en.png" alt="Changes in the hidden energy gap and new-head accuracy gap when only loss weights change" loading="lazy"></a><figcaption>Figure 2. Two measurements of one intervention. The right panel exhausts 1,296 balanced splits as a post hoc sensitivity check. New-head and energy measurements come from the same networks, not independent discoveries.</figcaption></figure>
+<p>Both measures favor the upweighted attribute, but by different amounts. The holdout concerns <strong>labels for a new attribute</strong>, not inputs unseen by the backbone. Sampling adds another limitation. At equal weights with encoding 0.7, the two static estimates of <span class="math-inline">$D$</span> are −0.88 and −1.88 percentage points. Particle replication loses lineages, while nonreplicating chains show slow drift. Agreement on a change does not ensure agreement on levels. <a href="../assets/static_features/tasks.csv">Energy and grouping</a> · <a href="../assets/static_features/heads.csv">New heads</a> · <a href="../assets/static_features/routes.csv">Sampler disagreement</a> · <a href="../assets/static_features/drift.csv">Drift</a></p>
+<h3 id="ablation">Does the original network use the feature?</h3>
+<p>In the half not asking for an attribute, select the two units with the largest absolute association to it, ignoring the readout. Replace them by their respective means from that half. Measure the relative drop in mean signed margin in both contexts. Match control units by ranks of activation standard deviation and absolute output weight.</p>
+<p>In static SMC, when the attribute matters, selected and matched units cost 25.80% and 13.14% respectively; when it does not, they cost 0.29% and 12.87%. For ordinary SGD the figures are 37.54% and 15.62%, then 1.26% and 20.63%. <strong>The relative harm reverses with context</strong>, also in the other training protocols. A small mean shift can mask large changes on individual rows. Where the attribute matters, replacing selected units flips 1.40% of rows to wrong answers in SMC versus 14.73% in SGD. <a href="../assets/static_features/ablation.csv">Replacement controls</a></p>
+<h2 id="selection-proof">What follows without simulation?</h2>
+<p>Both results below use symmetric inputs and a Gaussian prior. The first explains why features required in the current context strengthen. The second isolates reuse by introducing independent heads. Neither assumes exponential contraction, and neither implies the sign-flip accuracy above.</p>
+<h3 id="target-bound">One readout: why are weak features rare?</h3>
+<p>In the original equally weighted task, let <span class="math-inline">$y_i$</span> be the requested label on one half, <span class="math-inline">$h_i$</span> the hidden activations, <span class="math-inline">$s=\sum_i y_i h_i/16$</span> and <span class="math-inline">$E=\lVert s\rVert^2/16$</span>. Unlike the earlier share, this quantity is not divided by total activation energy. Write <span class="math-inline">$E_+,E_-$</span> for the two halves. Each has prior mean about 0.001956. A separate conservative bound gives</p>
+<div class="math-display">$$
+\Pr\{\min(E_+,E_-)\le0.008\mid L\le0.004\}&lt;10^{-100}.
+$$</div>
+<p><strong>Numerator.</strong> Passing the full table implies mean BCE at most 0.008 on each half. Convexity gives a mean signed margin of at least <span class="math-inline">$-\ln(\exp(0.008)-1)&gt;4.82$</span>. Labels balance, so the bias cancels. Conditional on hidden features, a prior readout gives a centered Gaussian mean margin of variance <span class="math-inline">$E$</span>. A union bound over the halves puts the joint mass of passing with a weak feature below <span class="math-inline">$2\exp[-4.82^2/(2\times0.008)]$</span>.</p>
+<p><strong>Denominator.</strong> Passing is itself rare, so the numerator is not enough. For each attribute let <span class="math-inline">$p$</span> be the switch value at which it is requested, with inputs <span class="math-inline">$x_i,x_j$</span>. Make two copies per sign pair <span class="math-inline">$a,b\in\{-1,+1\}$</span> with these units and whitened readout weights, and zero output bias:</p>
+<div class="math-display">$$
+h_{pab}=\tanh\{1.4[a x_i+b x_j-(1+pc)/2]\},\qquad
+v_{pab}=\frac{2\times 5.78\,ab}{3\tanh(1.4)-\tanh(4.2)} .
+$$</div>
+<p>These 16 units give margin 5.78 on every row. The whitened parameter norm is below 34.23. Since tanh has slope at most 1, a Euclidean perturbation of radius <span class="math-inline">$h$</span> changes each logit by at most <span class="math-inline">$h\sqrt{17+(6/5)\lVert v\rVert^2}/4&lt;7.72h$</span>. The entire 113-dimensional ball of radius 0.03 therefore passes. Multiplying its volume by the smallest prior density inside gives</p>
+<div class="math-display">$$
+\Pr(L\le0.004)\ge
+\frac{0.03^{113}\exp[-(34.23+0.03)^2/2]}{2^{113/2}\Gamma(113/2+1)}&gt;e^{-1200}.
+$$</div>
+<p>Dividing gives the bound. Weak features could pass with very large readouts, but their combined mass is much smaller than that of one explicit ball. This is a probability bound, not an empirical frequency or a significance test.</p>
+<h3 id="new-heads">Independent readouts: why can reuse be selective?</h3>
+<p>Change the experiment. Select only on the first context, asking for <span class="math-inline">$u$</span>. In the second, test <span class="math-inline">$u$</span> or <span class="math-inline">$v$</span> with a <strong>fresh independent head</strong>. The contexts share only the content weights <span class="math-inline">$W$</span>. Independent Gaussian bias and switch weights of equal variance make the two offsets <span class="math-inline">$b+w$</span> and <span class="math-inline">$b-w$</span> independent and identically distributed as well.</p>
+<p>Given <span class="math-inline">$W$</span>, let <span class="math-inline">$q_u,q_v$</span> be the probabilities of passing after drawing local parameters and a readout. Write <span class="math-inline">$A_u$</span> for success in the first context, <span class="math-inline">$B_u$</span> or <span class="math-inline">$B_v$</span> in the second, and <span class="math-inline">$p=\mathbb E q_u&gt;0$</span>. Exchanging the two input pairs preserves the prior, so <span class="math-inline">$\mathbb E q_u^2=\mathbb E q_v^2$</span>. Conditional independence gives</p>
+<div class="math-display">$$
+\Pr(B_u\mid A_u)-\Pr(B_v\mid A_u)
+=\frac{\mathbb E[q_u^2-q_uq_v]}p
+=\frac{\mathbb E[(q_u-q_v)^2]}{2p}.
+$$</div>
+<p>The right side is strictly positive here. Connect content weights only to the first pair. The four sign combinations above can implement <span class="math-inline">$u$</span> but cannot distinguish opposite labels of <span class="math-inline">$v$</span>. For thresholds between 0 and <span class="math-inline">$\ln 2$</span>, this gives <span class="math-inline">$q_u&gt;0=q_v$</span>. With other variables fixed, a continuous output bias hits the exact BCE threshold with probability zero, so the conditional probabilities vary continuously with the content weights. The inequality persists in a neighborhood of positive mass.</p>
+<p>The first selection favors backbones that accommodate this kind of head. A fresh head then benefits. The advantage vanishes with no shared backbone or when comparing opposite labels under a sign-symmetric readout prior. <strong>This is a difference in feasibility probabilities, not few-shot accuracy.</strong> The earlier shared-head experiment constrains both contexts at once and does not have this independence.</p>
+<h2 id="joint">MNIST beyond directions the classifiers can read</h2>
+<p>The <a href="static-volume.html#mnist">earlier MNIST test</a> compared digit classification with an untrained prior. Here we hold the images fixed and use true versus one fixed permutation of the labels. <strong>When only the task changes, which images become more similar in hidden space?</strong></p>
+<p>Training uses 1,000 images, 100 per class. The 784→256→10 tanh network has Gaussian weight and bias scales 1/28 and 1/16. The mean training cross-entropy (CE) threshold is 0.05. We evaluate earlier independent whole-network Hamiltonian Monte Carlo chains on 500 fresh held-out images. Training crosses 2 initializations and 2 batch orders per independent block with 3 protocols and 2 label sets, giving 768 networks in 32 blocks. Layer-scaled SGD multiplies the hidden learning rate by 256/784. Both SGD protocols here use momentum 0.9.</p>
+<h3 id="nullspace">Why are there 238 dimensions left?</h3>
+<p>Each classifier has 10 scores, but a common shift leaves class probabilities unchanged. At most 9 independent score-difference directions matter. For a pair of networks trained with true and permuted labels, take the joint span of both sets of directions. Its dimension here is 18. Project both hidden tables onto the common orthogonal complement, leaving 256 − 18 = 238 dimensions. Moving the activations within this subspace cannot change score differences for either fixed head. <strong>That does not make the remaining features devoid of class information.</strong></p>
+<p>Let <span class="math-inline">$P$</span> be the projection and <span class="math-inline">$J$</span> the image-centering operator. Compute a change map per pair, then average over networks:</p>
+<div class="math-display">$$
+\Delta=\frac{1}{256}J\left(H_{\rm true}P H_{\rm true}^\top-H_{\rm perm}P H_{\rm perm}^\top\right)J .
+$$</div>
+<p>Each entry indexes a pair of images; units need not match across networks. Cosine on flattened 500 × 500 matrices measures direction of change, not accuracy or explained variance.</p>
+<figure class="result-figure"><a href="../assets/static_features/geometry_en.png" target="_blank" rel="noopener"><img src="../assets/static_features/geometry_en.png" alt="Direction of static and trained mean changes, including the residual after template removal" loading="lazy"></a><figcaption>Figure 3. The same held-out images in the joint complement and after removing three simple templates. Agreement between two runs is not interchangeable with agreement between population means.</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th style="text-align: right;">SGD</th>
+<th style="text-align: right;">Layer-scaled SGD</th>
+<th style="text-align: right;">Adam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two independent runs, cosine</td>
+<td style="text-align: right;">0.657</td>
+<td style="text-align: right;">0.690</td>
+<td style="text-align: right;">0.566</td>
+</tr>
+<tr>
+<td>Static mean vs one run</td>
+<td style="text-align: right;">0.743</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.652</td>
+</tr>
+<tr>
+<td>Static mean vs training mean</td>
+<td style="text-align: right;"><strong>0.913</strong></td>
+<td style="text-align: right;"><strong>0.942</strong></td>
+<td style="text-align: right;"><strong>0.863</strong></td>
+</tr>
+<tr>
+<td>Simple baseline: negative prior kernel vs training mean</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">0.852</td>
+</tr>
+<tr>
+<td>Cosine of means after template removal</td>
+<td style="text-align: right;">0.679</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.506</td>
+</tr>
+<tr>
+<td>Norm of mean difference / training mean norm on original change maps</td>
+<td style="text-align: right;">41.2%</td>
+<td style="text-align: right;">34.3%</td>
+<td style="text-align: right;">53.6%</td>
+</tr>
+</tbody>
+</table>
+<p>The simple baseline already reaches 0.931 for layer-scaled SGD. We therefore remove three templates from both sides: the centered prior kernel, diagonal and class blocks. The residual correspondence is measurable but substantially smaller. <a href="../assets/static_features/geometry.csv">Populations, runs and protocol comparisons</a></p>
+<h3 id="replication">Both agreement and discrepancies replicate</h3>
+<ul>
+<li>The independent unit is a block. For both the original and residual maps, each protocol has 32/32 blocks with positive inner product against the static prediction. A one-sided sign test with Holm correction across 9 tests gives <span class="math-inline">$p\approx2.10\times10^{-9}$</span>. This tests direction, not equality of distributions. <a href="../assets/static_features/counts.csv">Block tests</a></li>
+<li>Permute image identities within each digit, moving rows and columns together and excluding the diagonal. None of 9,999 permutations per comparison reaches the observed value in any of 6 tests. With add-one and Holm corrections, all give <span class="math-inline">$p=0.0006$</span>. The correspondence distinguishes images of the same digit, though richer input geometry could still contribute. <a href="../assets/static_features/permutation.csv">Permutation tests</a></li>
+<li>Estimate a discrepancy direction from the first 16 blocks. All 16 remaining blocks deviate in that direction. Even after removing pure rescaling, each protocol still gives 16/16. Chain error, the prior, pairing and training paths could all contribute. These tests concern one training set and one label permutation. <a href="../assets/static_features/offsets.csv">Discrepancy checks</a></li>
+</ul>
+<h2 id="path">Where does training differ?</h2>
+<p>In the same minibatch experiment, freezing the backbone and fitting a common linear readout gives 89.08% digit accuracy for ordinary SGD versus 84.69% for static samples. Across six handwriting attributes within digits, the figures are 84.65% versus 87.60%. Most of the gap comes from the ink centroid's position. Better performance on one use need not mean better retention of all information. <a href="../assets/static_features/usefulness.csv">Utility tests and intervals</a></p>
+<h3 id="full-batch">Remove batch order from the comparison</h3>
+<p>A separate full-batch control uses the same 32 starts and all training examples together, without fine-tuning. The early and late phases meet at CE 0.30 and end at 0.05. R uses step size 0.05 for both layers. W scales only the hidden step by 256/784. WW and RR use their respective settings in both phases without momentum. The last row adds momentum 0.9 to R.</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th style="text-align: right;">Class energy in hidden features</th>
+<th style="text-align: right;">Frozen backbone, new head</th>
+<th style="text-align: right;">Original head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Static population</td>
+<td style="text-align: right;">33.61%</td>
+<td style="text-align: right;">84.69%</td>
+<td style="text-align: right;">88.67%</td>
+</tr>
+<tr>
+<td>WW</td>
+<td style="text-align: right;">34.17%</td>
+<td style="text-align: right;">85.04%</td>
+<td style="text-align: right;">89.09%</td>
+</tr>
+<tr>
+<td>RR</td>
+<td style="text-align: right;">38.67%</td>
+<td style="text-align: right;">86.59%</td>
+<td style="text-align: right;">89.36%</td>
+</tr>
+<tr>
+<td>R with momentum</td>
+<td style="text-align: right;">44.80%</td>
+<td style="text-align: right;">88.77%</td>
+<td style="text-align: right;">89.53%</td>
+</tr>
+</tbody>
+</table>
+<p>Class energy compares centered hidden means of the same digit across two held-out panels, normalized by total energy. The new head fits 500 support images and is evaluated on another 500. The original head uses 10,000 official test images. Compare within columns only. With the late phase fixed to R or W, using R early still raises new-head accuracy by 0.74 or 0.89 percentage points respectively. <a href="../assets/static_features/branches.csv">Training paths</a> · <a href="../assets/static_features/effects.csv">Paired effects</a></p>
+<figure class="result-figure"><a href="../assets/static_features/path_en.png" target="_blank" rel="noopener"><img src="../assets/static_features/path_en.png" alt="Hidden class energy and decomposition of hard classification errors by training path" loading="lazy"></a><figcaption>Figure 4. Left: how strongly the backbone emphasizes digit classes. Right: two components of single-model error. Stronger class structure, better individual accuracy and a better population mean are different claims.</figcaption></figure>
+<p>For one image let <span class="math-inline">$Z$</span> be the one-hot vector of a hard prediction, <span class="math-inline">$e$</span> the true class vector, <span class="math-inline">$p=\mathbb E Z$</span> the vote frequencies and <span class="math-inline">$Z'$</span> an independent prediction. Expanding the square gives</p>
+<div class="math-display">$$
+\Pr(Z\ne e)=\tfrac12\lVert p-e\rVert^2+\tfrac12\Pr(Z\ne Z').
+$$</div>
+<p>RR beats static samples by 0.69 percentage points in individual accuracy. The disagreement term improves by 1.02 points while the mean term worsens by 0.33 points. With 16 votes per group the accuracy gap narrows to about 0.21 points. This locates the difference without establishing its cause. <a href="../assets/static_features/breakdown.csv">Error decomposition</a> · <a href="../assets/static_features/votes.csv">Equal-size votes</a></p>
+<h3 id="bridge">A link to pressure balance</h3>
+<p>Center the 10 mean digit images of the training set. They span a 9-dimensional <strong>input</strong> subspace, distinct from the <strong>hidden</strong> subspace used to remove classifier directions. The mean squared norm of hidden weights along these 9 directions is 2.939 under the prior and 6.411 after conditioning on CE 0.05. A separate evaluation of the <a href="static-volume.html#response">scale response</a> at the loss boundary gives 6.412. This checks a pressure identity for task-selected features, not another independent accuracy prediction. <a href="../assets/static_features/pressure.csv">Directional pressure</a></p>
+<h2 id="checks">What does the evidence support?</h2>
+<p><strong>A static perspective lets us investigate why features appear, which computations can be reused and what interventions should do in trained networks, without specifying an optimization path.</strong> Presence, use and transfer require different evidence. Neither the five-bit experiments nor MNIST show that training samples the static measure or that optimizer effects are generally negligible.</p>
+<p><a href="../assets/static_features/evidence.zip">Download 19 tables, field notes and verification scripts</a> · <a href="../assets/static_features/guide_en.md">Data guide</a>. After extraction, run <code>python check.py</code> with NumPy and SciPy to rebuild the constructed networks and check the probability bound, intervention controls, averages and statistical tests. To redraw the 4 figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The package omits images, training weights and sampling chains. Summary tables cannot rerun training or the original permutations.</p>
+<p>AI prepared this page from the research records and results of December 20, 2026. It awaits author review. <a href="static-volume.html">Static volume and internal implementations</a> · <a href="theory-core.html">Core theory</a> · <a href="research-updates-latest.html">Research updates</a></p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

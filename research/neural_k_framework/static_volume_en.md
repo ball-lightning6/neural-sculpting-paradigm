@@ -4,6 +4,8 @@ Give a network all 16 answers on four-bit inputs. At mean binary cross-entropy (
 
 One plausible answer is that **the hidden layer has finished the computation, and the last layer just needs to express more confidence**. We can test that idea. Why does the volume for a fixed rule sometimes [contract almost exponentially](#plateau)? Can we [compute Neural K from internal representations](#representation-cost)? How do parts of a network [share the cost of higher precision](#pressure)? Can that selection predict [features learned in actual training](#mnist)?
 
+**December 20 update**: [Sharing and four-bit tests](#sharing-model) · [Representation and headroom](#resources) · [Five-bit forecast](#five-bit) · [1D CNN](#cnn-window) · [Rankings](#ordering) · [Rule duels](#duel-depth) · [Feature learning and interpretability](static-features.html)
+
 ## With all answers fixed, how far can the readout go alone? {#freeze}
 
 We resampled 1,992 classes of complete four-bit rules, identifying input permutations and global label inversion. Weighting each class by its orbit size covers 65,536 truth tables. The 4→16→1 tanh network had independent Gaussian weights and biases with standard deviations 1/2 and 1/4 in its two layers. We ran 4 independent sequential Monte Carlo (SMC) pools of 256 particles per class.
@@ -110,7 +112,7 @@ $$
 -\ln V_f\ \approx\ \min_{G>0}\left\{I_f(G)+\frac{q^2}{2G}\right\}.
 $$
 
-$I_f(G)$ is the statistical cost of supplying that gain. If it is approximately $C_f+c_fG$ over an interval, the optimal $G$ grows nearly in proportion to $q$, and total cost is close to $C_f+\sqrt{2c_f}\,q$. **This gives one sufficient mechanism for a plateau and leaves a substantive question: why should ordinary networks have such a range of gain costs?** Observing a plateau alone cannot identify that mechanism.
+$I_f(G)$ is the statistical cost of supplying that gain. If it is approximately $C_f+c_fG$ over an interval, the optimal $G$ grows nearly in proportion to $q$, and total cost is close to $C_f+\sqrt{2c_f}\,q$. This is a sufficient mechanism, not something one can infer from a plateau alone. Below we test it with measurements independent of the full volume curve.
 
 Here, stability of representation means that a pattern of coordination is approximately preserved at a prespecified scale of observation. In the example, it is the spread around a moving center. That pattern needs its own measurement, independent of slope stability.
 
@@ -122,6 +124,120 @@ A counterexample comes from complete three-bit tables in Gaussian networks with 
 | ReLU | 0.798 | 0.782 |
 
 At the same unrolled depth, ReLU contracted more slowly in the later interval. Sharing alone does not guarantee a plateau. On a fixed norm sphere there may also be a hard limit on achievable margin. [Per-task slopes, including constants separately](assets/static_volume/depth.csv)
+
+## How sharing the load can produce a straight segment {#sharing-model}
+
+Suppose the main training rows all need larger signed margins. Doubling the readout alone quadruples its Gaussian energy cost. If the hidden signal and the readout can each grow by $\sqrt{2}$, their product still doubles, but each quadratic cost only doubles. **Pressure balance allows the extra cost on one side to be offset by savings on the other.** The question is how long that exchange remains available.
+
+One example accounts for the entire probability. Let $X,Y$ be independent two-dimensional standard Gaussian vectors. Rotate them to the independent pair $(X+Y)/\sqrt{2}$ and $(X-Y)/\sqrt{2}$. The dot product is half the difference of the two squared lengths, hence the difference of independent exponentials with mean 1. For $q\ge0$,
+
+$$
+\Pr(X^\top Y\ge q)=\int_0^\infty e^{-(q+s)}e^{-s}\,ds=\tfrac12 e^{-q}.
+$$
+
+That calculation includes the volume over directions. An ordinary tanh unit cannot grow indefinitely. Another possibility is to **bring more suitable computations into play at once**. Suppose $k$ groups of features can coexist, each supplying about $r^2$ of squared gain along the same training demands at an extra negative log probability of about $c$. Ignoring changes in interference and multiplicity, and treating the count as continuous, gives
+
+$$
+F(q,k)\simeq ck+\frac{q^2}{2kr^2},\quad
+k_*=\frac{q}{r\sqrt{2c}},\quad F(q,k_*)\simeq\frac{\sqrt{2c}}{r}q .
+$$
+
+The first term pays for organizing the features, the second for reading them out. Near the optimum, one more group costs as much as it saves the readout. While that exchange remains available, equal increases in demand call for roughly equal numbers of additional groups and multiply the volume by roughly the same fraction. This is a **conditional physical explanation**. Gains available only in mutually exclusive networks cannot be added.
+
+Why can this be robust? In the same leading-cost model, replace the gain cost by $I_f(G)=C+cG^p$ with $c,p>0$. An interior optimum satisfies $G_*^{p+1}=q^2/(2cp)$. The slope of total cost against margin then scales as $q^{(p-1)/(p+1)}$. Even if $p$ ranges from 2/3 to 3/2, the slope exponent varies only from −0.2 to 0.2. From BCE 0.01 to 0.001 the reference margin grows by a factor of about 1.5, changing this slope by less than 9%. **This explains how different mechanisms can look alike over a finite window.** It does not assume real tasks all have gain costs in this range.
+
+![Strong groups and normalized slopes in the same grouped network on XOR and bit copying](assets/static_volume/sharing_en.png)
+
+*Figure 2. Complete two-bit tables, 128 groups of 128 tanh units. Precision depth is divided by the square root of the number of units. The slope panel uses each task’s own initial value as the reference; strong groups are counted using a prespecified gain threshold.*
+
+In this deliberately constructed network, units in a group share a Gaussian gain $a$ of variance 1/128. The strong-group threshold $|a|>1.04021/2$ comes from a prior calculation. Let $M$ be the total number of units. As $t/\sqrt M$ rises from 0.08 to 0.24, the strong fraction on XOR climbs from 28.6% to 75.8%, but $\kappa/\sqrt M$ moves only from 5.479 to 5.531. At 0.50, almost all groups are strong and the coefficient reaches 5.805. With identical wiring but a bit-copy target, the coefficient already rises from 1.369 to 1.741 in the first window. The strong fraction is an independent observation, not the model's optimal count. [Threshold data](assets/static_volume/groups.csv)
+
+### An ordinary four-bit network: how much can one unit tell us? {#one-unit}
+
+For the 4→16→1 network above, we do not posit a number of strong groups. Gaussian quadrature over four input weights and one bias of a single untrained hidden unit retains its **joint** response to all 16 rows. A feature that helps several rows together is more useful than one that helps one row at another's expense. At BCE 0.004 we estimate the elasticity $\alpha=d\ln\kappa/d\ln t$ with features fixed or allowed to adjust, then integrate $\widehat\kappa(t)=\widehat\kappa(t_0)(t/t_0)^\alpha$ on both sides. No measured whole-network slopes were used to fit unit parameters.
+
+Compare the average slopes over 0.01 to 0.004 and 0.004 to 0.001, using $d=\ln(\bar\kappa_2/\bar\kappa_1)$. This is a **retrospective test** against an earlier 8-pool SMC archive. Of 1,992 representatives, 1,991 have complete records and 998 also have no warnings. The table reports median absolute errors in $d$ across representatives.
+
+| Method | Complete 1,991 | No warnings 998 |
+|---|---:|---:|
+| Keep hidden features fixed | 0.1990 | 0.2053 |
+| Predict a flat slope | 0.0212 | 0.0207 |
+| Allow joint adjustment across rows | 0.0042 | 0.0034 |
+| Difference between pool halves, for scale | 0.0044 | 0.0034 |
+
+In the warning-free subset the median elasticity drops from 1.104 to 0.092. Even a stronger post hoc baseline, always guessing $d=0.02$, has error 0.0053. Joint response wins on 647 of 998 cases. It helps explain **curvature**, not precise probabilities: a median error of only 1.72% in the average slope still corresponds to a median factor of about 104 in the end-to-end volume ratio. Four-bit parity, flagged in the archive, is a miss: 0.0045 predicted versus about 0.0502 recorded. [Per-rule backtest](assets/static_volume/response.csv)
+
+## Separating representation, headroom and volume {#resources}
+
+Raise the requested margins on half the training rows by 10% and lower the other half by 10%, holding the hidden features fixed. How long a readout do we now need? Reverse the halves, then try other partitions. This tests which demands help or hinder each other without first looking at the volume curve.
+
+Form the readout design matrix $B$ for given hidden features $H$ with each row multiplied by the label sign, including the actual scaling and bias column. For a whitened linear readout $v$ and requested margins $u$, define the following when strict separation is feasible:
+
+$$
+W_H(u)=\min_{Bv\ge u}\lVert v\rVert,\qquad
+g_H=W_H(\mathbf 1)^{-2},\qquad R_H(u)=\frac{W_H(u)}{W_H(\mathbf 1)} .
+$$
+
+- **Representation stability**: after removing overall strength, does the population respond similarly to the same relative demands $R_H$? Specify the interface, probes and tolerance. Here we inspect only the last hidden interface, not the identity of units or the stability of earlier layers.
+- **Headroom**: a unit readout budget supports a common margin of $\sqrt{g_H}$. If only the readout can change and its length is capped at $b$, the remaining margin above target $q$ is $b\sqrt{g_H}-q$. A negative value means a shortfall. A fixed total norm leaves less for the readout as the hidden layers use more.
+- **Availability under the prior**: even if some configurations achieve large gain, how common are they? That matters for static volume. A high ceiling, ample headroom and high probability are different properties.
+
+We tested 30 relative demands on each of 131 screened four-bit rules. From BCE 0.01 to 0.001, the median ratio of mean squared gains was 1.530. For each rule we averaged the absolute shift in population mean $R_H$ over 30 probes. The median across rules was only 0.790 percentage points. At tolerances of 0.5, 1 and 2 points, 9, 109 and 131 rules qualified. **Similar coordination can support a very different signal strength.** [Per-rule measurements](assets/static_volume/resources.csv)
+
+### Why do some training margins move together? {#margin-gaps}
+
+For a large signed margin $m_i$, BCE on row $i$ is $\ell_i=\ln(1+e^{-m_i})\simeq e^{-m_i}$, so $m_i-m_j\simeq\ln(\ell_j/\ell_i)$. If several rows retain stable shares of the loss while the average falls with the threshold, their margins grow almost in step. This neither requires equal margins on every row nor identifies a unique representation.
+
+For a four-bit table with 1111 as its only exception, that row and its four nearest neighbors account for 98.35% of loss initially and 99.68% later. Their mean margins increase by 2.24 to 2.36, close to $\ln 10$, while the easy row 0000 gains 5.07. With partial labels, unseen rows are absent from the loss. Their signs or margins can still change as candidate implementations gain or lose share. [Margins and loss shares on all 16 rows](assets/static_volume/margins.csv)
+
+### Can changing headroom alone reverse the curvature? {#reserve-test}
+
+Fix four-bit AND, hidden width 16 and a sphere with RMS whitened coordinate 10. For each implementation hold the hidden features and readout length fixed. Let $T_*$ be the greatest precision depth attainable by rotating the readout. Split initial headroom $T_*-t$ into ten bins. Reweight two adjacent bins for a narrow group or the lowest and highest for a two-tail group. Match initial slopes in calibration and use the same weights on independent samples. Entries are mean slopes from BCE 0.01 to 0.003162 minus each group's measured initial slope.
+
+| Hidden layers | Narrow | Original | Two tails |
+|---:|---:|---:|---:|
+| 1 | +0.221 | +0.022 | −0.285 |
+| 2 | +0.089 | −0.010 | −0.176 |
+| 3 | +0.063 | −0.015 | −0.132 |
+
+The narrow group approaches its limit together. In the two-tail group, solutions with little headroom rapidly lose share to those with more. Similar starts can therefore lead to steepening or flattening. The ordering also holds on the sphere with RMS 12.5. These are reweighted populations, not three outcomes under an unchanged measure. [Independent validation](assets/static_volume/reserves.csv)
+
+## Change two labels: which way does a 1D CNN bend? {#cnn-window}
+
+Place four binary digits on a ring. One task asks if two ones are adjacent; the other asks if there are at least two ones. Only 0101 and 1010 change labels among the 16 inputs. The network has 16 circular filters of width 3, tanh, global average pooling and a linear readout, with 81 independent standard Gaussian coordinates. The two affine maps including biases are divided by $\sqrt 3$ and 4.
+
+First integrate over the four parameters of **one shared filter**, combining responses according to the frequency of three-bit windows in each row. Treating the four positions as independent filters would erase the sharing. We estimated elasticity only at BCE 0.004 and recorded forecasts before measuring the full network. Increases below are ratios of local slopes at 0.001 and 0.01 minus 1.
+
+| Quantity | Adjacent | Count |
+|---|---:|---:|
+| Forecast holding feature response fixed | +55.06% | +55.38% |
+| Forecast allowing filters to adjust | +8.39% | +12.58% |
+| Local integration | +8.76% | +12.95% |
+| Independent SMC, second-half / first-half mean slope | 1.0422 | 1.0638 |
+| Mean minimum squared readout length with early filters / measured late mean | 1.367 | 1.318 |
+
+![Local slopes at nine thresholds and predicted versus measured increases for adjacency and counting](assets/static_volume/cnn_en.png)
+
+*Figure 3. Across a tenfold change in BCE the left panel retains absolute slopes. The right compares relative endpoint changes. Adjacency costs more per step, yet its cost grows more slowly.*
+
+Under the prespecified criterion $\ln(\max\kappa/\min\kappa)\le0.10$ over 9 points, adjacency qualifies and counting narrowly misses. This does not mark two different phases. A retrospective decomposition along a fixed training demand gives hidden signal and readout factors of 1.181 and 1.298 for adjacency, 1.167 and 1.335 for counting. **Their product is the common amplitude by definition; the individual growth factors are observations.** The frozen-filter test allows the entire readout to change and requires only mean BCE. Early features can work but need a larger readout budget. [Forecasts and components](assets/static_volume/cnn.csv) · [Nine local measurements](assets/static_volume/cnn_steps.csv) · [Independent volumes](assets/static_volume/cnn_integral.csv)
+
+### A straight-looking curve can hide a changing slope {#stress}
+
+Using the same window and log tolerance on a separate archive of mixed three- and four-bit architectures under a Gaussian prior, 259 of 278 combinations passed numerical screening. Comparing half-window averages, 186 qualified as stable. Comparing endpoints, 83 qualified. Requiring the maximum and minimum across 6 nodes to pass left 74. This is a deliberately selected stress test, not a prevalence estimate for deployed networks. [All cases including failed screens](assets/static_volume/stress.csv)
+
+In the same archive, 195 combinations passed under a Gaussian and all three spherical budgets. Compare only these 195 cases using the same endpoint tolerance. The reference per case is an **upper bound** on the minimum whitened half squared norm found at the last threshold. Each sphere fixes a multiple of that energy, not a common absolute radius across tasks.
+
+| Measure or budget | Decreasing | Stable | Increasing |
+|---|---:|---:|---:|
+| Gaussian | 94 | 73 | 28 |
+| Sphere 1.15 times | 0 | 0 | 195 |
+| Sphere 2 times | 7 | 60 | 128 |
+| Sphere 5 times | 49 | 107 | 39 |
+
+Tight budgets place more solutions near the feasibility boundary. Looser ones recover plateaus but also many declining slopes. A Gaussian allows the relative masses at different radii to change with the threshold and cannot be identified with a single sphere.
+
+Consider two orthogonal inputs and an RMS-normalized network of width 512. With fixed gain, a line fitted to negative log volume under a Gaussian prior reaches $R^2$ of 0.9978, yet the local slope grows to 1.413 times its starting value. Adding one adjustable shared gain changes this ratio to 0.963. On a fixed norm sphere the ratios are 1.455 and 0.967 respectively. One more scale that can coordinate with the readout is enough to change the direction of curvature here. [Normalization integrals](assets/static_volume/normalization.csv)
 
 ## Why do slopes vary so much across rules? {#directions}
 
@@ -221,6 +337,35 @@ Return to XOR2 with one hidden layer. The initial local slope was 82.18. The fix
 
 This route uses the coordination of features and readout, not just a mean hidden feature matrix. A single threshold can tell us about nearby increments. Recovering absolute K at the endpoint still requires the starting cost, and a local expansion may fail across a plateau boundary.
 
+### Five bits: can the starting point predict the bend? {#five-bit}
+
+This time no later slopes enter the forecast. We crossed 11 small architectures, including multilayer, residual, recurrent, convolutional and normalized networks, with 7 tasks. Given all 32 labels we measured hidden features at BCE 0.01, recorded forecasts, then measured whole networks down to 0.001 with independent random streams. The readout is linear, independent and Gaussian.
+
+For each hidden table find the shortest whitened readout that passes at the starting threshold. Let $R$ be half its squared length. Multiply the hidden prior by $e^{-R}$ and renormalize, giving zero weight to inseparable tables. Compute two quantities in this population:
+
+$$
+D_R=\frac{2\operatorname{Var}(R)}{\mathbb E R},\qquad
+u=\mathbb E\left[\frac{\sum_i m_i\sigma(-m_i)}{\sum_i\ell_i}\right].
+$$
+
+Here $m_i$ is the signed margin of the shortest readout on training row i, and $\sigma$ denotes the sigmoid. **The first quantity measures the opportunity to save on readout energy across hidden tables. The second measures how fast training loss falls as a given readout scales up.** This is where the [allocation of loss across training rows](#margin-gaps) enters the forecast.
+
+Scale readout length by $s$. The approximate cost is $-\ln\mathbb E_{\rm prior}\exp(-s^2R)$. Its slope with respect to $s$ is $2s$ times mean energy under the new weights. The log elasticity of this slope at $s=1$ is exactly $1-D_R$. Direct scaling contributes 1; reselecting among hidden tables subtracts $D_R$. Extrapolating this elasticity and using $s\simeq1+\ln(10)/u$ for the required scaling gives
+
+$$
+\frac{\widehat\kappa_1}{\widehat\kappa_0}
+\simeq\left(1+\frac{\ln 10}{u}\right)^{1-D_R}.
+$$
+
+**What needs to be close to 1?** If the initial $D_R$ is near 1, reselection roughly offsets the rising cost of a stronger readout. A substantially smaller or larger value predicts steepening or flattening. This does not define stability from an observed flat curve. It approximates directional volume by minimum energy and carries a local relation forward. Sampling at the starting point is still necessary.
+
+| Complete five-bit tables | Cases | Median relative error of endpoint ratio | Direction correct on clear changes | Correct decrease, stable or increase |
+|---|---:|---:|---:|---:|
+| All first runs, including warnings | 77 | 1.79% | 52 / 52 | 74 / 77 |
+| Both hidden and full measurements passed | 59 | 1.48% | 37 / 37 | 57 / 59 |
+
+Absolute natural log endpoint ratio at most 0.10 counts as stable. The screened observations comprise 33 decreases, 22 stable cases and 4 increases. The misses are single-exception with two tanh layers and constant with two ReLU layers. Always predicting no change gives median error 16.26%. A rejected five-bit parity case with gain normalization even had a chain with zero acceptance. **Predicting departures from a plateau does not imply that plateaus are universal.** [All 77 forecasts, measurements and screens](assets/static_volume/five.csv)
+
 ## Pressure balance: what is independent of the wiring? {#pressure}
 
 ### A comparison that needs no derivatives {#finite}
@@ -255,7 +400,7 @@ In a fork, the short branch A sees only the first bit, while B sees both bits. W
 
 ![The branch effect changes sign with the task; predictions and measurements on four computation graphs](assets/static_volume/graphs_en.png)
 
-*Figure 2. Left: only the short branch scale changes. Right: each point is one intervention. The dashed line is agreement between the first-order forecast and measurement on a fresh sample. The orange point has the wrong predicted sign for the change in volume.*
+*Figure 4. Left: only the short branch scale changes. Right: each point is one intervention. The dashed line is agreement between the first-order forecast and measurement on a fresh sample. The orange point has the wrong predicted sign for the change in volume.*
 
 We tested a fork, a skip connection, a repeated matrix and an elementwise product, with two activations, five label types and two interventions (increase A by 25% or W by 12%). We made predictions from each baseline sample before testing on fresh draws. First-order predictions got the signs right in **79/80** cases each for the volume change and the change in B pressure, with different misses. These 80 comparisons share graphs and tasks; they are not independent discoveries. [Interventions and errors](assets/static_volume/interventions.csv)
 
@@ -280,7 +425,66 @@ Auxiliary losses offer another constraint independent of wiring. If $L=\sum_j c_
 
 **The common principle is a comparison of probabilities, with conditional constraints rather than fixed shares of a flow.** Auxiliary losses or direct weight penalties require rechecking invariance of the full loss. For discrete switches, nonsmooth points or zero passing mass, finite probability comparisons may still be possible when logarithmic derivatives are not. Pressure does not measure operations, and reciprocity does not imply an exponential plateau.
 
+### Can pressure balance predict the split? {#cost-shares}
+
+Write the [KL decomposition](#kl-split) in natural logs as $F=A+B$. Here $A$ pays for reselecting the backbone and $B=\mathbb E_{Q_t}[-\ln v_H(t)]$ is the conditional readout cost. When the threshold tightens, the readout's incremental share is $\Delta B/\Delta F$. This is neither its share of parameters nor its share of amplitude growth in the convolutional example.
+
+We crossed 7 three-bit graphs with 7 tasks, excluding one full-parity combination impossible by construction. The other 48 used 16 modules each. A single untrained module's joint response to training rows predicted local slopes and incremental readout shares, checked against conditioned whole networks. Prior integration passed numerical checks in 38 cases and measurement in 42. **Both passed in 35 cases**. Only this intersection contributes below.
+
+| Comparison | Median error |
+|---|---:|
+| Local slopes at BCE 0.01, 0.004 and 0.001, absolute relative error | 0.745% |
+| Incremental readout share from 0.01 to 0.001, absolute error | 0.517 percentage points |
+| Always predicting an equal split | 14.15 percentage points |
+
+Balance constrains **the small change that can be exchanged**, not total costs across layers. The equal split at the interior optimum of the additive model follows from its particular costs. It is not an assumption of pressure balance. The other 13 combinations do not enter the errors or count as successful predictions. [Screens and shares](assets/static_volume/sharing.csv) · [Local slopes](assets/static_volume/sharing_nodes.csv)
+
+Tightening the budget also changes the split. For 14 tables we sampled a Gaussian, a fixed total norm and fixed norms per layer. We measured the secant slope of $\ln\kappa$ near a common center, multiplied by central $t$. Both constraints raised this quantity on all 13 tables passing the paired screens. With the predicted increase as denominator, as in the original test, median absolute relative errors of 1.35% and 2.41%, respectively. Four-bit parity failed screening. Fixing **conditional mean** energy and placing every solution on a sphere are distinct constraints. This tests an approximation for the latter. [Three budgets](assets/static_volume/budgets.csv) · [Why radius and width differ](width-double-descent.html#width-concentration)
+
+## Do changing slopes also change the ranking? {#ordering}
+
+**An initially rare solution can overtake another without the slopes ever swapping order.** Starting volumes differ. If the smaller one contracts more slowly, the cumulative advantage can erase the gap. Conversely, a temporary reversal in slope need not change the volume winner.
+
+For complete four-bit tables, separate the early window of 0.04 to 0.01 from the late window of 0.004 to 0.001. Neither permits a wrong sign. Each equivalence class counts once. We compare average slopes, defining the early relative gap using the smaller slope as denominator.
+
+| Record | Classes | Spearman | Pairs in same order | Reversals with early gap at least 5% |
+|---|---:|---:|---:|---:|
+| Original 8 pools | 1,991 | 0.99465 | 97.20% | 1,181 / 1,619,925 |
+| Independent 4-pool repeat | 1,992 | 0.99135 | 96.36% | 3,276 / 1,640,158 |
+
+Next, take any 12 of the 16 rows and any labels on them. Compare the 16 compatible **complete tables** for each setting. The slowest-contracting class stayed the same in 92.93% and 90.01% of settings respectively, or 99.969% and 99.870% with a lead of at least 5% over the next distinct class. Settings overlap heavily and are not independent replicates. Each full table constrains the remaining 4 rows too. **These are not conditional votes after training on just 12 rows.** Sampling variability can also reorder close neighbors. [Ranking variants](assets/static_volume/order.csv) · [Completion groups](assets/static_volume/completions.csv) · [Core theory](theory-core.html#order-stability)
+
+## Rule duels: move the same layer to the other side {#duel-depth}
+
+Extending [E34](experiments/e34.html), each branch sees its own 4 bits. Train only on the 128 inputs where the rules agree. On the other 128, which side does the network follow? There is no additional ground truth. Both tanh branches have width 16 and feed one linear readout. Each cell averages 256 full-batch Adam runs at the first mean BCE at or below 0.001. Each run is scored by the fraction of conflicting rows matching the left rule.
+
+| Left vs right | One each | Two left, one right | One left, two right |
+|---|---:|---:|---:|
+| Three-bit parity vs two-bit XOR | 20.94% | 99.71% | 0% |
+| Two-bit XOR vs three-bit majority | 12.99% | 96.40% | 0% |
+| Two-bit XOR vs selector | 80.33% | 100% | 0% |
+
+![Left-rule matches on conflicts and differences in full-table cost in three duels](assets/static_volume/duel_en.png)
+
+*Figure 5. Left: choices after training. Right: a retrospective static cost comparison with complete targets. The two asymmetric networks both have 465 parameters; the equal-depth baseline has only 193.*
+
+The matched-budget comparison is between the last two columns. The deep and shallow branches kept their respective initializations while exchanging tasks. With preference defined by a strict majority of conflict rows, all 256 pairs per duel switched with the deeper branch. The three duels reuse initializations, not 768 independent tasks. With all 256 labels supplied in the first duel, Neural K for the left / right complete targets went from about 1,443 / 1,180 bits at equal depth to 744 / 1,179 bits after deepening the left branch. **Which rule costs less depends on where the network can perform the extra computation.**
+
+Direct sampling on the agreement set $D$ did not reliably forecast the votes. For equal-depth XOR versus selector, SMC gave about 11.3% versus Adam's 80.3%. Another warning comes from the first duel with a deeper left branch. Nonnegative losses imply $K_D(0.003)\le K_{\rm full}(0.001)$: mean loss at most 0.001 on the full table implies at most 0.002 on the agreement set. Direct estimates of about 983 versus 744 bits violate this inclusion. Sampling routes also disagree. We cannot attribute the entire discrepancy to the optimizer or treat two full-table volumes as betting odds. [Threshold data](assets/static_volume/duels.csv) · [Paired swaps](assets/static_volume/pairing.csv)
+
 ## Feature learning from a static perspective {#features}
+
+### From one slope to a matrix of hidden relationships {#transfer-map}
+
+The same training-row weights can predict more than a scalar slope. Let $B_D$ be the signed training rows and $B_X$ the **unlabeled** unseen rows. Average within the passing population before computing
+
+$$
+P=\mathbb E[B_XB_D^\top]\left(\mathbb E[B_DB_D^\top]\right)^\dagger .
+$$
+
+This describes how hidden features transfer signals from training rows to other inputs. We used 10 partial tables each for three and four bits, with half the inputs labeled. We recorded matrix forecasts, then used 640 fresh chains to compare **differences in rates of change** between a fixed total norm sphere and a Gaussian. The median directional cosine was 0.9893; pooled squared error was 5.77% of the no-change forecast's error. Computing a matrix per network before averaging gave 0.9552 and 21.33%. The averages are not interchangeable. Both sides of this test are static populations, not classification accuracy. [Matrix tests by table](assets/static_volume/transport.csv)
+
+Can we also predict how **trained networks** will respond? The [feature learning and interpretability study](static-features.html) tests selected readout sign flips, reuse on new tasks and MNIST features after removing directions directly accessible to the classifiers.
 
 ### What survives a change of readout? {#reuse}
 
@@ -315,7 +519,7 @@ Multiplication by $J$ on both sides removes each neuron's average response acros
 
 ![MNIST predictions and the mean of 64 SGD runs, with a shared scale for changes in similarity by digit pair](assets/static_volume/mnist_en.png)
 
-*Figure 3. Each axis indexes digit classes. Orange indicates increased similarity and blue decreased similarity. Each cell averages 50 × 50 image pairs. Both maps use the same color scale. Scores below use the full 500 × 500 matrices.*
+*Figure 6. Each axis indexes digit classes. Orange indicates increased similarity and blue decreased similarity. Each cell averages 50 × 50 image pairs. Both maps use the same color scale. Scores below use the full 500 × 500 matrices.*
 
 | Matched training CE = 0.05 | Direction cosine | Observed / predicted magnitude | Relative error |
 |---|---:|---:|---:|
@@ -329,12 +533,14 @@ In the primary test, further removing the mean within each digit left a cosine o
 
 The follow-up set the hidden-to-readout learning rate ratio to 256/784 and removed momentum. The magnitude gap narrowed substantially, but a matrix discrepancy remained. **Static volume can predict some learned feature relationships without uniquely determining the training outcome.** This comparison does not establish the same correspondence for other architectures or training methods. [Scores and controls](assets/static_volume/mnist.csv) · [Digit-pair means](assets/static_volume/digit_pairs.csv)
 
+A further test removes the directions directly accessible to classifiers trained on true and permuted labels, then compares [the remaining 238 dimensions](static-features.html#joint). It asks which task-dependent features, patterns of reuse and intervention effects the static distribution can still predict.
+
 ## Scope and verification {#checks}
 
 This study takes [competition between functions](theory-core.html) a step further: even when the complete function is fixed, implementations compete. Slope plateaus, responses across layers and reuse on new tasks reveal different aspects of this selection. Their evidence differs. Conditioning and smooth response identities are mathematical relations. The quantitative plateau mechanism was checked by integration in a two-point model. Four-bit rules, small irregular graphs and MNIST provide evidence under their respective protocols.
 
 A related approach is [Beyond NNGP](https://arxiv.org/abs/2602.22925) by Papagiannouli, Trevisan and Zitto. It treats predictors and internal kernels jointly in a large-deviation framework for wide Bayesian networks. Here the width is finite and fixed, the loss threshold varies, and we measure the mass of the entire passing population. These limits are not interchangeable.
 
-[Download 13 summary tables and verification scripts](assets/static_volume/evidence.zip). After extraction, `python check.py` uses NumPy and SciPy to reintegrate the two-point model, compute the KL split, recalculate both forecast errors from the task tables, and check counts, pressure comparisons and matrix errors. To redraw all three figures, `python figures.py` also requires Matplotlib and a Chinese font. The remaining experiments are represented by summary statistics, not particle weights or original images. The package cannot rerun full-network sampling and training on its own.
+[Download 35 tables, field notes and checks](assets/static_volume/evidence.zip) · [Data guide](assets/static_volume/guide_en.md). After extraction, `python check.py` (NumPy and SciPy) reintegrates the two-point model and checks the KL decomposition, backtests, duels and rankings. To redraw the 6 figures, `python figures.py` also requires Matplotlib and a Chinese font. The package does not contain particle weights or original images and cannot rerun training or full sampling.
 
-AI prepared this page from research notes and results dated December 14 to 17, 2026. It awaits author review. [Research narrative](index.html) · [Core theory](theory-core.html) · [Research updates](research-updates-latest.html)
+AI prepared this page from research notes and results dated December 14 to 20, 2026. It awaits author review. [Research narrative](index.html) · [Core theory](theory-core.html) · [Research updates](research-updates-latest.html)

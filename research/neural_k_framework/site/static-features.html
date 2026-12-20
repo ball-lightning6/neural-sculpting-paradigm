@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="不追踪训练，能否预报网络会保留哪些特征，改变一些输出连接后又会怎样回答？用五位任务和 MNIST 检验。">
+  <title>静态体积能解释特征学习吗？ · Neural K 研究档案</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page-kind="static-features">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="返回研究主文">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K 研究档案</span>
+      </a>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link active" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/static-features.html" lang="en">EN</a></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>目录</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="本页目录">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">本页目录</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#switch">先把两道题对调</a><ul>
+<li><a href="#sign-rule">动哪些连接？</a></li>
+<li><a href="#twins">原输出完全相同，干预会怎样？</a></li>
+</ul>
+</li>
+<li><a href="#transfer">没要求回答的属性，为什么仍然有用？</a><ul>
+<li><a href="#reweight">只改损失权重，不改答案</a></li>
+<li><a href="#ablation">找到特征，原网络真的在用吗？</a></li>
+</ul>
+</li>
+<li><a href="#selection-proof">哪些结果无需模拟就能得到？</a><ul>
+<li><a href="#target-bound">同一读出：弱特征为何很少？</a></li>
+<li><a href="#new-heads">独立读出：为什么可以有选择地复用？</a></li>
+</ul>
+</li>
+<li><a href="#joint">MNIST：拿掉分类头看得见的方向</a><ul>
+<li><a href="#nullspace">为什么剩下 238 维？</a></li>
+<li><a href="#replication">相似和偏差都能复现</a></li>
+</ul>
+</li>
+<li><a href="#path">真实训练的差异在哪里？</a><ul>
+<li><a href="#full-batch">排除批次顺序再比较</a></li>
+<li><a href="#bridge">和连通器的联系</a></li>
+</ul>
+</li>
+<li><a href="#checks">这组证据支持什么？</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="assets/static_features/evidence.zip">复核数据与脚本 (ZIP)</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">独立研究专题 · 2026-12-20</div>
+          <h1>静态体积能解释特征学习吗？</h1>
+          <p class="article-description">不追踪训练，能否预报网络会保留哪些特征，改变一些输出连接后又会怎样回答？用五位任务和 MNIST 检验。</p>
+        </header>
+        <div class="article-body"><p>一个网络把 32 道题全答对了。现在不换输入，不再训练，只把一组隐藏单元通往输出的权重翻号。它会不会开始回答另一道题？在看到新一批训练结果之前，静态采样给出的预报是：<strong>另一道题的正确率会从 50% 升到约 68%</strong>。</p>
+<p>这是比解释原答案更强的检验。先在参数空间中按照既定的先验和损失门槛选出一群网络，研究它们的内部计算，再看这个解释能否预报实际训练网络受到干预后的行为。<strong>既不需要把训练终点当成采样起点，也不要求两份权重逐个神经元相同。</strong></p>
+<p><a href="#switch">翻号干预</a> · <a href="#transfer">新任务能否复用</a> · <a href="#selection-proof">两个可推导的结果</a> · <a href="#joint">MNIST：剔除读出方向</a> · <a href="#path">真实训练还有什么差别</a> · <a href="#checks">复核包</a></p>
+<p><a href="static-volume.html#selection">静态体积专题</a>问的是有多少实现能过线。这里对同一个达标群体多问一步：如果把网络内部的某一部分改掉，结果会怎样？固定架构、训练集和先验 <span class="math-inline">$\mu$</span>，令 <span class="math-inline">$T$</span> 表示干预，<span class="math-inline">$a$</span> 是干预后的得分。预报是</p>
+<div class="math-display">$$
+\widehat a=\frac{\int_{\{L(\theta)\le\epsilon\}} a(T\theta)\,\mu(d\theta)}
+{\mu\{L(\theta)\le\epsilon\}} .
+$$</div>
+<p>过线只看原任务，不能按干预后得分重新挑网络。这个平均量可以在看到新训练结果前算出。实际训练会不会给出同样的结果，留给独立对照回答。</p>
+<h2 id="switch">先把两道题对调</h2>
+<p>五个输入都是 ±1。把第一对的乘积记作 <span class="math-inline">$u=x_1x_2$</span>，第二对记作 <span class="math-inline">$v=x_3x_4$</span>，开关 <span class="math-inline">$c$</span> 决定问哪一道。网络只见过原任务的标签。</p>
+<table>
+<thead>
+<tr>
+<th>开关</th>
+<th>原任务</th>
+<th>交换任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+1</td>
+<td>第一对的乘积</td>
+<td>第二对的乘积</td>
+</tr>
+<tr>
+<td>−1</td>
+<td>第二对的乘积</td>
+<td>第一对的乘积</td>
+</tr>
+</tbody>
+</table>
+<p>两种任务在 16 行同答、16 行相反。原任务全对，交换任务就恰好对一半。主实验将第一对输入的幅度缩至 0.7，标签仍按原始符号计算，避免把两个完全对称的输入块误当成学习成果。</p>
+<p>网络是 5→16→1 的 tanh，含偏置。白化参数独立标准高斯，隐藏和输出的仿射分别除以 <span class="math-inline">$\sqrt 5$</span> 和 4。在 32 行平均二元交叉熵（BCE）不超过 0.004 的网络中，比较两套静态估计和三种全批训练。静态主估计用 12 个序贯蒙特卡洛（SMC）池，每池 512 个粒子；另一套用 12 组不复制粒子的退火链。白化 SGD 在上述标准高斯坐标中更新，普通 SGD 在实际权重坐标中更新。</p>
+<h3 id="sign-rule">动哪些连接？</h3>
+<p>对每个隐藏单元，只看开关的入射权重 <span class="math-inline">$w$</span> 和隐藏偏置 <span class="math-inline">$b$</span>。若 <span class="math-inline">$|w|&gt;|b|$</span>，把这个单元通向输出的权重乘以 −1，其余不动。<strong>不翻输入开关，不改输出偏置，不再训练。</strong></p>
+<p>为什么挑它们？两种情境下，单元的偏移是 <span class="math-inline">$b+w$</span> 和 <span class="math-inline">$b-w$</span>，此时二者异号。将四个内容输入整体反号，乘积不变，而 tanh 是奇函数，所以单元对乘积的平均响应 <span class="math-inline">$s(a)=\mathbb E[u\tanh(r^\top x+a)]$</span> 满足 <span class="math-inline">$s(-a)=-s(a)$</span>。两偏移的绝对值通常不同，异号判据只是分组线索，不能单靠它推出行为。</p>
+<p>保留每组对 logit 的贡献 <span class="math-inline">$z_j$</span>，计算 <span class="math-inline">$\mathbb E[u z_j]$</span>，除以需要回答该属性时原网络的 <span class="math-inline">$\mathbb E[u z]$</span>，再对两个属性平均。静态主估计显示：</p>
+<table>
+<thead>
+<tr>
+<th>两组贡献</th>
+<th style="text-align: right;">未选中组</th>
+<th style="text-align: right;">翻号组，干预前</th>
+<th>两组如何配合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>需要回答这个属性</td>
+<td style="text-align: right;">+0.495</td>
+<td style="text-align: right;">+0.505</td>
+<td>相加</td>
+</tr>
+<tr>
+<td>当前不问这个属性</td>
+<td style="text-align: right;">+0.247</td>
+<td style="text-align: right;">−0.247</td>
+<td>抵消</td>
+</tr>
+</tbody>
+</table>
+<p>这解释了为何翻号会让原先抵消的信号显现，却不能把平均信号直接换成正确率。预报是对每份静态样本真的翻号、逐行计分，再按条件质量平均。</p>
+<figure class="result-figure"><a href="assets/static_features/switch_zh.png" target="_blank" rel="noopener"><img src="assets/static_features/switch_zh.png" alt="指定翻号与随机翻号的交换任务正确率，静态估计和新训练对照" loading="lazy"></a><figcaption>图 1：同一任务，指定分组与随机翻转等量连接的对照。线段为指定操作的 95% 区间。每个训练协议使用相同的 128 个新初值。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>干预对象</th>
+<th style="text-align: right;">交换正确率</th>
+<th style="text-align: right;">95% 区间</th>
+<th style="text-align: right;">随机翻号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态 SMC</td>
+<td style="text-align: right;">67.83%</td>
+<td style="text-align: right;">67.29% 至 68.36%</td>
+<td style="text-align: right;">50.01%</td>
+</tr>
+<tr>
+<td>静态独立链</td>
+<td style="text-align: right;">67.74%</td>
+<td style="text-align: right;">67.26% 至 68.21%</td>
+<td style="text-align: right;">50.01%</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">63.45%</td>
+<td style="text-align: right;">62.18% 至 64.73%</td>
+<td style="text-align: right;">49.87%</td>
+</tr>
+<tr>
+<td>白化 SGD</td>
+<td style="text-align: right;">65.28%</td>
+<td style="text-align: right;">64.08% 至 66.49%</td>
+<td style="text-align: right;">49.99%</td>
+</tr>
+<tr>
+<td>Adam</td>
+<td style="text-align: right;">70.61%</td>
+<td style="text-align: right;">69.18% 至 72.04%</td>
+<td style="text-align: right;">49.96%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>方向预报成立，精确数值不一致。</strong> 分组想法来自前一轮实验，属于事后发现；干预规则、评分和静态预报则在这 128 个新初值训练前锁定。区间只反映同一任务上的池、链组或初值间波动，不涵盖采样偏差或换任务的变化。</p>
+<p>表内随机对照每网抽 256 次。事后再穷举每个训练网络所有同等数量的连接子集，合计 4,227,522 种。指定操作在 384 个结果中有 378 个超过各自的随机均值，但<strong>没有一个换对全部 32 行</strong>。三种训练共用初值，不等于 384 个独立起点。<a href="assets/static_features/swap.csv">干预与贡献</a> · <a href="assets/static_features/exact.csv">穷举对照</a></p>
+<h3 id="twins">原输出完全相同，干预会怎样？</h3>
+<p>还可以手工构造一对反例。两个网络原来的 32 个 logit、读出头、各层范数、每个输入对应的权重列范数、偏置范数都相同。翻转的也是同样 8 个位置。一个在交换任务上只有 50%，另一个却达到 100%。</p>
+<p>前者翻号后有 2.913 的目标信号，但共同偏移为 −3.018，所有行都落在零以下。后者信号只有 0.131，偏移为 −0.032，反而分对了。<strong>原答案和范数没有指定内部配合。</strong> 两个手工解也没有告诉我们哪一种更常见，后者是概率问题。复核脚本从参数重建这两个网络。<a href="assets/static_features/twins.csv">构造与范数</a> · <a href="assets/static_features/twins_flip.csv">翻号结果</a></p>
+<h2 id="transfer">没要求回答的属性，为什么仍然有用？</h2>
+<p>回到促成翻号实验的发现。开关要求回答第二对时，第一对的乘积在这 16 行上与正确答案无关，但在另一半输入上有用。把它和一个<strong>两边都不问</strong>的交叉乘积比较。先使用完全对称的输入和等权损失。</p>
+<p>每半表将隐藏激活矩阵 <span class="math-inline">$H$</span> 按列去均值。对一个均衡的 ±1 属性向量 <span class="math-inline">$a$</span>，用 <span class="math-inline">$R(a)=\lVert a^\top H\rVert^2/(16\lVert H\rVert_F^2)$</span> 表示沿这个属性的能量比例。下表分别对两半求值后平均，不是准确率。</p>
+<table>
+<thead>
+<tr>
+<th>群体</th>
+<th style="text-align: right;">当前需要</th>
+<th style="text-align: right;">仅另一半需要</th>
+<th style="text-align: right;">两边都不问</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未训练</td>
+<td style="text-align: right;">0.64%</td>
+<td style="text-align: right;">0.61%</td>
+<td style="text-align: right;">0.66%</td>
+</tr>
+<tr>
+<td>静态 SMC</td>
+<td style="text-align: right;">14.34%</td>
+<td style="text-align: right;">4.74%</td>
+<td style="text-align: right;">0.023%</td>
+</tr>
+<tr>
+<td>静态独立链</td>
+<td style="text-align: right;">14.21%</td>
+<td style="text-align: right;">4.54%</td>
+<td style="text-align: right;">0.030%</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">11.99%</td>
+<td style="text-align: right;">3.82%</td>
+<td style="text-align: right;">0.143%</td>
+</tr>
+<tr>
+<td>白化 SGD</td>
+<td style="text-align: right;">14.18%</td>
+<td style="text-align: right;">4.07%</td>
+<td style="text-align: right;">0.070%</td>
+</tr>
+<tr>
+<td>Adam</td>
+<td style="text-align: right;">14.76%</td>
+<td style="text-align: right;">4.35%</td>
+<td style="text-align: right;">0.064%</td>
+</tr>
+</tbody>
+</table>
+<h3 id="reweight">只改损失权重，不改答案</h3>
+<p>回到 0.7 编码。用 <span class="math-inline">$L_\lambda=\sum_i(1+\lambda c_i)\ell_i/32$</span> 将两半权重比从 1:3 调到 3:1。即使把最轻的一行分错，平均损失也至少为 <span class="math-inline">$\ln 2/64$</span>，高于 0.004。所有达标网络的答案仍然完全相同。</p>
+<p>在不问第一项的半表测第一项，反过来测第二项，记差为 <span class="math-inline">$D=R(u\mid c=-1)-R(v\mid c=+1)$</span>。差值的改变量说明内部表示怎样偏移。另把主干冻结，给这两个新问题分别用 8 行拟合线性读出，在另 8 行评价，比较两项正确率之差的改变量。以下均为 <strong>3:1 减 1:3，单位为百分点</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>群体</th>
+<th style="text-align: right;">隐藏能量差的变化</th>
+<th style="text-align: right;">换头正确率差的变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态 SMC</td>
+<td style="text-align: right;">+2.56</td>
+<td style="text-align: right;">+21.77</td>
+</tr>
+<tr>
+<td>静态独立链</td>
+<td style="text-align: right;">+2.48</td>
+<td style="text-align: right;">+19.42</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">+1.86</td>
+<td style="text-align: right;">+8.80</td>
+</tr>
+<tr>
+<td>白化 SGD</td>
+<td style="text-align: right;">+2.96</td>
+<td style="text-align: right;">+14.89</td>
+</tr>
+<tr>
+<td>Adam</td>
+<td style="text-align: right;">+4.52</td>
+<td style="text-align: right;">+34.60</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="assets/static_features/transfer_zh.png" target="_blank" rel="noopener"><img src="assets/static_features/transfer_zh.png" alt="只改变训练权重，比较隐藏能量差和新读出准确率差的变化" loading="lazy"></a><figcaption>图 2：同一个干预，两种观察尺度。右图穷举 1,296 种平衡划分，是事后追加的敏感性检验。换头与能量来自同一批网络，不算两次独立发现。</figcaption></figure>
+<p>两个读数都偏向加重的属性，但幅度不同。换头时留下的是<strong>新属性的标签</strong>，不是主干没见过的输入。另一个限制来自采样：在等权 0.7 编码下，两套静态估计的 <span class="math-inline">$D$</span> 分别为 −0.88 和 −1.88 个百分点。复制粒子会损失谱系，不复制的退火链也有缓慢漂移。差值的趋势相近，不能保证绝对水平准确。<a href="assets/static_features/tasks.csv">能量与分组</a> · <a href="assets/static_features/heads.csv">换头</a> · <a href="assets/static_features/routes.csv">采样分歧</a> · <a href="assets/static_features/drift.csv">漂移</a></p>
+<h3 id="ablation">找到特征，原网络真的在用吗？</h3>
+<p>在不问某项属性的半表，挑出与它绝对相关最强的两个单元，不看读出。将它们替换为各自在该半表的均值，在两个情境分别观察正确裕量的平均下降比例。对照单元按激活标准差和输出权重绝对值的秩匹配。</p>
+<p>静态 SMC 中，需要该属性时，选中组和匹配组分别下降 25.80% 和 13.14%；不需要时降幅分别为 0.29% 和 12.87%。普通 SGD 对应为 37.54% 和 15.62%、1.26% 和 20.63%。<strong>相对伤害的方向随情境反转</strong>，另两种训练也如此。小的平均变化不等于逐行没有影响。需要时选中组使原本正确的行翻错的比例，SMC 为 1.40%，SGD 却有 14.73%。<a href="assets/static_features/ablation.csv">逐项替换对照</a></p>
+<h2 id="selection-proof">哪些结果无需模拟就能得到？</h2>
+<p>以下两条结论都用对称输入和高斯先验。第一条解释当前任务直接需要的特征为何增强。第二条把复用单独拿出来分析，需要换成独立的新头。它们都不假设体积指数收缩，也都不能推出上面的翻号正确率。</p>
+<h3 id="target-bound">同一读出：弱特征为何很少？</h3>
+<p>在等权的原任务中，记某半表的正确标签为 <span class="math-inline">$y_i$</span>，隐藏激活为 <span class="math-inline">$h_i$</span>，令 <span class="math-inline">$s=\sum_i y_i h_i/16$</span>，<span class="math-inline">$E=\lVert s\rVert^2/16$</span>。这里不除以总激活能量，与前面的比例不同。正负两半分别记作 <span class="math-inline">$E_+,E_-$</span>。先验下每半的均值约 0.001956。可以独立给出保守界：</p>
+<div class="math-display">$$
+\Pr\{\min(E_+,E_-)\le0.008\mid L\le0.004\}&lt;10^{-100}.
+$$</div>
+<p><strong>分子。</strong> 全表达标，每一半的平均 BCE 至多 0.008。由凸性，平均正确裕量至少为 <span class="math-inline">$-\ln(\exp(0.008)-1)&gt;4.82$</span>。标签均衡，偏置抵消；给定隐藏层，按先验抽读出，平均裕量为方差 <span class="math-inline">$E$</span> 的零均值高斯。若某半的特征太弱，两半取并集，联合达标的质量至多 <span class="math-inline">$2\exp[-4.82^2/(2\times0.008)]$</span>。</p>
+<p><strong>分母。</strong> 达标本身也很罕见，不能只算分子。对每个属性，令它被问到的开关值为 <span class="math-inline">$p$</span>，输入为 <span class="math-inline">$x_i,x_j$</span>。每种符号对 <span class="math-inline">$a,b\in\{-1,+1\}$</span> 各放两份单元，白化读出权重如下，输出偏置为零：</p>
+<div class="math-display">$$
+h_{pab}=\tanh\{1.4[a x_i+b x_j-(1+pc)/2]\},\qquad
+v_{pab}=\frac{2\times 5.78\,ab}{3\tanh(1.4)-\tanh(4.2)} .
+$$</div>
+<p>这 16 个单元令每行裕量都是 5.78。白化参数范数小于 34.23。利用 tanh 的斜率至多为 1，欧氏扰动半径 <span class="math-inline">$h$</span> 内，每行 logit 改变至多 <span class="math-inline">$h\sqrt{17+(6/5)\lVert v\rVert^2}/4&lt;7.72h$</span>。所以半径 0.03 的整个 113 维球都达标。用球内最小先验密度乘体积，</p>
+<div class="math-display">$$
+\Pr(L\le0.004)\ge
+\frac{0.03^{113}\exp[-(34.23+0.03)^2/2]}{2^{113/2}\Gamma(113/2+1)}&gt;e^{-1200}.
+$$</div>
+<p>两者相除就得到上界。很弱的特征可能靠极大的读出过关，但这些配置的总质量比一个明确的小球还小得多。这是概率界，不是采样频率或显著性检验。</p>
+<h3 id="new-heads">独立读出：为什么可以有选择地复用？</h3>
+<p>现在改变实验：只用第一个情境筛选，要求回答 <span class="math-inline">$u$</span>。第二个情境用<strong>独立抽取的新头</strong>考查 <span class="math-inline">$u$</span> 或 <span class="math-inline">$v$</span>。两边只共享内容权重 <span class="math-inline">$W$</span>。因为偏置和开关权重独立同方差高斯，两个偏移向量 <span class="math-inline">$b+w$</span> 与 <span class="math-inline">$b-w$</span> 也独立同分布。</p>
+<p>给定 <span class="math-inline">$W$</span>，用 <span class="math-inline">$q_u,q_v$</span> 表示补齐局部参数和读出后各自过线的概率。记第一情境过线为 <span class="math-inline">$A_u$</span>，第二情境过线为 <span class="math-inline">$B_u$</span> 或 <span class="math-inline">$B_v$</span>，令 <span class="math-inline">$p=\mathbb E q_u&gt;0$</span>。交换两对输入列保持先验不变，因此 <span class="math-inline">$\mathbb E q_u^2=\mathbb E q_v^2$</span>。条件独立给出</p>
+<div class="math-display">$$
+\Pr(B_u\mid A_u)-\Pr(B_v\mid A_u)
+=\frac{\mathbb E[q_u^2-q_uq_v]}p
+=\frac{\mathbb E[(q_u-q_v)^2]}{2p}.
+$$</div>
+<p>右边在这里严格为正：仅让内容权重读取第一对输入，上面的四种符号组合足以实现 <span class="math-inline">$u$</span>，却不能区分 <span class="math-inline">$v$</span> 的相反标签。只要门槛在 0 和 <span class="math-inline">$\ln 2$</span> 之间，就有 <span class="math-inline">$q_u&gt;0=q_v$</span>。固定其余变量，连续输出偏置恰好落在 BCE 等值线上的概率为零，故条件概率随内容权重连续。差异在整个正质量邻域内成立。</p>
+<p>第一次筛选偏向容易接上这类头的主干，第二个新头因此受益。若完全不共享主干，或只比较读出反号对称下的正反标签，优势会消失。<strong>这是条件可行概率的差，不是少样本正确率。</strong> 前面的共用头实验同时约束两个情境，不能套用这条独立性。</p>
+<h2 id="joint">MNIST：拿掉分类头看得见的方向</h2>
+<p><a href="static-volume.html#mnist">上一组 MNIST 实验</a>比较的是正常分类与未训练先验。这里固定图像，分别使用真标签和一次固定置乱的标签，问<strong>仅改变要学的任务，哪些图像在隐藏层中变得更相似？</strong></p>
+<p>训练用 1,000 张图，每类 100 张。网络为 784→256→10 的 tanh，两层权重和偏置的高斯标准差为 1/28 和 1/16，训练平均交叉熵（CE）门槛为 0.05。静态侧复用独立的整网哈密顿蒙特卡洛链，在新的 500 张未见图上重新计算。训练侧用 32 个独立区组，每组交叉 2 个初值与 2 种批序、3 种训练协议、2 套标签，共 768 个网络。分层 SGD 将隐藏层学习率乘以 256/784；这里的两种 SGD 都有 0.9 动量。</p>
+<h3 id="nullspace">为什么剩下 238 维？</h3>
+<p>每个分类头有 10 个分数，但同时加一个常数不会改变类别概率，最多只有 9 个独立的分数差方向。对一对真标签和置乱标签的网络，取两个头这些方向的并集所张成的空间。在这里维数为 18。将两张隐藏表都投影到共同的正交补，留下 256 − 18 = 238 维。沿这里的方向改变激活，两个固定头都读不出类别分数差的改变。<strong>这不等于剩余表示不含类别信息。</strong></p>
+<p>记投影为 <span class="math-inline">$P$</span>，用 <span class="math-inline">$J$</span> 对图像去均值。每一对网络各自产生一张变化图，最后才对网络求平均：</p>
+<div class="math-display">$$
+\Delta=\frac{1}{256}J\left(H_{\rm true}P H_{\rm true}^\top-H_{\rm perm}P H_{\rm perm}^\top\right)J .
+$$</div>
+<p>每个格子是一对图片，不用对齐不同网络里的单元。把 500 × 500 张量展平取余弦，比较的是变化方向，既不是准确率，也不是被解释的方差比例。</p>
+<figure class="result-figure"><a href="assets/static_features/geometry_zh.png" target="_blank" rel="noopener"><img src="assets/static_features/geometry_zh.png" alt="静态与训练均值的方向相似度，以及去除模板后仍保留的方向" loading="lazy"></a><figcaption>图 3：同一批未见图片，分别看共同正交补与再扣掉三个简单模板后的结果。两次训练之间的相似度和群体均值之间的相似度不能直接互换。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>比较量</th>
+<th style="text-align: right;">SGD</th>
+<th style="text-align: right;">分层 SGD</th>
+<th style="text-align: right;">Adam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>两次独立训练，方向余弦</td>
+<td style="text-align: right;">0.657</td>
+<td style="text-align: right;">0.690</td>
+<td style="text-align: right;">0.566</td>
+</tr>
+<tr>
+<td>静态均值对单次训练</td>
+<td style="text-align: right;">0.743</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.652</td>
+</tr>
+<tr>
+<td>静态均值对训练均值</td>
+<td style="text-align: right;"><strong>0.913</strong></td>
+<td style="text-align: right;"><strong>0.942</strong></td>
+<td style="text-align: right;"><strong>0.863</strong></td>
+</tr>
+<tr>
+<td>简单基准：负先验核对训练均值</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">0.852</td>
+</tr>
+<tr>
+<td>再扣模板后，两种均值的余弦</td>
+<td style="text-align: right;">0.679</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.506</td>
+</tr>
+<tr>
+<td>原变化图的均值之差 / 训练均值范数</td>
+<td style="text-align: right;">41.2%</td>
+<td style="text-align: right;">34.3%</td>
+<td style="text-align: right;">53.6%</td>
+</tr>
+</tbody>
+</table>
+<p>分层 SGD 的简单基准已经达到 0.931。所以还要把中心化先验核、对角线和类别块三个模板从两边分别扣除。剩下的对应依旧可测，但小得多。<a href="assets/static_features/geometry.csv">群体、单次与跨协议对照</a></p>
+<h3 id="replication">相似和偏差都能复现</h3>
+<ul>
+<li>以区组为独立单位。原图和扣模板后的图，三种协议各有 32/32 组与静态预测内积为正。按单侧符号检验、9 项 Holm 校正，<span class="math-inline">$p\approx2.10\times10^{-9}$</span>。检验的是方向，不是两个分布相等。<a href="assets/static_features/counts.csv">区组检验</a></li>
+<li>在每个数字内部打乱图片的对应关系，同时移动行和列并去掉对角线。6 项比较各做 9,999 次，没有一次达到原值；加一修正并做 Holm 校正后均为 <span class="math-inline">$p=0.0006$</span>。这说明对应细到同一数字的不同图像，但不能排除更复杂的输入几何。<a href="assets/static_features/permutation.csv">置换检验</a></li>
+<li>用前 16 组定出训练偏离静态预测的方向，后 16 组全部沿同一方向偏离。即便去掉纯放缩，三种协议也仍为 16/16。静态链误差、先验、配对和训练路径都可能参与。以上只检验这一份训练集和一次标签置乱。<a href="assets/static_features/offsets.csv">偏差复核</a></li>
+</ul>
+<h2 id="path">真实训练的差异在哪里？</h2>
+<p>在同一批小批量训练中，固定主干换一个统一的线性读出，普通 SGD 的数字识别率为 89.08%，静态样本为 84.69%；换成数字内部的六项笔迹属性，前者为 84.65%，后者为 87.60%。差别主要出现在墨迹重心的位置上。某个用途上更好，不等于所有信息都保留得更多。<a href="assets/static_features/usefulness.csv">功能对照和区间</a></p>
+<h3 id="full-batch">排除批次顺序再比较</h3>
+<p>另做一项全批对照。用相同的 32 个初值和整份数据，不做微调。将前后程分界设在 CE 0.30，终点对齐到 0.05。R 让隐藏层与输出层步长同为 0.05；W 只将隐藏层步长乘以 256/784。WW 与 RR 表示前后程都用同一设置，均无动量。最后一行在 R 上另加 0.9 动量。</p>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th style="text-align: right;">隐藏层类别能量</th>
+<th style="text-align: right;">冻结主干换头</th>
+<th style="text-align: right;">原头测试</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态群体</td>
+<td style="text-align: right;">33.61%</td>
+<td style="text-align: right;">84.69%</td>
+<td style="text-align: right;">88.67%</td>
+</tr>
+<tr>
+<td>WW</td>
+<td style="text-align: right;">34.17%</td>
+<td style="text-align: right;">85.04%</td>
+<td style="text-align: right;">89.09%</td>
+</tr>
+<tr>
+<td>RR</td>
+<td style="text-align: right;">38.67%</td>
+<td style="text-align: right;">86.59%</td>
+<td style="text-align: right;">89.36%</td>
+</tr>
+<tr>
+<td>R 加动量</td>
+<td style="text-align: right;">44.80%</td>
+<td style="text-align: right;">88.77%</td>
+<td style="text-align: right;">89.53%</td>
+</tr>
+</tbody>
+</table>
+<p>类别能量比较两批未见图上同一数字的中心化隐藏均值，用总能量归一化。新头用 500 张支持图拟合、另 500 张评价；原头用 10,000 张官方测试图。只在列内比较。固定后程为 R 或 W，早期使用 R 仍分别提高换头正确率 0.74 或 0.89 个百分点。<a href="assets/static_features/branches.csv">各路径</a> · <a href="assets/static_features/effects.csv">配对比较</a></p>
+<figure class="result-figure"><a href="assets/static_features/path_zh.png" target="_blank" rel="noopener"><img src="assets/static_features/path_zh.png" alt="不同路径的隐藏类别能量与硬分类错误中的均值项和分歧项" loading="lazy"></a><figcaption>图 4：左图问主干多大程度上突出数字类别。右图将单个模型的错误率拆成两部分。类别结构更强、单个模型更准、群体平均判断更好是不同命题。</figcaption></figure>
+<p>对一张图，令 <span class="math-inline">$Z$</span> 是一次硬分类的独热向量，<span class="math-inline">$e$</span> 是真类别，<span class="math-inline">$p=\mathbb E Z$</span> 为投票频率，<span class="math-inline">$Z'$</span> 为独立抽取的另一份判断。展开平方有</p>
+<div class="math-display">$$
+\Pr(Z\ne e)=\tfrac12\lVert p-e\rVert^2+\tfrac12\Pr(Z\ne Z').
+$$</div>
+<p>RR 相对静态的单模型正确率高 0.69 个百分点。按上述分解，分歧项改善 1.02 个点，均值项反而变差 0.33 个点。同取 16 票，正确率差缩至约 0.21 个点。这是差异的位置，不是因果证明。<a href="assets/static_features/breakdown.csv">误差分解</a> · <a href="assets/static_features/votes.csv">等票数比较</a></p>
+<h3 id="bridge">和连通器的联系</h3>
+<p>把训练图的 10 个数字均值扣掉总均值，得到 9 维<strong>输入</strong>子空间。它与前面剔除分类头的<strong>隐藏</strong>空间不同。静态先验中，隐藏权重在这 9 维的平均平方范数为 2.939；条件化到 CE 0.05 后为 6.411。用<a href="static-volume.html#response">连通器的尺度响应</a>从损失边界另算同一项，得到 6.412。这核对了由任务选择特征的压力关系，不是又一次独立的准确率预报。<a href="assets/static_features/pressure.csv">方向压力</a></p>
+<h2 id="checks">这组证据支持什么？</h2>
+<p><strong>静态视角的价值，是能在不指定优化路径时研究特征为何出现、哪些计算可以复用，并提出能在训练网络上动手检验的解释。</strong> 特征是否存在、网络是否使用、换任务后是否有用，三者需要不同的证据。五位实验和 MNIST 都没有证明训练按静态测度采样，也没有证明优化器的影响普遍可以忽略。</p>
+<p><a href="assets/static_features/evidence.zip">下载 19 张统计表、字段说明和复核脚本</a> · <a href="assets/static_features/guide_zh.md">数据说明</a>。解压后运行 <code>python check.py</code>，用 NumPy 和 SciPy 重建两组手工网络，核对概率界、干预对照、均值和统计检验。<code>python figures.py</code> 另需 Matplotlib 和中文字体，可重绘 4 组图。包内不含手写图像、训练权重或采样链，不能从汇总表重做训练和原始置换。</p>
+<p>本页由 AI 根据 2026 年 12 月 20 日的研究记录和结果表整理，待作者审阅。<a href="static-volume.html">静态体积与内部实现</a> · <a href="theory-core.html">理论核心</a> · <a href="research-updates-latest.html">研究进展</a></p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

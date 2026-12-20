@@ -19,7 +19,7 @@ from site_updates_20261123 import NEW_EXPERIMENTS
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 EXPECTED_EXPERIMENT_COUNT = 38 + len(NEW_EXPERIMENTS)
-EXPECTED_PAGE_COUNT = 132 + 2 * (1 + len(NEW_EXPERIMENTS)) + 2  # 静态体积独立专题
+EXPECTED_PAGE_COUNT = 132 + 2 * (1 + len(NEW_EXPERIMENTS)) + 4  # 两个独立双语专题
 NOVEMBER_FILENAMES = {
     "research-updates.html", "interpretation-update.html",
     "update-geometry.html", "update-scaffolding.html", "update-consensus.html",
@@ -198,6 +198,11 @@ def validate_extension_sources(errors: list[str]) -> None:
     source_pairs = [(slug, october_extension_paths(slug)) for slug in OCTOBER_EXTENSIONS]
     source_pairs.append(("AIT主线", (ROOT / "ait_connections_zh.md", ROOT / "ait_connections_en.md")))
     source_pairs.append(("静态体积专题", (ROOT / "static_volume_zh.md", ROOT / "static_volume_en.md")))
+    source_pairs.append(("静态特征专题", (ROOT / "static_features_zh.md", ROOT / "static_features_en.md")))
+    source_pairs.append(("双下降", (ROOT / "width_double_descent_zh.md", ROOT / "width_double_descent_en.md")))
+    for stem in ("static_volume", "static_features"):
+        directory = ROOT / "assets" / stem
+        source_pairs.append((f"{stem} 数据说明", (directory / "guide_zh.md", directory / "guide_en.md")))
     for slug, paths in source_pairs:
         if not all(path.is_file() for path in paths):
             errors.append(f"{slug}: 缺少本轮完整双语增补。")
@@ -529,45 +534,72 @@ def validate_november_publication(errors: list[str], parsed: dict[Path, PagePars
                 errors.append(f"{page}: 11月增补链接不完整或语言错误。")
 
 
-def validate_static_volume(errors: list[str], parsed: dict[Path, PageParser]) -> None:
-    from build_site import VOLUME_CHECKS, VOLUME_FIGURES, VOLUME_TABLES
+def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -> None:
+    from build_site import READER_ASSETS, STUDIES, STUDY_DATE, STUDY_SUPPORT
 
-    info = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8")).get("static_volume", {})
-    expected = {"zh-CN": "static-volume.html", "en": "en/static-volume.html"}
-    sections = {"plateau", "representation-cost", "kl-split", "readout-geometry", "slope-forecast", "pressure", "mnist"}
-    if info.get("entry") != expected or info.get("evidence") != "assets/static_volume/evidence.zip":
-        errors.append("静态体积专题的 manifest 入口或复核包路径有误。")
-    for locale, path in expected.items():
-        target = (SITE / path).resolve()
-        lang = locale[:2]
-        parser = parsed.get(target)
-        if not parser or len(parser.images) != 3 or not sections <= set(parser.ids):
-            errors.append(f"静态体积专题缺少图或核心章节：{target}")
+    manifest = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8"))
+    sections = {
+        "static_volume": {"plateau", "representation-cost", "kl-split", "readout-geometry",
+                          "slope-forecast", "pressure", "mnist", "sharing-model", "resources",
+                          "cnn-window", "five-bit", "cost-shares", "ordering", "duel-depth", "transfer-map"},
+        "static_features": {"switch", "twins", "transfer", "ablation", "selection-proof",
+                            "target-bound", "new-heads", "joint", "nullspace", "path", "bridge"},
+    }
+    for stem, (tables, plots) in STUDIES.items():
+        info = manifest.get(stem, {})
+        filename = stem.replace("_", "-") + ".html"
+        expected = {"zh-CN": filename, "en": f"en/{filename}"}
+        package = f"assets/{stem}/evidence.zip"
+        if info.get("entry") != expected or info.get("evidence") != package or info.get("date") != STUDY_DATE:
+            errors.append(f"{stem}: 专题入口、日期或复核包路径有误。")
+        for locale, path in expected.items():
+            target = (SITE / path).resolve()
+            lang = locale[:2]
+            prefix = "../" if lang == "en" else ""
+            reader = parsed.get(target)
+            if not reader or not sections[stem] <= set(reader.ids):
+                errors.append(f"缺少专题或核心章节：{target}")
+                continue
+            if reader.images != [f"{prefix}assets/{stem}/{plot}_{lang}.png" for plot in plots]:
+                errors.append(f"专题插图内容、顺序或语言有误：{target}")
+            if not {prefix + package, f"{prefix}assets/{stem}/guide_{lang}.md"} <= set(reader.hrefs):
+                errors.append(f"缺少复核包或字段说明链接：{target}")
+            for name in ("index.html", "theory-core.html", "research-updates-latest.html",
+                         "static-features.html" if stem == "static_volume" else "static-volume.html"):
+                entry = target.parent / name
+                if entry not in parsed or target not in html_targets(entry, parsed[entry]):
+                    errors.append(f"{entry} 缺少专题入口 {filename}。")
+            name = f"{stem}_{lang}.md"
+            public = SITE / "source_docs" / lang / name
+            if not public.is_file() or not filecmp.cmp(public, ROOT / name, shallow=False):
+                errors.append(f"专题源稿未同步：{public}")
+
+        published = SITE / "assets" / stem
+        allowed = set(READER_ASSETS[stem])
+        whitelist = set(tables + STUDY_SUPPORT)
+        if not published.is_dir() or {p.name for p in published.iterdir()} != allowed | {"evidence.zip"}:
+            errors.append(f"{stem}: 专题公开文件与白名单不一致。")
             continue
-        if any(not url.endswith(f"_{lang}.png") for url in parser.images):
-            errors.append(f"专题图表语言有误：{target}")
-        for name in ("index.html", "theory-core.html", "research-updates-latest.html"):
-            entry = target.parent / name
-            if entry not in parsed or target not in html_targets(entry, parsed[entry]):
-                errors.append(f"{entry} 缺少静态体积专题入口。")
-        name = f"static_volume_{lang}.md"
-        public = SITE / "source_docs" / lang / name
-        if not public.is_file() or not filecmp.cmp(public, ROOT / name, shallow=False):
-            errors.append(f"专题源稿未同步：{public}")
+        with zipfile.ZipFile(SITE / package) as archive:
+            if sorted(archive.namelist()) != sorted(whitelist):
+                errors.append(f"{stem}: 专题复核包文件与白名单不一致。")
+                continue
+            for name in allowed:
+                original = (ROOT / "assets" / stem / name).read_bytes()
+                if (published / name).read_bytes() != original or (name in whitelist and archive.read(name) != original):
+                    errors.append(f"{stem}: 专题文件未同步：{name}")
 
-    published = SITE / "assets" / "static_volume"
-    whitelist = set(VOLUME_TABLES + VOLUME_CHECKS)
-    if not published.is_dir() or {p.name for p in published.iterdir()} != whitelist | set(VOLUME_FIGURES) | {"evidence.zip"}:
-        errors.append("专题公开文件与白名单不一致。")
-        return
-    with zipfile.ZipFile(published / "evidence.zip") as archive:
-        if sorted(archive.namelist()) != sorted(whitelist):
-            errors.append("专题复核包文件与白名单不一致。")
-            return
-        for name in whitelist | set(VOLUME_FIGURES):
-            original = (ROOT / "assets" / "static_volume" / name).read_bytes()
-            if (published / name).read_bytes() != original or (name in whitelist and archive.read(name) != original):
-                errors.append(f"专题文件未同步：{name}")
+    for lang_root in (SITE, SITE / "en"):
+        for src, dst in (
+            ("experiments/e34.html", "../static-volume.html#duel-depth"),
+            ("post-upload-e34.html", "static-volume.html#duel-depth"),
+            ("experiments/e38.html", "../width-double-descent.html#width-concentration"),
+            ("width-double-descent.html", "static-volume.html#resources"),
+            ("theory-core.html", "static-volume.html#ordering"),
+        ):
+            entry = (lang_root / src).resolve()
+            if entry not in parsed or dst not in parsed[entry].hrefs:
+                errors.append(f"缺少支线链接：{entry} -> {dst}")
 
 
 def main() -> int:
@@ -585,7 +617,7 @@ def main() -> int:
         errors.append(f"预期 {EXPECTED_PAGE_COUNT} 个 HTML 页面，实际 {len(pages)} 个。")
     validate_november_manifest(errors)
     validate_november_publication(errors, parsed)
-    validate_static_volume(errors, parsed)
+    validate_static_studies(errors, parsed)
 
     required = [
         SITE / "index.html",
@@ -801,6 +833,7 @@ def main() -> int:
         (SITE / "complexity-methods.html", SITE / "en" / "complexity-methods.html"),
         (SITE / "ait-connections.html", SITE / "en" / "ait-connections.html"),
         (SITE / "static-volume.html", SITE / "en" / "static-volume.html"),
+        (SITE / "static-features.html", SITE / "en" / "static-features.html"),
         (SITE / "experiments" / "index.html", SITE / "en" / "experiments" / "index.html"),
         (SITE / "post-upload.html", SITE / "en" / "post-upload.html"),
         (SITE / "post-upload-mdl.html", SITE / "en" / "post-upload-mdl.html"),
