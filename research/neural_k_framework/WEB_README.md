@@ -25,7 +25,14 @@ site/index.html
 - `site/research-updates.html`：2026-10-27之后的工作总览，连接五组新证据报告；
 - `site/interpretation-update.html`：测度、末层缩放、幅度正则、复杂度与预测之间的概念修订；
 - `site/update-*.html`：几何、辅助监督、共识、训练控制与相关工作五个专题；
-- `site/en/`：对应英文版本；当前共142个中英文HTML页面，每页可切换语言并保持当前页面。
+- `site/epilogue.html`：从神经网络的压缩能力到大语言模型的智能，标为机制假说；
+- `site/en/`：对应英文版本；当前共144个中英文HTML页面，每页可切换语言并保持当前页面。
+
+2026-12-21 收尾：`epilogue_{zh,en}.md` 是双语结语，对应 `site/epilogue.html` 与 `site/en/epilogue.html`，不新增实验编号。算法信息论页 `#neural-dialects` 与 `#parity-construction` 补充了神经表示与规模例子。首页、理论核心和静态体积页 `#derivations` 标明数学形式化与作者审阅范围。
+
+静态体积与静态特征学习两个专题现分别有 43 和 24 张表。`static-volume.html#shared-feasibility` 区分外部相关性界、项目推导与小网络测量；`static-features.html#complements` 和 `#same-sign` 给出联合关系和读出控制。更新资料从原始研究表中选列，包含事后对照与告警说明，不包含内部聊天或工作目录。
+
+`static-volume.html#logic-gates` 补充可微逻辑门（DLGN）对照和一组双语图，`ait-connections.html#useful-bias` 讨论偏好的适用范围。复核包中的 `gate_rules.csv`、`gate_windows.csv`、`gate_votes.csv` 对应同题对照、精度和投票读出。`check.py` 可独立枚举三门树与五门网络，连续部分只核验公开汇总。
 
 2026-12-20 的两个独立专题由 `static_volume_{zh,en}.md`、`static_features_{zh,en}.md` 生成，不占实验编号。首页、最新进展和理论核心均有入口。E34 链接到等预算换边的规则对决，E38 链接到双下降页的半径与宽度补充。
 
@@ -66,6 +73,7 @@ python validate_site.py
 `validate_site.py`检查：
 
 - 当前中英文 HTML 页面是否齐全；
+- 结语的双语源稿、语言切换、清单、理论入口和数学推导分工说明是否齐全；
 - 本地链接、图片、脚本和页内锚点是否存在；
 - 实验索引是否包含 40 张卡片；
 - 静态体积与静态特征学习两个专题的入口与互链、章节、图表语言与顺序、双语源稿、公开复核包内容，以及 E34、E38 支线锚点是否一致；

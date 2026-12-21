@@ -39,6 +39,9 @@
 <ul>
 <li><a href="#1-三个简单因素">1 三个简单因素</a><ul>
 <li><a href="#relative-simplicity">需要所有规则排成同一个顺序吗？</a></li>
+<li><a href="#neural-dialects">神经网络的“方言”：翻译发生在哪里？</a></li>
+<li><a href="#useful-bias">有简单性偏置，为什么还要问它有没有用？</a></li>
+<li><a href="#parity-construction">一个尺度例子：奇偶与整数模 3</a></li>
 </ul>
 </li>
 <li><a href="#2-训练集是研究对象">2 训练集是研究对象</a><ul>
@@ -70,7 +73,8 @@
           <h1>神经网络泛化与算法信息论</h1>
           <p class="article-description">从丰富表示、简单性偏置与精度调节，连接复杂度、共享结构、信息增益和数据量相变。</p>
         </header>
-        <div class="article-body"><p>2026-12-08 补充：<a href="#deep-ensemble-prediction">单次训练与 Deep Ensemble 的混合预测</a>。本次增加解释与文献联系，不报告新实验。</p>
+        <div class="article-body"><p>2026-12-21 补充：<a href="#neural-dialects">神经网络的方言</a> · <a href="#useful-bias">什么样的偏好有用？</a> · <a href="#parity-construction">奇偶与整数模 3 的构造</a> · <a href="epilogue.html">结语：从压缩到语言智能</a>。</p>
+<p>2026-12-08 补充：<a href="#deep-ensemble-prediction">单次训练与 Deep Ensemble 的混合预测</a>。本次增加解释与文献联系，不报告新实验。</p>
 <p>2026-11-10 修订：<a href="#hard-function-resolution">多观察一个输入，怎样细分 hard function</a>；<a href="#levin-temperature">固定训练集后，降温怎样改变 Levin 类比</a>。这次澄清解释，不报告新实验。此前的实验证据和负结果见<a href="research-updates.html">本轮总览</a>；表示、测度与训练动力学的区别见<a href="interpretation-update.html">概念澄清</a>。</p>
 <p><strong>神经网络为什么能起作用，可以先从少数因素理解：它能表示丰富的函数，参数实现对这些函数并不一视同仁，数据与输出要求又能进一步筛选实现。可复用的解释一旦获得优势，就能支持大量未被逐条提供的预测。</strong></p>
 <p>算法信息论（AIT）把描述长度、生成概率与共享信息联系起来。本研究在具体神经系统中测量这些关系：哪些函数占有较大实现质量，连续输出要求如何改变它们的相对优势，以及这种静态分布能在多大范围内预测实际训练。</p>
@@ -87,6 +91,35 @@
 <p><strong>不必。</strong> 可以把学习过程拆成编码、满足训练约束、在兼容解释间形成偏好、解码四个环节。这是分析上的区分，不是四个依次执行的训练阶段。能复用哪些操作，取决于架构和编码。换一种语言，两条结构不同的规则可以换序。这里借用 Kolmogorov 复杂度在归纳中的作用：让可复用的描述同逐条补记例外竞争。神经成本不需要在数值上逼近通用机的最短程序长度。</p>
 <p>例如，限定只比较两条事先固定的规则。若它们在真实输入分布上有比例 <span class="math-inline">$\delta$</span> 的分歧，其中一条生成无噪声标签，独立抽 <span class="math-inline">$n$</span> 题后，另一条仍能逐题答对的概率是 <span class="math-inline">$(1-\delta)^n$</span>。分歧越大，错误偏好越容易被数据纠正；分歧很小时，选错这一对中的规则对同分布准确率的影响也小。大量竞争者、观测噪声或未覆盖的测试区域会改变判断，重复两者都同意的题不能解决分歧。</p>
 <p>所以需要检验的是：事先固定一把独立的描述标尺，收紧要求时，按合格参数所占体积加权的<strong>平均复杂度</strong>是否下降？<a href="theory-core.html#weighted-contraction">体积加权的协方差</a>给出均值下降的条件；<a href="update-geometry.html#order-stability">完整目标的排序复核</a>回答不同精度下次序是否稳定。两者都不能单独保证对外部世界作出正确预测。</p>
+<h3 id="neural-dialects">神经网络的“方言”：翻译发生在哪里？</h3>
+<p>假设两个任务只差输出取反。若读出权重和偏置可同时反号，测度关于这一操作对称，二元交叉熵在标签和 logit 一起翻转时不变。于是每个门槛下，两项任务的达标参数都能一一配对，<strong>整张表改了答案，体积成本却没有增加</strong>。反过来，只改一行可能就要辨认一个例外。转换的精细程度不能用改了多少行衡量，要看还需独立调准哪些关系。</p>
+<p>这也是为什么不必给每张网络指定一个“翻译器”子网。形成表示时，网络可以一边变换编码，一边完成任务。某层的输出可以同时服务许多样本和多个读出。把同一个变量换一种表示，有时会增加前段负担而减少后段负担；<a href="static-volume.html#shared-feasibility">连通器分析</a>问这些调整能否一起做到，<a href="static-features.html#same-sign">同号交换</a>则能区分只保住答案和仍能保住精度。</p>
+<p>连续参数让这种细调成为可能，却不保证它便宜。给每个输入单独配一个独立同分布、对称的实数 logit，能表达任何布尔表，而且每个方向都可微。翻转任意一组 logit 的符号还保持先验，所以<strong>所有目标都同价</strong>。通用拟合只回答“能不能”；只有当共享计算让一整批参数同时满足多行要求，才可能保留压缩优势。找到一个孤立的短实现并不足够。</p>
+<p>我们把不同架构比作方言，是想问它们能否以各自的方式保留这种优势。人类的短描述和网络的大体积实现，可能利用了同一批重复、局部、对称和可组合的结构。它们不必对每一对任务排出相同的顺序。这也不是把通用机的常数翻译开销直接移植给有限网络。</p>
+<h3 id="useful-bias">有简单性偏置，为什么还要问它有没有用？</h3>
+<p>假如一个系统总是很容易输出常数，它的偏好可以很强，却未必有助于识别图像或理解语言。真正有用的是：<strong>面对不同任务，它能否反复让那些抓住数据共性的实现，比逐条记录更经济？</strong> 这里的“通用”说的是偏好的适用范围，和能否拟合任意一张表是两个问题。</p>
+<p>Wilson 在 <a href="https://proceedings.mlr.press/v267/wilson25a.html" target="_blank" rel="noopener">ICML 2025 的立场论文</a>中用软归纳偏置联系多类模型的泛化现象：保留丰富的候选，同时偏好其中较简单且符合数据的解。他在<a href="https://arxiv.org/pdf/2503.02113#page=11" target="_blank" rel="noopener">第 8.1、8.2 节</a>又单独讨论了神经网络学习表示的效率，以及这些表示跨任务的适用性。下面是本研究的机制假说，不是该论文的结论。</p>
+<p><strong>分布式表示让一份特征可以有多种用途，分布式计算让几项任务可以只共享其中几步。</strong> 例如，两项判断都需要一条边界的位置，却只在其中一项需要它的方向。网络可以共用定位计算，再以不同权重组合后续特征。丰富的表示能力提供替代方案，连续参数允许细调共享程度，而不必把整个中间结果原样复制或完全弃用。如果许多实现都能保住这份复用，少数独立调整就可能满足大量约束。实际训练能否找到它们，还取决于优化方法和预算。</p>
+<p><a href="static-volume.html#logic-gates">逻辑门对照</a>把这几件事分开了。离散门还没有优化，就已经会偏向适合接线的规则；可微且能表示所有表的固定路由系统却可以完全无偏。因而可微性既不是静态偏好存在的必要条件，也不单独保证偏好有用。门的基本操作有多少种，同样不能直接推出大任务上需要多少参数。</p>
+<p>这给 Neural K 留下一个比拟合能力更强、又比逼近 Kolmogorov 复杂度更弱的检验：<strong>换一批有共同结构的新任务，能否仍然让可复用的解释比逐项记忆占有更大的达标质量？</strong> 若只在预先配好接线的例子里成立，证明的只是局部偏好。下一个构造说明，某条规则在小网络里很贵，和它在规模扩大后相对随机表有优势，可以同时成立。</p>
+<h3 id="parity-construction">一个尺度例子：奇偶与整数模 3</h3>
+<p><strong>以下是本项目的构造性推导，不是新的 SMC 排名。</strong> 取 <span class="math-inline">$n$</span> 个二值输入，<span class="math-inline">$N=2^n$</span> 行等权，单输出、宽度 <span class="math-inline">$n$</span> 的单隐藏层 ReLU，含偏置，所有实参数独立标准高斯。固定平均 BCE 门槛 <span class="math-inline">$0&lt;\epsilon&lt;\ln 2$</span>，损失按 nat。这里只比较 <span class="math-inline">$K_\epsilon(f)=-\log_2 V_f(\epsilon)$</span>，不是局部斜率。<a href="static-volume.html#derivations">推导分工和审阅状态</a>；本节的推导也待作者完整复核。</p>
+<p>奇偶只需知道 1 的个数。二进制整数以最低位为 <span class="math-inline">$i=0$</span>，因为 <span class="math-inline">$2^i\equiv(-1)^i\pmod 3$</span>，判断余数是否为某个指定值，只需知道交替和。把交替和平移一个已知整数后，两题分别只用下列一个量：</p>
+<div class="math-display">$$
+s_{\rm par}=\sum_{i=0}^{n-1}x_i,\qquad
+s_{\rm mod}=\sum_{i\ {\rm even}}x_i+\sum_{i\ {\rm odd}}(1-x_i).
+$$</div>
+<p>两个量都只有 <span class="math-inline">$n+1$</span> 种取值。给每个整数点指定正确符号的分数 <span class="math-inline">$g(j)\in\{-m,m\}$</span>，选只依赖门槛的常数 <span class="math-inline">$m$</span> 使 <span class="math-inline">$\ln(1+e^{-m/2})&lt;\epsilon$</span>。在相邻点之间作直线插值，初始斜率和随后各次斜率变化记为 <span class="math-inline">$d_j$</span>，都有 <span class="math-inline">$|d_j|\le4m$</span>。于是</p>
+<div class="math-display">$$
+g(s)=g(0)+\sum_{j=0}^{n-1}\sqrt n\,d_j\,{\rm ReLU}\!\left(\frac{s-j}{\sqrt n}\right).
+$$</div>
+<p>关键是这附近还容得下多少解。上式的参数总平方长度为 <span class="math-inline">$O(n^2)$</span>。若每个参数各动至多 <span class="math-inline">$c n^{-3}$</span>，隐藏层每个预激活的改变量至多 <span class="math-inline">$(n+1)c n^{-3}$</span>。ReLU 不放大这个偏差，乘回读出、计入读出自身扰动并对 <span class="math-inline">$n$</span> 项求和，最坏输出变化为 <span class="math-inline">$O_m(c/\sqrt n)$</span>。取足够小的固定 <span class="math-inline">$c$</span>，所有行仍有至少 <span class="math-inline">$m/2$</span> 的正确裕量。用这个 <span class="math-inline">$O(n^2)$</span> 维小盒的体积乘盒内最低高斯密度，得 <span class="math-inline">$K_\epsilon(f)=O_\epsilon(n^2\log n)$</span> 的上界。构造用同一总和解释许多行，不需要给每一行单配一个修正。</p>
+<p>对照是均匀随机选一张完整布尔表 <span class="math-inline">$Y$</span>。固定任意网络参数，按各行预测概率相乘，所有表的概率之和为 1；达标表的概率各至少为 <span class="math-inline">$e^{-N\epsilon}$</span>。先数表再对参数积分，即使不同表的达标集合重叠，也有</p>
+<div class="math-display">$$
+\sum_f V_f(\epsilon)\le e^{N\epsilon},\qquad
+\Pr\{K_\epsilon(Y)\le k\}\le 2^{k-N(1-\epsilon/\ln 2)}.
+$$</div>
+<p>所以在这个网络族里，两类规则即使在小表上费力，尺度足够大时仍比绝大多数随机表便宜。这个结论同时让任务规模和网络资源增长，没有断言在固定任务上加宽会单调改善排序，也没有给出实用的交叉点、优化时间或样本需求。对更广的架构，<strong>能否保留压缩优势</strong>仍是待检验的猜想。</p>
 <h2 id="2-训练集是研究对象">2 训练集是研究对象</h2>
 <p>固定训练集，研究的是满足其要求的参数区域，以及不同完整函数在其中分别占有多少质量。质量较大的候选更常出现，不意味着每次训练都确定地选择最大质量函数。SMC静态分布与SGD、Adam、STP结果的对应，是需要检验的经验关系。</p>
 <p><strong>“最简单”首先是指能解释训练集，不是指已经找到了真实规则。</strong> 先固定描述规则的方式，再问：给定这些输入，怎样用最短的规则给出所有已见标签？例如，真实规则是 <span class="math-inline">$y=a\land b$</span>，训练集却只见过 <span class="math-inline">$b=1$</span> 的输入。此时 <span class="math-inline">$y=a$</span> 就能解释全部标签。加强简单性偏置不能补出缺失的证据；新增一条 <span class="math-inline">$a=1,b=0,y=0$</span> 的样本，却能直接排除这个解释。</p>

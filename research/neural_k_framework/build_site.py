@@ -33,19 +33,22 @@ VOLUME_TABLES = (
     "stress.csv", "normalization.csv", "five.csv", "cnn.csv", "cnn_steps.csv", "cnn_integral.csv",
     "order.csv", "completions.csv", "duels.csv", "pairing.csv",
     "radii.csv", "width.csv", "equivalent.csv",
+    "coordination.csv", "adoption.csv", "edge_powers.csv", "coverage.csv", "mixing.csv",
+    "gate_rules.csv", "gate_windows.csv", "gate_votes.csv",
 )
 FEATURE_TABLES = (
     "tasks.csv", "heads.csv", "routes.csv", "drift.csv", "ablation.csv",
     "swap.csv", "exact.csv", "twins.csv", "twins_flip.csv",
     "geometry.csv", "counts.csv", "permutation.csv", "offsets.csv",
     "usefulness.csv", "branches.csv", "effects.csv", "breakdown.csv", "votes.csv", "pressure.csv",
+    "complements.csv", "ring.csv", "ring_subsets.csv", "reconnections.csv", "unit_swap.csv",
 )
 STUDY_SUPPORT = ("check.py", "figures.py", "guide_zh.md", "guide_en.md")
-STUDY_DATE = "2026-12-20"
+STUDY_DATE = "2026-12-21"
 # 一个专题对应中英两页。压缩包只收入数据、字段说明与重算脚本，不含实验工作目录。
 STUDIES = {
-    "static_volume": (VOLUME_TABLES, ("window", "sharing", "cnn", "graphs", "duel", "mnist")),
-    "static_features": (FEATURE_TABLES, ("switch", "transfer", "geometry", "path")),
+    "static_volume": (VOLUME_TABLES, ("window", "sharing", "cnn", "graphs", "coordination", "gates", "duel", "mnist")),
+    "static_features": (FEATURE_TABLES, ("switch", "cooperation", "transfer", "geometry", "path")),
 }
 STUDY_DESCRIPTIONS = {
     "static_volume": (
@@ -731,13 +734,15 @@ def experiment_nav_en(experiments: list[Experiment], prefix: str, current: int |
 
 def volume_entry(language: str) -> str:
     if language == "zh":
-        title = "12 月 20 日 · 静态体积专题"
+        title = "12 月 21 日 · 研究收束"
         links = (("static-volume.html", "内部实现与指数收缩"),
-                 ("static-features.html", "特征学习与可解释性"))
+                 ("static-features.html", "特征学习与可解释性"),
+                 ("epilogue.html", "结语：从压缩到语言智能"))
     else:
-        title = "December 20 · Static volume"
+        title = "December 21 · Synthesis"
         links = (("static-volume.html", "Internal solutions and contraction"),
-                 ("static-features.html", "Feature learning and interpretability"))
+                 ("static-features.html", "Feature learning and interpretability"),
+                 ("epilogue.html", "Epilogue: from compression to language"))
     entries = "".join(f'<a href="{href}">{label}</a>' for href, label in links)
     return f'<nav class="ledger-path study-links" aria-label="{title}"><span>{title}</span>{entries}</nav>'
 
@@ -758,10 +763,9 @@ def build_paper(experiments: list[Experiment]) -> None:
     disclosure = """
     <aside class="research-disclosure" role="note" aria-labelledby="research-disclosure-title">
       <div class="disclosure-kicker" id="research-disclosure-title">研究状态说明</div>
-      <p>本网页汇总的是作者近期密集完成的大量研究与实验。把这些材料整理成严谨、完整的论文，需要投入非常大的额外工作量；限于作者目前的精力，现阶段暂时由 AI 对研究进行总结和网页化整理。</p>
-      <p><strong>除“理论核心”外，本站主文、研究证据总账和实验说明的具体文字均由 AI 撰写，仍有不少表达不清、结构不成熟和细节解释不足之处。</strong>研究问题、理论判断和实验工作来自作者；AI 负责整理现有对话、脚本、结果包与文档，不应把当前网页视为已经完成的正式论文。</p>
-      <p><strong><a href="theory-core.html">“理论核心”页</a>的既有版本是文字写作例外：</strong>作者对该页进行了逐段审阅和深度修改。2026年10月新增段落由 AI 根据作者讨论整理，仍待作者审阅；其余页面的具体文字也由 AI 整理，不应视为作者已经逐句认可。</p>
-      <p>需要核查或寻找更详细解释时，请优先查看研究证据总账、各实验详情页、原始实验脚本及其完整说明。作者之后会继续修改当前网页，并推进正式论文写作。</p>
+      <p>从合成规则到语言模型，贯穿本研究的问题是：同一批答案可以用许多办法实现，为什么有些办法更常见，还能用于新问题？本站分别报告小网络的实测结果、对实现成本的解释和<a href="epilogue.html">关于大语言模型的假说</a>。</p>
+      <p>本站主文、研究证据总账和实验说明的具体文字均由 AI 撰写。<a href="theory-core.html">理论核心的既有版本</a>中，作者对该页进行了逐段审阅和深度修改；后续增补仍待审阅。本站是研究记录，不是定稿论文。</p>
+      <p><strong>数学推导与审阅说明。</strong>作者参与把握总体研究方向，尤其是连通器机制的探索方向。关于指数收缩形式、连通器机制以及算术张量几何在本研究中的应用，数学形式化与具体推导主要由 GPT-6.3 Astra 推进。作者尚未完整审阅全部推导，未来会继续理解、澄清和发展这些工作。</p>
       <div class="disclosure-links">
         <a href="evidence-ledger.html">查看研究证据总账</a>
         <a href="experiments/index.html">查看 E01–E40 实验与脚本</a>
@@ -1626,10 +1630,9 @@ def build_paper_en(experiments: list[Experiment], output: Path) -> None:
     disclosure = """
     <aside class="research-disclosure" role="note" aria-labelledby="research-disclosure-title-en">
       <div class="disclosure-kicker" id="research-disclosure-title-en">Research status notice</div>
-      <p>This website summarizes a large body of research and experiments completed by the author in a short period. Turning the full record into a rigorous, submission-ready paper is a substantial additional project; given the author’s current time and energy constraints, the present archive has been summarized and organized by AI.</p>
-      <p><strong>Except for the Core Theory page, the specific prose of the research narrative, evidence ledger, and experiment descriptions was written by AI and still contains unclear explanations, immature structure, and missing detail.</strong> The research questions, theoretical judgments, and experiments come from the author. The current site should not be treated as a finished paper.</p>
-      <p><strong>The previous version of the <a href="theory-core.html">Core Theory page</a> is an authorship exception:</strong> the author reviewed it paragraph by paragraph and participated deeply in revising it. The October 2026 additions were organized by AI from the author's discussions and still await author review; the prose on the other pages was also organized by AI and should not be treated as having received the author's sentence-by-sentence approval.</p>
-      <p>For verification or fuller context, consult the evidence ledger, experiment detail pages, original scripts, and preserved result notes. The author intends to continue revising the website and developing a formal paper.</p>
+      <p>From synthetic rules to language models, one question runs through this research. When many solutions fit the same answers, why are some more common and useful on new problems? The site distinguishes measurements on small networks, explanations of implementation cost and <a href="epilogue.html">hypotheses about large language models</a>.</p>
+      <p>AI wrote the text of the research narrative, evidence ledger and experiment notes. The author reviewed an earlier version of <a href="theory-core.html">Core Theory</a> paragraph by paragraph and revised it extensively. Later additions await review. This site is a research record, not a final paper.</p>
+      <p><strong>Mathematical contributions and review.</strong> The author helped guide the overall research direction, particularly the exploration of pressure balance. GPT-6.3 Astra took the lead in the mathematical formulation and derivations concerning exponential contraction, pressure balance, and the application of arithmetic tensor geometry in this project. The author has not yet reviewed all the derivations in full and will continue to study, clarify, and develop this work.</p>
       <div class="disclosure-links">
         <a href="evidence-ledger.html">Open the evidence ledger</a>
         <a href="experiments/index.html">Browse E01–E40 and scripts</a>
@@ -1896,6 +1899,7 @@ def copy_public_theory_sources() -> None:
     sources = {
         **{f"{lang}/{stem}_{lang}.md": ROOT / f"{stem}_{lang}.md"
            for stem in STUDIES for lang in ("zh", "en")},
+        **{f"{lang}/epilogue_{lang}.md": ROOT / f"epilogue_{lang}.md" for lang in ("zh", "en")},
         "zh/ait_connections_zh.md": ROOT / "ait_connections_zh.md",
         "en/ait_connections_en.md": ROOT / "ait_connections_en.md",
         "zh/width_double_descent_zh.md": ROOT / "width_double_descent_zh.md",
@@ -1964,6 +1968,10 @@ def copy_november_assets() -> None:
 def build_october_theory_pages() -> None:
     """发布双语理论说明，不改正式论文，也不将方法方案伪装成新实验。"""
     specifications = (
+        ("epilogue", "epilogue.html",
+         "从神经网络的压缩能力到大语言模型的智能", "From Neural Compression to Intelligence in Large Language Models",
+         "语言保留了什么结构？预测下一个符号为什么可能让网络学会复用这些结构？",
+         "What structure does language preserve, and why might predicting the next symbol lead a network to reuse it?"),
         ("ait_connections", "ait-connections.html",
          "神经网络泛化与算法信息论", "Neural Network Generalization and Algorithmic Information Theory",
          "从丰富表示、简单性偏置与精度调节，连接复杂度、共享结构、信息增益和数据量相变。",
@@ -2020,13 +2028,14 @@ def build_october_theory_pages() -> None:
                 if fragment not in {
                     "theory-core.html": {"minimal-sufficient-representation", "macro-universality", "training-precision-allocation", "training-time-agreement", "weighted-contraction", "order-stability"},
                     "interpretation-update.html": {"features-and-task-scope", "training-precision-allocation", "grokking-precision-selection", "volume-curve-composition", "macro-universality", "radial-toy-model"},
-                    "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature", "deep-ensemble-prediction", "relative-simplicity"},
+                    "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature", "deep-ensemble-prediction", "relative-simplicity", "neural-dialects", "useful-bias", "parity-construction"},
+                    "epilogue.html": {"two-compressions", "renaming", "static-test"},
                     "update-geometry.html": {"order-stability", "norm-loss-width"},
                     "update-consensus.html": {"training-time-agreement"},
                     "update-related-work.html": {"omnigrok"},
                     "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap", "effective-loss", "rule30-effective-check", "width-concentration"},
-                    "static-volume.html": {"ordering", "resources", "pressure", "duel-depth", "limits"},
-                    "static-features.html": {"switch", "transfer", "joint"},
+                    "static-volume.html": {"ordering", "resources", "pressure", "duel-depth", "limits", "shared-feasibility", "coordination", "edge-cost", "logic-gates", "derivations"},
+                    "static-features.html": {"switch", "transfer", "joint", "complements", "same-sign"},
                     "update-training-controls.html": {"rule30-norm-agreement"},
                 }.get(destination.name, ()):
                     fragment = ""
@@ -2073,10 +2082,13 @@ def build_october_theory_pages() -> None:
                         intro += (f'<p><a href="{assets}/original_sources.zip">{names[0]}</a> · '
                                   f'<a href="{assets}/README_{language}.md">{names[1]}</a></p>')
                     body = f'<div class="reader-intro">{intro}</div>' + body
+            eyebrow = "理论补充 · 证据与方案分开" if is_chinese else "Theory supplement · Evidence and proposals distinguished"
+            if filename == "epilogue.html":
+                eyebrow = "研究结语 · 机制假说" if is_chinese else "Epilogue · A mechanistic hypothesis"
             page = page_template(
                 title=title,
                 description=description_zh if is_chinese else description_en,
-                eyebrow="理论补充 · 证据与方案分开" if is_chinese else "Theory supplement · Evidence and proposals distinguished",
+                eyebrow=eyebrow,
                 body=body,
                 sidebar=toc_sidebar(toc, f'<a class="sidebar-action" href="theory-core.html">{back}</a>', language=language),
                 prefix="" if is_chinese else "../",
@@ -2196,6 +2208,7 @@ def write_manifest(experiments: list[Experiment]) -> None:
         "entry": "index.html",
         "languages": {"zh-CN": "index.html", "en": "en/index.html"},
         "core_theory": {"zh-CN": "theory-core.html", "en": "en/theory-core.html"},
+        "epilogue": {"zh-CN": "epilogue.html", "en": "en/epilogue.html"},
         **{stem: {
             "date": STUDY_DATE,
             "entry": {"zh-CN": stem.replace("_", "-") + ".html", "en": "en/" + stem.replace("_", "-") + ".html"},
@@ -2251,8 +2264,8 @@ def main() -> None:
         if not path.is_file()
     ]
     missing_extensions.extend(
-        str(path) for language in ("zh", "en")
-        if not (path := ROOT / f"ait_connections_{language}.md").is_file()
+        str(path) for stem in ("ait_connections", "epilogue") for language in ("zh", "en")
+        if not (path := ROOT / f"{stem}_{language}.md").is_file()
     )
     missing_extensions.extend(
         str(path) for stem, *_ in NOVEMBER_PAGES for language in ("zh", "en")

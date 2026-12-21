@@ -42,6 +42,11 @@
 <li><a href="#twins">原输出完全相同，干预会怎样？</a></li>
 </ul>
 </li>
+<li><a href="#complements">单路都没变，学到的东西藏在哪里？</a><ul>
+<li><a href="#ring">拆开同一处共享，方向能反过来吗？</a></li>
+</ul>
+</li>
+<li><a href="#same-sign">保留每个神经元的读出符号，精度还在吗？</a></li>
 <li><a href="#transfer">没要求回答的属性，为什么仍然有用？</a><ul>
 <li><a href="#reweight">只改损失权重，不改答案</a></li>
 <li><a href="#ablation">找到特征，原网络真的在用吗？</a></li>
@@ -73,13 +78,14 @@
     <main class="main-content" id="main-content">
       <article class="article">
         <header class="article-header">
-          <div class="eyebrow">独立研究专题 · 2026-12-20</div>
+          <div class="eyebrow">独立研究专题 · 2026-12-21</div>
           <h1>静态体积能解释特征学习吗？</h1>
           <p class="article-description">不追踪训练，能否预报网络会保留哪些特征，改变一些输出连接后又会怎样回答？用五位任务和 MNIST 检验。</p>
         </header>
         <div class="article-body"><p>一个网络把 32 道题全答对了。现在不换输入，不再训练，只把一组隐藏单元通往输出的权重翻号。它会不会开始回答另一道题？在看到新一批训练结果之前，静态采样给出的预报是：<strong>另一道题的正确率会从 50% 升到约 68%</strong>。</p>
 <p>这是比解释原答案更强的检验。先在参数空间中按照既定的先验和损失门槛选出一群网络，研究它们的内部计算，再看这个解释能否预报实际训练网络受到干预后的行为。<strong>既不需要把训练终点当成采样起点，也不要求两份权重逐个神经元相同。</strong></p>
 <p><a href="#switch">翻号干预</a> · <a href="#transfer">新任务能否复用</a> · <a href="#selection-proof">两个可推导的结果</a> · <a href="#joint">MNIST：剔除读出方向</a> · <a href="#path">真实训练还有什么差别</a> · <a href="#checks">复核包</a></p>
+<p><strong>12 月 21 日，静态补充</strong>：<a href="#complements">单路不变，配合变化</a> · <a href="#ring">共享与闭环</a> · <a href="#same-sign">保留符号的交换</a></p>
 <p><a href="static-volume.html#selection">静态体积专题</a>问的是有多少实现能过线。这里对同一个达标群体多问一步：如果把网络内部的某一部分改掉，结果会怎样？固定架构、训练集和先验 <span class="math-inline">$\mu$</span>，令 <span class="math-inline">$T$</span> 表示干预，<span class="math-inline">$a$</span> 是干预后的得分。预报是</p>
 <div class="math-display">$$
 \widehat a=\frac{\int_{\{L(\theta)\le\epsilon\}} a(T\theta)\,\mu(d\theta)}
@@ -188,6 +194,54 @@ $$</div>
 <h3 id="twins">原输出完全相同，干预会怎样？</h3>
 <p>还可以手工构造一对反例。两个网络原来的 32 个 logit、读出头、各层范数、每个输入对应的权重列范数、偏置范数都相同。翻转的也是同样 8 个位置。一个在交换任务上只有 50%，另一个却达到 100%。</p>
 <p>前者翻号后有 2.913 的目标信号，但共同偏移为 −3.018，所有行都落在零以下。后者信号只有 0.131，偏移为 −0.032，反而分对了。<strong>原答案和范数没有指定内部配合。</strong> 两个手工解也没有告诉我们哪一种更常见，后者是概率问题。复核脚本从参数重建这两个网络。<a href="assets/static_features/twins.csv">构造与范数</a> · <a href="assets/static_features/twins_flip.csv">翻号结果</a></p>
+<h2 id="complements">单路都没变，学到的东西藏在哪里？</h2>
+<p>前面的翻号实验把静态预报拿去和训练结果比较。下面换成两个构造对照，<strong>只考察静态达标群体</strong>，先看单独观察一条路会漏掉什么。</p>
+<p>用<a href="static-volume.html#shared-feasibility">四条辅助路的任务</a>。标签是 <span class="math-inline">$x$</span>，主路同时读到答案和干扰。辅助路合起来也不知道 <span class="math-inline">$x$</span>，却能修正干扰。第一条辅助的内部由两路合成，各有甲、乙两种等概率设置，起初独立。取 16 种等频地址，设置不同时每格得到 1 倍修正；相同时分别有四分之一、二分之一、四分之一的地址得到 <span class="math-inline">$-1,1,3$</span> 倍修正。其余参数与开关独立，仍按<a href="static-volume.html#coordination">五个外部系数的测度</a>积分。两种设置的平均修正相同，错配却使各行的分数更分散。固定其余系数，BCE 的凸性保证互补时不更差。</p>
+<p>两路同时换名不改变达标事件，所以单独看任何一个开关，在每个门槛下都是各占一半。可是在平均 BCE 门槛 0.3、0.1、0.01、0.001 下，互补的比例依次是 <strong>64.69%、92.81%、99.86%、99.995%</strong>。最后一档，从原先验独立重抽其中一个开关，仍达标的比例只有约 50.005%。改变的是两个选择的关系。没有说网络所有权重的边际分布都不变。<a href="assets/static_features/complements.csv">互补概率与干预</a></p>
+<figure class="result-figure"><a href="assets/static_features/cooperation_zh.png" target="_blank" rel="noopener"><img src="assets/static_features/cooperation_zh.png" alt="两个开关的边际保持对称，互补组合却占了绝大多数" loading="lazy"></a><figcaption>两个开关的边际保持对称，互补组合却占了绝大多数</figcaption></figure>
+<h3 id="ring">拆开同一处共享，方向能反过来吗？</h3>
+<p>把四个开关连成环，每条边对应一组训练行。任务甲要求相邻设置全部相同，任务乙只在最后一条边要求不同。关系满足时给均匀修正，否则给上面的分散修正。去掉任意一条边，都能沿剩余链翻转开关的叫法，让两种任务一一对应。<strong>所有 14 个非空真子集的损失分布都相同</strong>。四条边放回去，乙至少有一处冲突。</p>
+<p>让最后一次调用改用一份独立的开关。按归一化先验枚举，两个任务拆开后的达标概率都等于原来两个闭环概率的算术平均。在平均 BCE 门槛 0.001，甲的概率变为原来的 <strong>0.5004 倍</strong>，乙却变为约 <strong>704 倍</strong>。共享在前者省了一次独立选择，在后者把不能兼顾的要求绑在了一起。这里只改了一个选择是否共享，没有移除任何训练行。<a href="assets/static_features/ring_subsets.csv">子集枚举</a> · <a href="assets/static_features/ring.csv">闭环与拆分</a></p>
+<h2 id="same-sign">保留每个神经元的读出符号，精度还在吗？</h2>
+<p>现在去掉手工指定的分路。用八种等频的独立正负位 <span class="math-inline">$x,P,Q$</span>，把 <span class="math-inline">$(x+0.8PQ,P,Q)$</span> 交给一个无偏置的 <span class="math-inline">$3\to4\to1$</span> ReLU 网络，标签为 <span class="math-inline">$x$</span>，16 个权重独立标准高斯。第一项已经能把全表分对，但四个难样本的信号只有 0.2。网络会不会还利用后两项？</p>
+<p>在平均 BCE 至多 0.001 的群体中，把第一项改为零，测 <span class="math-inline">$-\mathbb E[PQ f(0,P,Q)]/t$</span>，其中 <span class="math-inline">$t=-\ln\epsilon$</span>。如果只读第一项，这个量是零。两种积分得到 0.8572 和 0.8575，说明输出与干扰反向。遮住读数是训练集以外的诊断，不是预测真实标签的准确率。</p>
+<p>只取读出恰有两正两负的达标网络，这一子群在两档估计中都占几乎全部质量。交换两个正读出的大小，再交换两个负读出的大小。每个隐藏单元的计算、各自读出的符号、整层范数都没变。分别统计<strong>八行仍全部正确的网络比例</strong>和<strong>仍满足原平均 BCE 的网络比例</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>同号内交换的对象</th>
+<th style="text-align: right;">门槛 0.001：全对</th>
+<th style="text-align: right;">保持门槛</th>
+<th style="text-align: right;">门槛约 0.00000614：全对</th>
+<th style="text-align: right;">保持门槛</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原始读出</td>
+<td style="text-align: right;">98.75%</td>
+<td style="text-align: right;">27.00%</td>
+<td style="text-align: right;">99.94%</td>
+<td style="text-align: right;">19.51%</td>
+</tr>
+<tr>
+<td>先等长化，再交换读出</td>
+<td style="text-align: right;">99.94%</td>
+<td style="text-align: right;">60.17%</td>
+<td style="text-align: right;">约 100%</td>
+<td style="text-align: right;">60.37%</td>
+</tr>
+<tr>
+<td>固定输入方向，交换有效强度</td>
+<td style="text-align: right;">97.56%</td>
+<td style="text-align: right;">27.54%</td>
+<td style="text-align: right;">99.89%</td>
+<td style="text-align: right;">26.46%</td>
+</tr>
+</tbody>
+</table>
+<p>为什么要做后两行？对 <span class="math-inline">$v_i\,{\rm ReLU}(w_i^\top x)$</span>，把 <span class="math-inline">$w_i$</span> 乘正数、<span class="math-inline">$v_i$</span> 除以同一个数，任何输入的输出都不变，但再交换读出就不一样了。第二行先让每个单元两侧等长。第三行固定方向 <span class="math-inline">$w_i/\|w_i\|$</span>，交换 <span class="math-inline">$v_i\|w_i\|$</span>，消除该单元正缩放的歧义。它们是改变干预定义，不是重新筛选达标群体。</p>
+<p>第一行的符号与精度之分是事前判断，后两行是看到结果后增加的控制。<strong>只看分类，容易漏掉支撑高精度的配合；只看参数交换，又可能把任意尺度选择误当成特征。</strong> 不同干预下的保持率不能相减来分配因果份额，真实训练是否一样也要另测。<a href="assets/static_features/reconnections.csv">两套独立坐标</a> · <a href="assets/static_features/unit_swap.csv">有效强度复核</a> · <a href="static-volume.html#derivations">数学推导与审阅说明</a></p>
 <h2 id="transfer">没要求回答的属性，为什么仍然有用？</h2>
 <p>回到促成翻号实验的发现。开关要求回答第二对时，第一对的乘积在这 16 行上与正确答案无关，但在另一半输入上有用。把它和一个<strong>两边都不问</strong>的交叉乘积比较。先使用完全对称的输入和等权损失。</p>
 <p>每半表将隐藏激活矩阵 <span class="math-inline">$H$</span> 按列去均值。对一个均衡的 ±1 属性向量 <span class="math-inline">$a$</span>，用 <span class="math-inline">$R(a)=\lVert a^\top H\rVert^2/(16\lVert H\rVert_F^2)$</span> 表示沿这个属性的能量比例。下表分别对两半求值后平均，不是准确率。</p>
@@ -429,8 +483,8 @@ $$</div>
 <p>把训练图的 10 个数字均值扣掉总均值，得到 9 维<strong>输入</strong>子空间。它与前面剔除分类头的<strong>隐藏</strong>空间不同。静态先验中，隐藏权重在这 9 维的平均平方范数为 2.939；条件化到 CE 0.05 后为 6.411。用<a href="static-volume.html#response">连通器的尺度响应</a>从损失边界另算同一项，得到 6.412。这核对了由任务选择特征的压力关系，不是又一次独立的准确率预报。<a href="assets/static_features/pressure.csv">方向压力</a></p>
 <h2 id="checks">这组证据支持什么？</h2>
 <p><strong>静态视角的价值，是能在不指定优化路径时研究特征为何出现、哪些计算可以复用，并提出能在训练网络上动手检验的解释。</strong> 特征是否存在、网络是否使用、换任务后是否有用，三者需要不同的证据。五位实验和 MNIST 都没有证明训练按静态测度采样，也没有证明优化器的影响普遍可以忽略。</p>
-<p><a href="assets/static_features/evidence.zip">下载 19 张统计表、字段说明和复核脚本</a> · <a href="assets/static_features/guide_zh.md">数据说明</a>。解压后运行 <code>python check.py</code>，用 NumPy 和 SciPy 重建两组手工网络，核对概率界、干预对照、均值和统计检验。<code>python figures.py</code> 另需 Matplotlib 和中文字体，可重绘 4 组图。包内不含手写图像、训练权重或采样链，不能从汇总表重做训练和原始置换。</p>
-<p>本页由 AI 根据 2026 年 12 月 20 日的研究记录和结果表整理，待作者审阅。<a href="static-volume.html">静态体积与内部实现</a> · <a href="theory-core.html">理论核心</a> · <a href="research-updates-latest.html">研究进展</a></p></div>
+<p><a href="assets/static_features/evidence.zip">下载 24 张统计表、字段说明和复核脚本</a> · <a href="assets/static_features/guide_zh.md">数据说明</a>。解压后运行 <code>python check.py</code>，用 NumPy 和 SciPy 重建两组手工网络，核对概率界、干预对照、均值和统计检验。<code>python figures.py</code> 另需 Matplotlib 和中文字体，可重绘 5 组图。包内不含手写图像、训练权重或采样链，不能从汇总表重做训练和原始置换。</p>
+<p>本页由 AI 根据 2026 年 12 月 20 至 21 日的研究记录和结果表整理，待作者审阅。<a href="static-volume.html">静态体积与内部实现</a> · <a href="theory-core.html">理论核心</a> · <a href="research-updates-latest.html">研究进展</a> · <a href="epilogue.html">结语</a></p></div>
 
       </article>
     </main>

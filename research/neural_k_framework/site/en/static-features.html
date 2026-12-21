@@ -42,6 +42,11 @@
 <li><a href="#twins">Identical outputs, different interventions</a></li>
 </ul>
 </li>
+<li><a href="#complements">What can a single branch miss?</a><ul>
+<li><a href="#ring">Can breaking the same link reverse the effect?</a></li>
+</ul>
+</li>
+<li><a href="#same-sign">What survives if every readout keeps its sign?</a></li>
 <li><a href="#transfer">Why is an attribute useful where it is not requested?</a><ul>
 <li><a href="#reweight">Change the loss weights, not the answers</a></li>
 <li><a href="#ablation">Does the original network use the feature?</a></li>
@@ -73,13 +78,14 @@
     <main class="main-content" id="main-content">
       <article class="article">
         <header class="article-header">
-          <div class="eyebrow">Research special · 2026-12-20</div>
+          <div class="eyebrow">Research special · 2026-12-21</div>
           <h1>Can Static Volume Explain Feature Learning?</h1>
           <p class="article-description">Can a static distribution predict which features a network retains and what happens when we flip selected output weights? Tests on a five-bit task and MNIST.</p>
         </header>
         <div class="article-body"><p>A network gets all 32 answers right. Keep its inputs fixed, do no more training, and reverse the signs of selected connections from hidden units to the output. Will it start answering a different question? Before seeing a fresh set of trained networks, static sampling predicted that <strong>accuracy on the other question would rise from 50% to about 68%</strong>.</p>
 <p>This asks more of an explanation than recovering the original answers. We select a population in parameter space using a specified prior and loss threshold, examine its internal computations and test whether that account predicts an intervention on trained networks. <strong>No trained endpoint initializes the sampler. No unit-by-unit match is required.</strong></p>
 <p><a href="#switch">Sign flips</a> · <a href="#transfer">Reuse on a new task</a> · <a href="#selection-proof">Two derivations</a> · <a href="#joint">MNIST beyond the readout</a> · <a href="#path">Where training differs</a> · <a href="#checks">Verification</a></p>
+<p><strong>December 21, static controls:</strong> <a href="#complements">Fixed marginals, changing coordination</a> · <a href="#ring">Shared cycles</a> · <a href="#same-sign">Swaps that preserve signs</a></p>
 <p>The <a href="static-volume.html#selection">static volume study</a> asks how much probability passes a threshold. Here we ask a second question of the same population: what happens if we change part of a network? Fix the architecture, training set and prior <span class="math-inline">$\mu$</span>. Let <span class="math-inline">$T$</span> be the intervention and <span class="math-inline">$a$</span> the score afterward. The forecast is</p>
 <div class="math-display">$$
 \widehat a=\frac{\int_{\{L(\theta)\le\epsilon\}} a(T\theta)\,\mu(d\theta)}
@@ -188,6 +194,54 @@ $$</div>
 <h3 id="twins">Identical outputs, different interventions</h3>
 <p>Two constructed networks have identical logits on all 32 rows, the same readout, layer norms, input-column norms and bias norms. We flip the same 8 positions. One scores 50% on the swapped task, the other 100%.</p>
 <p>The first has a target signal of 2.913 after the flip but a common offset of −3.018, placing every row below zero. The second has a signal of only 0.131 but an offset of −0.032, enough to separate the rows. <strong>Original outputs and norms do not specify internal coordination.</strong> Nor does constructing two solutions tell us which is more common. That is a probability question. The verification script rebuilds both from parameters. <a href="../assets/static_features/twins.csv">Construction and norms</a> · <a href="../assets/static_features/twins_flip.csv">After flipping</a></p>
+<h2 id="complements">What can a single branch miss?</h2>
+<p>The sign intervention above compares a static forecast with training outcomes. The next two controls use <strong>static qualifying populations only</strong>. They ask what a probe of one branch at a time might miss.</p>
+<p>Use the <a href="static-volume.html#shared-feasibility">task with four auxiliaries</a>. The label is <span class="math-inline">$x$</span> and the main branch sees the answer mixed with interference. Even together the auxiliaries do not know <span class="math-inline">$x$</span>, but they can correct the interference. Two paths inside the first auxiliary each have two initially independent, equally likely settings A and B. On 16 equally frequent addresses, opposite settings give 1 unit of correction everywhere. Matching settings give <span class="math-inline">$-1,1,3$</span> units on a quarter, a half and a quarter of the addresses, respectively. The other parameters are independent of the switches and integrated under the <a href="static-volume.html#coordination">five-coefficient measure</a>. The mean correction is the same, but a mismatch in the required relation spreads out the scores. At fixed remaining coefficients convexity of BCE makes the complementary setting no worse.</p>
+<p>Renaming both settings together preserves qualification. Each switch in isolation therefore remains evenly split at every threshold. Yet at mean BCE thresholds 0.3, 0.1, 0.01 and 0.001, the complementary shares are <strong>64.69%, 92.81%, 99.86% and 99.995%</strong>. At the last threshold, independently redrawing one switch from its prior leaves only about 50.005% qualified. The relationship between the choices has changed. This does not say that every weight in the network retains its prior marginal. <a href="../assets/static_features/complements.csv">Complementarity and intervention</a></p>
+<figure class="result-figure"><a href="../assets/static_features/cooperation_en.png" target="_blank" rel="noopener"><img src="../assets/static_features/cooperation_en.png" alt="Each switch remains evenly split while the complementary combinations take almost all the mass" loading="lazy"></a><figcaption>Each switch remains evenly split while the complementary combinations take almost all the mass</figcaption></figure>
+<h3 id="ring">Can breaking the same link reverse the effect?</h3>
+<p>Join four switches in a cycle. Each edge represents a group of training rows. Task A asks for equal neighbors throughout. Task B asks for opposite settings on the last edge only. A satisfied relation gives a uniform correction; a violation gives the dispersed correction above. Remove any edge and the switches along the remaining chains can be relabeled to map one task to the other. <strong>All 14 nonempty proper subsets have identical loss distributions across tasks.</strong> With all four edges present, B must have at least one conflict.</p>
+<p>Give the last call an independent switch. Enumerating the normalized prior shows that both open chains have qualifying probability equal to the arithmetic mean of the two closed-cycle probabilities. At mean BCE threshold 0.001, A retains <strong>0.5004 times</strong> its original probability, while B gains a factor of about <strong>704</strong>. Sharing saves an independent choice in one case but binds incompatible requirements together in the other. No training rows were removed in this intervention. <a href="../assets/static_features/ring_subsets.csv">Subset enumeration</a> · <a href="../assets/static_features/ring.csv">Closed and open chains</a></p>
+<h2 id="same-sign">What survives if every readout keeps its sign?</h2>
+<p>Remove the hand-assigned branches. Take the eight equally frequent combinations of independent signs <span class="math-inline">$x,P,Q$</span> and feed <span class="math-inline">$(x+0.8PQ,P,Q)$</span> to a bias-free <span class="math-inline">$3\to4\to1$</span> ReLU network. The label is <span class="math-inline">$x$</span> and all 16 weights are independent standard Gaussians. The first input alone gets every sign right but has magnitude only 0.2 on four hard rows. Does the network still use the other two?</p>
+<p>In the population with mean BCE at most 0.001, set the first input to zero and measure <span class="math-inline">$-\mathbb E[PQ f(0,P,Q)]/t$</span>, where <span class="math-inline">$t=-\ln\epsilon$</span>. A network using only the first input gives zero. Two integrals give 0.8572 and 0.8575, indicating a response opposite to the interference. Masking the reading is an off-training-set diagnostic, not accuracy against a known label.</p>
+<p>Condition on qualifying networks with exactly two positive and two negative readouts. This subgroup accounts for nearly all estimated mass at both thresholds. Exchange the two positive magnitudes and also exchange the two negative magnitudes. The hidden computations, each readout sign and the layer norm are unchanged. Count the <strong>fraction of networks that still classify all eight rows correctly</strong> separately from the <strong>fraction still meeting the original mean BCE threshold</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Swap within each sign class</th>
+<th style="text-align: right;">Threshold 0.001: all correct</th>
+<th style="text-align: right;">Still qualify</th>
+<th style="text-align: right;">Threshold about 0.00000614: all correct</th>
+<th style="text-align: right;">Still qualify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original readouts</td>
+<td style="text-align: right;">98.75%</td>
+<td style="text-align: right;">27.00%</td>
+<td style="text-align: right;">99.94%</td>
+<td style="text-align: right;">19.51%</td>
+</tr>
+<tr>
+<td>Balance lengths first, then swap readouts</td>
+<td style="text-align: right;">99.94%</td>
+<td style="text-align: right;">60.17%</td>
+<td style="text-align: right;">About 100%</td>
+<td style="text-align: right;">60.37%</td>
+</tr>
+<tr>
+<td>Effective strengths at fixed directions</td>
+<td style="text-align: right;">97.56%</td>
+<td style="text-align: right;">27.54%</td>
+<td style="text-align: right;">99.89%</td>
+<td style="text-align: right;">26.46%</td>
+</tr>
+</tbody>
+</table>
+<p>Why the last two rows? For <span class="math-inline">$v_i\,{\rm ReLU}(w_i^\top x)$</span>, multiplying <span class="math-inline">$w_i$</span> by a positive number and dividing <span class="math-inline">$v_i$</span> by the same number preserves the function on every input but can change the result of a subsequent swap. The second row first equalizes the two lengths of each unit. The third fixes <span class="math-inline">$w_i/\|w_i\|$</span> and swaps <span class="math-inline">$v_i\|w_i\|$</span>, eliminating that unit's positive rescaling ambiguity. These change the intervention, not the population originally selected.</p>
+<p>We predicted the sign versus precision distinction in the first row before testing it. The other rows are follow-up controls. <strong>Classification can miss coordination that supports precision. Raw parameter swaps can also mistake a choice of scale for a feature.</strong> Subtracting retention rates across interventions does not give causal shares. Transfer to trained models is a separate question. <a href="../assets/static_features/reconnections.csv">Two integration coordinates</a> · <a href="../assets/static_features/unit_swap.csv">Effective strength checks</a> · <a href="static-volume.html#derivations">Mathematical contributions and review</a></p>
 <h2 id="transfer">Why is an attribute useful where it is not requested?</h2>
 <p>Return to the observation that led to the flip test. When the switch asks for the second product, the first is unrelated to the correct answer on these 16 rows but useful in the other context. Compare it with a cross-product <strong>never requested in either context</strong>. Start with symmetric inputs and equal loss weights.</p>
 <p>Center each column of the hidden activation matrix <span class="math-inline">$H$</span> within each half. For a balanced ±1 attribute vector <span class="math-inline">$a$</span>, the share of energy along the attribute is <span class="math-inline">$R(a)=\lVert a^\top H\rVert^2/(16\lVert H\rVert_F^2)$</span>. The table averages measurements made separately in each context. It does not report accuracy.</p>
@@ -429,8 +483,8 @@ $$</div>
 <p>Center the 10 mean digit images of the training set. They span a 9-dimensional <strong>input</strong> subspace, distinct from the <strong>hidden</strong> subspace used to remove classifier directions. The mean squared norm of hidden weights along these 9 directions is 2.939 under the prior and 6.411 after conditioning on CE 0.05. A separate evaluation of the <a href="static-volume.html#response">scale response</a> at the loss boundary gives 6.412. This checks a pressure identity for task-selected features, not another independent accuracy prediction. <a href="../assets/static_features/pressure.csv">Directional pressure</a></p>
 <h2 id="checks">What does the evidence support?</h2>
 <p><strong>A static perspective lets us investigate why features appear, which computations can be reused and what interventions should do in trained networks, without specifying an optimization path.</strong> Presence, use and transfer require different evidence. Neither the five-bit experiments nor MNIST show that training samples the static measure or that optimizer effects are generally negligible.</p>
-<p><a href="../assets/static_features/evidence.zip">Download 19 tables, field notes and verification scripts</a> · <a href="../assets/static_features/guide_en.md">Data guide</a>. After extraction, run <code>python check.py</code> with NumPy and SciPy to rebuild the constructed networks and check the probability bound, intervention controls, averages and statistical tests. To redraw the 4 figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The package omits images, training weights and sampling chains. Summary tables cannot rerun training or the original permutations.</p>
-<p>AI prepared this page from the research records and results of December 20, 2026. It awaits author review. <a href="static-volume.html">Static volume and internal implementations</a> · <a href="theory-core.html">Core theory</a> · <a href="research-updates-latest.html">Research updates</a></p></div>
+<p><a href="../assets/static_features/evidence.zip">Download 24 tables, field notes and verification scripts</a> · <a href="../assets/static_features/guide_en.md">Data guide</a>. After extraction, run <code>python check.py</code> with NumPy and SciPy to rebuild the constructed networks and check the probability bound, intervention controls, averages and statistical tests. To redraw the 5 figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The package omits images, training weights and sampling chains. Summary tables cannot rerun training or the original permutations.</p>
+<p>AI prepared this page from the research records and results of December 20 and 21, 2026. It awaits author review. <a href="static-volume.html">Static volume and internal implementations</a> · <a href="theory-core.html">Core theory</a> · <a href="research-updates-latest.html">Research updates</a> · <a href="epilogue.html">Epilogue</a></p></div>
 
       </article>
     </main>

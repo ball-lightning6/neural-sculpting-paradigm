@@ -8,6 +8,8 @@
 
 > 2026-12-06 additions: [training precision allocation](#training-precision-allocation), [aggregate volume curves and least-complex sufficient representations](#minimal-sufficient-representation), [cross-seed macroscopic statistics](#macro-universality), and [agreement along training progress](#training-time-agreement). Existing evidence and mechanism hypotheses are distinguished; no experiment numbers are added.
 
+> 2026-12-21: [Joint feasibility and coordination cost](static-volume.html#shared-feasibility) · [Neural dialects](ait-connections.html#neural-dialects) · [Epilogue on language models](epilogue.html). [Mathematical contributions and review](static-volume.html#derivations): The author helped guide the overall research direction, particularly the exploration of pressure balance. GPT-6.3 Astra took the lead in the mathematical formulation and derivations concerning exponential contraction, pressure balance, and the application of arithmetic tensor geometry in this project. The author has not yet reviewed all the derivations in full and will continue to study, clarify, and develop this work.
+
 ## One-sentence version
 
 Once encoding, network, reference measure, and output requirements are fixed, candidate implementations compatible with the training set carry different relative masses. Along several measured precision paths, reusable, more economical function groups gain further advantage. Generalization can follow when actual training also favors these regions and their predictions agree with an independently specified test rule. Data determine compatibility, architecture and measure affect implementation economy and mass, and the optimizer determines reachability and additional bias; this does not require a unique simplest function to win or equate lower loss with discovering new features.
@@ -141,6 +143,14 @@ On complete 4-bit truth tables, identifying rules related by input permutations 
 December 20 check: comparing disjoint windows from 0.04 to 0.01 and 0.004 to 0.001, pairwise agreement was 97.20% in the original scan and 96.36% in an independent repeat. [Slope reversals and volume reversals](static-volume.html#ordering) are distinct. [Moving one layer between branches](static-volume.html#duel-depth) can also change which complete rule is easier to realize.
 
 These results support looking for stable relative difficulty within a representation language. They do not imply a single ranking across architectures. This comparison counts pairs of complete targets; **it cannot substitute for the mass-weighted covariance at fixed training data above**. Tightening the loss, changing the norm and widening the network can all alter relative preferences, but the interventions are not interchangeable. [Norm control](update-geometry.html#norm-loss-width) · [Width and effective loss](width-double-descent.html#effective-loss)
+
+### How do universality and preference work together? {#dialects}
+
+A short algorithm need not be economical in a given network. Conversely, one expensive direct algorithm does not make every implementation of a function expensive. Distributed representations allow computation and recoding to proceed together. Many rows can use the same intermediate results, and several layers can implement a transformation without a separate translator. Static cost depends on how much qualifying mass all these alternatives retain under the specified measure.
+
+**Universality provides alternatives. Architectural bias makes their costs different.** If arbitrary input permutations were free, all Boolean tables with the same number of positive labels would be equivalent. Copying one bit would cost as much as a random balanced table. The question is [whether structural compression advantages survive](ait-connections.html#parity-construction), not how to erase all preferences. [Prospective tests of coordination cost](static-volume.html#coordination) distinguish the existence of an efficient solution from when it becomes typical.
+
+**Is simplicity bias unique to neural networks?** [Logic-gate counts and integrals](static-volume.html#logic-gates) give a small control. A gate treats all 16 operations equally. Wire gates into a tree and even the discrete counts show preferences. At higher precision, sharing one pair of lower gates incurs different coordination costs than using separate pairs. Conversely, a differentiable system that can fit any table may value them all equally. The deeper question is [what makes a preference useful across tasks](ait-connections.html#useful-bias), not just whether it exists.
 
 ### 2.1 Aggregate volume curves and the least-complex sufficient representation {#minimal-sufficient-representation}
 
@@ -729,6 +739,8 @@ The OOD rule-composition experiments show that the network can interpret a rule 
 Symbols and concepts may therefore not be things imposed from outside a connectionist system, but economical macro-representations under multi-task compression pressure. A stable symbol can bind different roles, compose different rules, and avoid storing an entire computation anew for every task.
 
 The current evidence is mainly behavioral and computational-economy evidence. It does not directly prove that there exist unique, discrete variables in the hidden layers corresponding one-to-one with human symbols, nor does it prove that all semantics are formed by the same mechanism.
+
+For language models we also need to ask what people have already preserved in speech and writing. The verb “lend” connects an object, a temporary holder and an obligation to return it. Reusing those relationships across texts may be cheaper than memorizing each sentence. Consistent relabeling of vocabulary IDs can preserve static volume exactly. Whether training constraints make a particular intelligent behavior typical remains a separate empirical question. [Epilogue: From Neural Compression to Intelligence in Large Language Models](epilogue.html)
 
 ## 9. Relation to existing AGI and deep-learning theories
 

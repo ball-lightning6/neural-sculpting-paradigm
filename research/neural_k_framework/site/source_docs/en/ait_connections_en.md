@@ -1,5 +1,7 @@
 # Neural Network Generalization and Algorithmic Information Theory
 
+Added 2026-12-21: [neural dialects](#neural-dialects) · [what makes a bias useful?](#useful-bias) · [a construction for parity and integers modulo 3](#parity-construction) · [epilogue on compression and language](epilogue_en.md).
+
 Added 2026-12-08: [single training runs and deep-ensemble mixture prediction](#deep-ensemble-prediction). This addition connects interpretations and literature; it reports no new experiment.
 
 Revised 2026-11-10: [how one more observed input refines a hard function](#hard-function-resolution), and [how cooling on a fixed training set affects the Levin analogy](#levin-temperature). This revision clarifies the interpretation; it reports no new experiment. See the [update overview](research_updates_20261106_en.md) for earlier evidence and negative results, and the [conceptual clarification](interpretation_update_20261106_en.md) for the distinction between representation, measure, and training dynamics.
@@ -27,6 +29,56 @@ The update on 2026-11-07 connects the early encoding experiments: all four addit
 Consider just two fixed rules. They disagree on a fraction $\delta$ of the true input distribution. If one supplies noiseless labels, the other still fits all $n$ independent examples with probability $(1-\delta)^n$. A large disagreement makes a misplaced preference easier to correct with data. A small disagreement limits the accuracy penalty for choosing the other rule on the same distribution. Many competitors, noisy observations or unseen regions at test time can change the conclusion. Repeating examples on which both agree cannot distinguish them.
 
 Fix an independent description criterion in advance. As requirements tighten, does **mean complexity**, weighted by the mass of passing parameters, decrease? The [mass-weighted covariance](theory_core_en.md#weighted-contraction) gives a condition for a falling mean. The [full-target ranking check](supplementary/updates_20261106/geometry/README_en.md#order-stability) asks whether the order persists across precision levels. Neither alone guarantees correct predictions about the world.
+
+### Neural dialects: where does translation happen? {#neural-dialects}
+
+Suppose two tasks differ only by complementing every output. If the readout weights and bias can change sign together and the measure respects that symmetry, flipping the label and the logit together preserves binary cross-entropy. Qualifying parameters pair up at every threshold. **Every answer changes at no extra volume cost.** Changing just one row, by contrast, may require identifying an exception. What matters is which relationships need independent adjustment, not how many answers change.
+
+There need not be a separate subnetwork acting as a translator. A network can recode its input as part of computing the answer. A layer can serve many examples and several readouts at once. Representing a variable differently may cost more upstream and save work downstream. [Pressure balance](static_volume_en.md#shared-feasibility) asks which adjustments can coexist. [Swaps within a sign class](static_features_en.md#same-sign) distinguish preserving the answers from preserving their precision.
+
+Continuous parameters permit fine adjustment but do not make it cheap. Give each input a separate real logit drawn independently from the same symmetric distribution with full support. The model represents any Boolean table, with differentiable dependence on all parameters. Flipping any subset of logit signs preserves the prior, so **every target has the same cost**. Universal approximation addresses existence. To preserve a compression advantage, shared computations must let a family of parameters satisfy many rows together. A single isolated short implementation does not suffice.
+
+Calling architectures dialects poses a question: can they retain that advantage in different ways? A short human description and a large family of neural implementations might exploit the same repetition, locality, symmetry and compositional structure. They need not rank every pair of tasks alike. There is no assumption that the constant translation overhead between universal machines carries over to finite networks.
+
+### What makes a simplicity bias useful? {#useful-bias}
+
+A system might strongly favor constant answers without being much help in vision or language. The harder question is: **across tasks, does the system repeatedly make it cheaper to capture shared structure than to record each answer separately?** The scope of a preference is distinct from the ability to fit an arbitrary table.
+
+In his [ICML 2025 position paper](https://proceedings.mlr.press/v267/wilson25a.html), Wilson connects generalization across model classes through soft inductive biases: keep a rich set of candidates while preferring simpler solutions consistent with the data. [Sections 8.1 and 8.2](https://arxiv.org/pdf/2503.02113#page=11) separately discuss how efficiently neural networks learn representations and how widely those representations transfer. What follows is our mechanistic hypothesis, not a conclusion of that paper.
+
+**Distributed representations let one feature serve several purposes. Distributed computation lets tasks share just a few steps.** For example, two decisions may both depend on where an edge is, but only one needs its orientation. A network can reuse the localization step and weight the subsequent features differently. Expressive capacity provides alternatives. Continuous parameters allow fine adjustments to how much is shared without forcing an all-or-nothing choice. If many implementations preserve that reuse, a few independent adjustments may meet many constraints. Whether training finds them also depends on the optimizer and budget.
+
+The [logic-gate controls](static_volume_en.md#logic-gates) separate these ideas. Discrete gates already favor rules that fit their wiring before any optimization. A differentiable system with fixed routing can express every table yet favor none. Differentiability is neither necessary for static preference nor sufficient for useful preference. The size of the gate vocabulary alone cannot tell us how many parameters a large task requires.
+
+For Neural K, this suggests a test stronger than expressivity but weaker than approximating Kolmogorov complexity: **on new tasks with shared structure, do reusable explanations still occupy more qualifying mass than item-by-item memorization?** Success only on hand-matched wiring would show a local preference. The next construction shows how a rule can be expensive in a small network yet gain an advantage over random tables as scale grows.
+
+### A scaling example: parity and integers modulo 3 {#parity-construction}
+
+**This is a construction for this project, not a new ranking measured by SMC.** Take $n$ binary inputs, $N=2^n$ equally weighted rows, one output and a single hidden layer of $n$ ReLUs with biases. All real parameters are independent standard Gaussians. Fix a mean BCE threshold $0<\epsilon<\ln 2$ in nats. We compare $K_\epsilon(f)=-\log_2 V_f(\epsilon)$, not its local slope. See the [contribution and review note](static_volume_en.md#derivations). This argument also awaits full author review.
+
+Parity needs only the number of ones. Index a binary integer from its least significant bit at $i=0$. Since $2^i\equiv(-1)^i\pmod 3$, testing for a specified remainder takes only an alternating sum. Shifting that sum by a known integer leaves one scalar for each task:
+
+$$
+s_{\rm par}=\sum_{i=0}^{n-1}x_i,\qquad
+s_{\rm mod}=\sum_{i\ {\rm even}}x_i+\sum_{i\ {\rm odd}}(1-x_i).
+$$
+
+Each takes only $n+1$ values. Assign a correctly signed score $g(j)\in\{-m,m\}$ at every integer, choosing a constant $m$ depending only on the threshold such that $\ln(1+e^{-m/2})<\epsilon$. Interpolate linearly between adjacent points. The initial slope and subsequent slope changes $d_j$ satisfy $|d_j|\le4m$. Thus
+
+$$
+g(s)=g(0)+\sum_{j=0}^{n-1}\sqrt n\,d_j\,{\rm ReLU}\!\left(\frac{s-j}{\sqrt n}\right).
+$$
+
+How much room is there around this solution? Its squared parameter norm is $O(n^2)$. Perturb each parameter by at most $c n^{-3}$. Every hidden preactivation changes by at most $(n+1)c n^{-3}$. ReLU does not amplify this change. Including the readout perturbations and summing the $n$ terms gives a worst-case output change of $O_m(c/\sqrt n)$. A sufficiently small fixed $c$ preserves at least $m/2$ of signed margin on every row. Multiply the volume of this $O(n^2)$-dimensional box by its minimum Gaussian density to obtain an upper bound $K_\epsilon(f)=O_\epsilon(n^2\log n)$. The same sum accounts for many rows without a separate correction for each.
+
+Compare with a uniformly random complete Boolean table $Y$. At any fixed parameters, the products of row probabilities sum to 1 over all tables. Each qualifying table has probability at least $e^{-N\epsilon}$. Count tables first and then integrate over parameters. Even if qualifying sets for different tables overlap,
+
+$$
+\sum_f V_f(\epsilon)\le e^{N\epsilon},\qquad
+\Pr\{K_\epsilon(Y)\le k\}\le 2^{k-N(1-\epsilon/\ln 2)}.
+$$
+
+Thus in this family both rules eventually cost less than almost all random tables, even if they are expensive on small instances. Task size and network resources grow together. The argument says nothing about monotone improvement from widening a fixed task, the practical crossover point, optimization time or sample requirements. **Whether a compression advantage survives** in a wider class of architectures remains a hypothesis.
 
 ## 2 The Training Set Is the Object of Study
 

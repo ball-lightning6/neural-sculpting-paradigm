@@ -19,7 +19,7 @@ from site_updates_20261123 import NEW_EXPERIMENTS
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 EXPECTED_EXPERIMENT_COUNT = 38 + len(NEW_EXPERIMENTS)
-EXPECTED_PAGE_COUNT = 132 + 2 * (1 + len(NEW_EXPERIMENTS)) + 4  # 两个独立双语专题
+EXPECTED_PAGE_COUNT = 132 + 2 * (1 + len(NEW_EXPERIMENTS)) + 6  # 两个独立双语专题与研究结语
 NOVEMBER_FILENAMES = {
     "research-updates.html", "interpretation-update.html",
     "update-geometry.html", "update-scaffolding.html", "update-consensus.html",
@@ -197,6 +197,7 @@ def validate_extension_sources(errors: list[str]) -> None:
 
     source_pairs = [(slug, october_extension_paths(slug)) for slug in OCTOBER_EXTENSIONS]
     source_pairs.append(("AIT主线", (ROOT / "ait_connections_zh.md", ROOT / "ait_connections_en.md")))
+    source_pairs.append(("研究结语", (ROOT / "epilogue_zh.md", ROOT / "epilogue_en.md")))
     source_pairs.append(("静态体积专题", (ROOT / "static_volume_zh.md", ROOT / "static_volume_en.md")))
     source_pairs.append(("静态特征专题", (ROOT / "static_features_zh.md", ROOT / "static_features_en.md")))
     source_pairs.append(("双下降", (ROOT / "width_double_descent_zh.md", ROOT / "width_double_descent_en.md")))
@@ -541,9 +542,12 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
     sections = {
         "static_volume": {"plateau", "representation-cost", "kl-split", "readout-geometry",
                           "slope-forecast", "pressure", "mnist", "sharing-model", "resources",
-                          "cnn-window", "five-bit", "cost-shares", "ordering", "duel-depth", "transfer-map"},
+                          "cnn-window", "five-bit", "cost-shares", "ordering", "duel-depth", "transfer-map",
+                          "derivations", "shared-feasibility", "coordination", "edge-cost",
+                          "logic-gates", "gate-sharing", "gate-controls"},
         "static_features": {"switch", "twins", "transfer", "ablation", "selection-proof",
-                            "target-bound", "new-heads", "joint", "nullspace", "path", "bridge"},
+                            "target-bound", "new-heads", "joint", "nullspace", "path", "bridge",
+                            "complements", "ring", "same-sign"},
     }
     for stem, (tables, plots) in STUDIES.items():
         info = manifest.get(stem, {})
@@ -589,8 +593,36 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                 if (published / name).read_bytes() != original or (name in whitelist and archive.read(name) != original):
                     errors.append(f"{stem}: 专题文件未同步：{name}")
 
+    if manifest.get("epilogue") != {"zh-CN": "epilogue.html", "en": "en/epilogue.html"}:
+        errors.append("结语的双语入口未写入清单。")
     for lang_root in (SITE, SITE / "en"):
+        lang = "zh" if lang_root == SITE else "en"
+        epilogue = lang_root / "epilogue.html"
+        reader = parsed.get(epilogue.resolve())
+        if not reader or not {"two-compressions", "renaming", "static-test"} <= set(reader.ids):
+            errors.append(f"结语缺少核心段落：{epilogue}")
+        original = ROOT / f"epilogue_{lang}.md"
+        published = SITE / "source_docs" / lang / original.name
+        if not published.is_file() or not original.is_file() or not filecmp.cmp(original, published, shallow=False):
+            errors.append(f"研究结语源稿未同步：{published}")
+        for name in ("index.html", "static-volume.html", "theory-core.html"):
+            page = lang_root / name
+            if not page.is_file() or "GPT-6.3 Astra" not in page.read_text(encoding="utf-8"):
+                errors.append(f"{page}: 缺少数学推导分工说明。")
         for src, dst in (
+            ("index.html", "epilogue.html"),
+            ("research-updates-latest.html", "epilogue.html"),
+            ("theory-core.html", "epilogue.html"),
+            ("static-volume.html", "epilogue.html"),
+            ("static-features.html", "epilogue.html"),
+            ("ait-connections.html", "epilogue.html"),
+            ("epilogue.html", "static-features.html#same-sign"),
+            ("epilogue.html", "ait-connections.html#neural-dialects"),
+            ("epilogue.html", "static-volume.html#shared-feasibility"),
+            ("ait-connections.html", "static-volume.html#derivations"),
+            ("ait-connections.html", "static-volume.html#logic-gates"),
+            ("static-volume.html", "ait-connections.html#useful-bias"),
+            ("theory-core.html", "static-volume.html#logic-gates"),
             ("experiments/e34.html", "../static-volume.html#duel-depth"),
             ("post-upload-e34.html", "static-volume.html#duel-depth"),
             ("experiments/e38.html", "../width-double-descent.html#width-concentration"),
@@ -832,6 +864,7 @@ def main() -> int:
         (SITE / "width-double-descent.html", SITE / "en" / "width-double-descent.html"),
         (SITE / "complexity-methods.html", SITE / "en" / "complexity-methods.html"),
         (SITE / "ait-connections.html", SITE / "en" / "ait-connections.html"),
+        (SITE / "epilogue.html", SITE / "en" / "epilogue.html"),
         (SITE / "static-volume.html", SITE / "en" / "static-volume.html"),
         (SITE / "static-features.html", SITE / "en" / "static-features.html"),
         (SITE / "experiments" / "index.html", SITE / "en" / "experiments" / "index.html"),

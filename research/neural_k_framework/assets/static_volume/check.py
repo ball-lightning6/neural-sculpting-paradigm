@@ -347,6 +347,132 @@ def check_comparisons():
         print("Threshold", r["n"], "actual %.4f vs predicted %.4f" % (float(r["actual_e"]), float(r["pred_e"])))
 
 
+def check_joint_feasibility():
+    for r in rows("coverage"):
+        v = 1 / (3 + 2*np.sqrt(int(r["n"])))
+        np.testing.assert_allclose([float(r[k]) for k in ("firstChoice", "fixedPriority", "combineFirst")],
+                                   [0, v, v], atol=1e-10)
+    # 核对适用阈值，不把这个算术检查当作外部定理的证明。
+    gamma = np.sqrt(2)-(1+np.sqrt(3))/2
+    assert 2**(1-29*gamma) > .75 > 2**(1-30*gamma)
+
+    curve = rows("adoption")
+    cases = rows("coordination")
+    assert [row["held"] for row in cases] == ["0", "1", "1", "1"]
+    for row, (first, second) in zip(cases, [(9, 2), (8, 0), (5, 0), (3, 2)]):
+        assert first + second/2 == float(row["alpha"])
+        pairs = sorted((float(r["t"]), float(r["share"])) for r in curve if r["ties"] == row["ties"])
+        crossings = [(x, y) for (x, p), (y, q) in zip(pairs, pairs[1:]) if p < .5 <= q]
+        lo, hi = float(row["t_low"]), float(row["t_high"])
+        assert crossings == [(lo, hi)] and lo <= float(row["estimate"]) <= hi
+        inside = lo <= float(row["forecast"]) <= hi
+        print("Wiring", row["ties"], "prospective" if int(row["held"]) else "retrospective",
+              "bracket", lo, hi, "forecast inside:", inside)
+
+    mixed = []
+    for r in rows("mixing"):
+        ratio = np.exp(float(r["F_E"])-float(r["F_I"]))
+        np.testing.assert_allclose(ratio, float(r["ratio"]))
+        if float(r["p"]) == 2**-14:
+            mixed.append((float(r["t"]), ratio))
+    first, last = min(mixed), max(mixed)
+    assert first[1] > 1 > last[1]
+    print("Direct / complementary, first and last:", first, last)
+
+
+def check_budget_edge():
+    data = rows("edge_powers")
+    for tag in ("P", "Q"):
+        for mode, power in [("full", 7), ("small", 9), ("critical", 7.5)]:
+            group = sorted((r for r in data if r["tag"] == tag and r["mode"] == mode),
+                           key=lambda r: float(r["delta"]))
+            for a in group:
+                if not a["doubling"]:
+                    continue
+                b, = [r for r in group if np.isclose(float(r["delta"])/float(a["delta"]), 2)]
+                exponent = np.log2(float(b["V"])/float(a["V"])) + 9*np.log2(float(b["S"])/float(a["S"]))
+                np.testing.assert_allclose(exponent, float(a["doubling"]), atol=1e-9)
+            nearest = float(group[0]["doubling"])
+            assert abs(nearest-power) < .04
+            print("Reserve power", tag, mode, round(nearest, 5))
+
+
+def gate_counts():
+    # 一列整数打包一组输入行的答案，第 i 位表示第 i 行。
+    def candidates(a, b, mask):
+        cells = (~(a | b) & mask, ~a & b, a & ~b, a & b)
+        for op in range(16):
+            out = np.zeros(np.broadcast(a, b).shape, dtype=np.int64)
+            for i, cell in enumerate(cells):
+                if op & (1 << i):
+                    out |= cell
+            yield out
+
+    def counts(left, right, size):
+        freq = np.zeros(size, dtype=np.int64)
+        for result in candidates(left[:, None], right[None, :], size - 1):
+            freq += np.bincount(result.ravel(), minlength=size)
+        return freq
+
+    left = np.array(list(candidates(0xff00, 0xf0f0, 0xffff)))
+    right = np.array(list(candidates(0xcccc, 0xaaaa, 0xffff)))
+    tree = counts(left, right, 65536)
+    assert tree.sum() == 16**3 and np.count_nonzero(tree) == 520
+    x, y, s = 0xf0, 0xcc, 0xaa
+    xy = np.array(list(candidates(x, y, 255)))
+    branch = np.concatenate(list(candidates(xy, s, 255)))
+    five = counts(branch, branch, 256)
+    assert five.sum() == 16**5 and np.all(five > 0)
+    targets = [x ^ y ^ s, (x & y) | (x & s) | (y & s), (x & ~s) | (y & s)]
+    assert five[targets].tolist() == [4192, 384, 256]
+    print("Hard configurations: three gates", tree.sum(), "five gates", five[targets])
+    return tree
+
+
+def check_gates():
+    tree = gate_counts()
+    # 两类读出用超额损失，不能把 eps 当作原始分类交叉熵。
+    windows = rows("gate_windows")
+    votes = rows("gate_votes")
+    for r in windows + votes:
+        np.testing.assert_allclose(float(r["F"]), float(r["Kbits"])*np.log(2))
+        np.testing.assert_allclose(np.exp(-float(r["t"])), float(r["eps"]), atol=0)
+        assert float(r["peak"]) < .04 and float(r["minEss"]) >= 200
+    grouped = {(r["name"], r["law"], round(float(r["eps"]), 6)): r for r in windows}
+    assert len(windows) == len(grouped) == 36
+    tasks = {r["label"]: r for r in rows("gate_rules")}
+    assert len(tasks) == 8
+    for row in tasks.values():
+        np.testing.assert_allclose(tree[int(row["id"])], 4096 * 2**-float(row["hard"]))
+        for law, key in (("gauss", "norm"), ("exp", "expo")):
+            costs = [float(grouped[row["classId"], law, e]["Kbits"]) for e in (.01, .004, .001)]
+            assert costs[0] < costs[1] < costs[2]
+            np.testing.assert_allclose(costs[2] - costs[0], float(row[key]))
+    factor = 2**(float(tasks["parity"]["norm"]) - float(tasks["AND4"]["norm"]))
+    assert 356 < factor < 357
+    pair = [tasks[k] for k in ("AND12", "AND13", "AND4")]
+    assert all(int(r["warning"]) == 0 for r in pair)
+    a, b, c = column(pair, "norm")
+    assert a < c < b
+    for key in ("mlp", "retest"):
+        a, b, c = column(pair, key)
+        assert a == b < c
+
+    slopes = {}
+    for r in votes:
+        expected = np.log1p(np.exp(-5)) + 5*float(r["eps"])/(1+np.exp(5))
+        np.testing.assert_allclose(float(r["actual"]), expected, rtol=1e-12)
+        slopes[r["mode"], r["name"], r["t"]] = float(r["k"])/np.log(2)
+    assert len(votes) == len(slopes) == 20
+    ratios = []
+    for t in sorted({r["t"] for r in votes}, key=float):
+        shared, split = [slopes[m, "parity", t] - slopes[m, "AND13", t] for m in ("share", "split")]
+        ratios.append(split/shared)
+    assert len(ratios) == 5
+    np.testing.assert_allclose(ratios, 2., atol=.01)
+    print("AND4 odds gain vs parity", round(factor, 2), "split / shared slope gaps", np.round(ratios, 4))
+
+
 if __name__ == "__main__":
     check_tables()
     check_predictions()
@@ -357,3 +483,6 @@ if __name__ == "__main__":
     check_coordination()
     check_cnn()
     check_comparisons()
+    check_joint_feasibility()
+    check_budget_edge()
+    check_gates()

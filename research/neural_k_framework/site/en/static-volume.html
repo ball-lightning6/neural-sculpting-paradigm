@@ -72,9 +72,17 @@
 <li><a href="#fork">Same graph, different training labels</a></li>
 <li><a href="#loop">Which equations depend on the wiring?</a></li>
 <li><a href="#cost-shares">Can pressure balance predict the split?</a></li>
+<li><a href="#shared-feasibility">Can one arrangement help every difficult row?</a></li>
+<li><a href="#coordination">Equally feasible, but when does an arrangement become common?</a></li>
+<li><a href="#edge-cost">Why can the same 20 parameters give different powers at the boundary?</a></li>
 </ul>
 </li>
 <li><a href="#ordering">Do changing slopes also change the ranking?</a></li>
+<li><a href="#logic-gates">Where does simplicity bias in logic gates come from?</a><ul>
+<li><a href="#gate-sharing">Why can contraction differ with 4 hard solutions each?</a></li>
+<li><a href="#gate-controls">Does the ability to express every rule determine preference?</a></li>
+</ul>
+</li>
 <li><a href="#duel-depth">Rule duels: move the same layer to the other side</a></li>
 <li><a href="#features">Feature learning from a static perspective</a><ul>
 <li><a href="#transfer-map">From one slope to a matrix of hidden relationships</a></li>
@@ -82,7 +90,10 @@
 <li><a href="#mnist">Can we predict MNIST features before training?</a></li>
 </ul>
 </li>
-<li><a href="#checks">Scope and verification</a></li>
+<li><a href="#checks">Scope and verification</a><ul>
+<li><a href="#derivations">Mathematical contributions and review</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </nav>
@@ -93,13 +104,17 @@
     <main class="main-content" id="main-content">
       <article class="article">
         <header class="article-header">
-          <div class="eyebrow">Research special · 2026-12-20</div>
+          <div class="eyebrow">Research special · 2026-12-21</div>
           <h1>How Static Volume Selects Internal Implementations</h1>
           <p class="article-description">How do internal solutions share the cost of higher precision? Four-bit rules, a 1D CNN and rule duels test the limits of exponential contraction.</p>
         </header>
         <div class="article-body"><p>Give a network all 16 answers on four-bit inputs. At mean binary cross-entropy (BCE) below 0.004, even a single wrong sign is impossible: one such row would cost at least <span class="math-inline">$\ln 2/16\approx 0.0433$</span> on average. What still needs to change if the threshold falls to 0.001?</p>
 <p>One plausible answer is that <strong>the hidden layer has finished the computation, and the last layer just needs to express more confidence</strong>. We can test that idea. Why does the volume for a fixed rule sometimes <a href="#plateau">contract almost exponentially</a>? Can we <a href="#representation-cost">compute Neural K from internal representations</a>? How do parts of a network <a href="#pressure">share the cost of higher precision</a>? Can that selection predict <a href="#mnist">features learned in actual training</a>?</p>
+<p><strong>December 21 update:</strong> <a href="#shared-feasibility">Joint feasibility and arithmetic tensor geometry</a> · <a href="#coordination">Coordination cost</a> · <a href="#edge-cost">Fixed-budget boundary</a> · <a href="#logic-gates">Simplicity bias in logic gates</a> · <a href="epilogue.html">Epilogue on language models</a></p>
 <p><strong>December 20 update</strong>: <a href="#sharing-model">Sharing and four-bit tests</a> · <a href="#resources">Representation and headroom</a> · <a href="#five-bit">Five-bit forecast</a> · <a href="#cnn-window">1D CNN</a> · <a href="#ordering">Rankings</a> · <a href="#duel-depth">Rule duels</a> · <a href="static-features.html">Feature learning and interpretability</a></p>
+<blockquote>
+<p><strong>Mathematical contributions.</strong> GPT-6.3 Astra led the later mathematical formalization on this page. The author has not reviewed it in full. See <a href="#derivations">roles and plans for further work</a>.</p>
+</blockquote>
 <h2 id="freeze">With all answers fixed, how far can the readout go alone?</h2>
 <p>We resampled 1,992 classes of complete four-bit rules, identifying input permutations and global label inversion. Weighting each class by its orbit size covers 65,536 truth tables. The 4→16→1 tanh network had independent Gaussian weights and biases with standard deviations 1/2 and 1/4 in its two layers. We ran 4 independent sequential Monte Carlo (SMC) pools of 256 particles per class.</p>
 <p>We drew 8 solutions per pool at 0.001 and traced their ancestors at 0.004. We froze the earlier hidden features but allowed the <strong>entire readout direction and bias</strong> to change, subject only to a norm budget. How much budget would make the old features sufficient at the new threshold?</p>
@@ -142,6 +157,7 @@ $$</div>
 $$</div>
 <p>The more slowly contracting group gains relative share. With all answers specified, selection can continue <strong>within the same function</strong>. Neither a permanent winner nor straight cost curves are required.</p>
 <h2 id="plateau">Why a window of near-exponential contraction?</h2>
+<p>This section concerns an empirical pattern over a finite interval. Checking the numbers and reviewing the derivations are separate tasks.</p>
 <h3 id="curvature">Two changes that can be measured separately</h3>
 <p>Write <span class="math-inline">$k_H=-\partial_t\ln v_H$</span>. Where the group masses are positive, differentiation and integration commute, and no moving-boundary terms are omitted, <span class="math-inline">$\kappa=\mathbb E_{Q_t}k_H$</span>. Differentiating the conditional distribution gives</p>
 <div class="math-display">$$
@@ -666,6 +682,7 @@ $$</div>
 </table>
 <p>Absolute natural log endpoint ratio at most 0.10 counts as stable. The screened observations comprise 33 decreases, 22 stable cases and 4 increases. The misses are single-exception with two tanh layers and constant with two ReLU layers. Always predicting no change gives median error 16.26%. A rejected five-bit parity case with gain normalization even had a chain with zero acceptance. <strong>Predicting departures from a plateau does not imply that plateaus are universal.</strong> <a href="../assets/static_volume/five.csv">All 77 forecasts, measurements and screens</a></p>
 <h2 id="pressure">Pressure balance: what is independent of the wiring?</h2>
+<p>Pressure here measures a local response, not computation performed. The author helped guide this line of inquiry. See the <a href="#derivations">contributions and review note</a> for the scope of the derivations.</p>
 <h3 id="finite">A comparison that needs no derivatives</h3>
 <p>Replace a branch with a skip connection, or tie two previously independent matrices. Even if the parameter count changes, we can compare passing probabilities at two thresholds for the same task and loss scale, given a reference probability measure for each network. Let <span class="math-inline">$R(t)=\ln[V_1(t)/V_0(t)]$</span> denote the log-volume gain from this change. When all four masses are positive, the interval slopes satisfy the exact identity</p>
 <div class="math-display">$$
@@ -747,6 +764,74 @@ $$</div>
 </table>
 <p>Balance constrains <strong>the small change that can be exchanged</strong>, not total costs across layers. The equal split at the interior optimum of the additive model follows from its particular costs. It is not an assumption of pressure balance. The other 13 combinations do not enter the errors or count as successful predictions. <a href="../assets/static_volume/sharing.csv">Screens and shares</a> · <a href="../assets/static_volume/sharing_nodes.csv">Local slopes</a></p>
 <p>Tightening the budget also changes the split. For 14 tables we sampled a Gaussian, a fixed total norm and fixed norms per layer. We measured the secant slope of <span class="math-inline">$\ln\kappa$</span> near a common center, multiplied by central <span class="math-inline">$t$</span>. Both constraints raised this quantity on all 13 tables passing the paired screens. With the predicted increase as denominator, as in the original test, median absolute relative errors of 1.35% and 2.41%, respectively. Four-bit parity failed screening. Fixing <strong>conditional mean</strong> energy and placing every solution on a sphere are distinct constraints. This tests an approximation for the latter. <a href="../assets/static_volume/budgets.csv">Three budgets</a> · <a href="width-double-descent.html#width-concentration">Why radius and width differ</a></p>
+<h3 id="shared-feasibility">Can one arrangement help every difficult row?</h3>
+<p>Pressure balance faces a feasibility constraint. Assign an importance weight to each row and then choose the most helpful wiring. A new list of weights lets us choose different wiring. A single network, however, faces all training rows at once. <strong>An improvement for every list of priorities need not give one arrangement that improves every row.</strong></p>
+<p>Consider five independent, equally likely signs <span class="math-inline">$x,z,u,v,s$</span>, with label <span class="math-inline">$x$</span>. The main branch reads <span class="math-inline">$x+0.8z$</span>. A positive main coefficient gets every sign right, but examples with <span class="math-inline">$xz=-1$</span> get only a fifth of that coefficient as signed margin. Four auxiliary branches see the interference and switches, not <span class="math-inline">$x$</span>. For <span class="math-inline">$s=1$</span> the switches are <span class="math-inline">$(1,u,v,uv)$</span>; otherwise they are <span class="math-inline">$(-1,1,1,1)$</span>. Each multiplies <span class="math-inline">$z$</span> with a coefficient of either sign.</p>
+<p>Divide each row equally among <span class="math-inline">$n$</span> groups. The first auxiliary can select just one group, amplify it by <span class="math-inline">$\sqrt n$</span> and supply zero elsewhere. Orient the signs to correct the original hard rows and give the four coefficients a total absolute budget of at most 1. In an uncovered group at <span class="math-inline">$s=1$</span>, the last three contributions average to zero over <span class="math-inline">$u,v$</span>. The worst row can improve by at most zero. Setting all four coefficients to zero attains this bound. Conversely, set the coefficients in the proportions <span class="math-inline">$(2\sqrt n,1,1,1)$</span>. Averaging the outputs of all group choices first gives every row at least <span class="math-inline">$1/(3+2\sqrt n)$</span> of improvement. For any fixed priorities at least one choice must attain that weighted average. At <span class="math-inline">$n=16$</span> the answers are 0 and at least <span class="math-inline">$1/11$</span>. Allowing simultaneous use of all specialist outputs changes what is feasible. It is an extra operation. <a href="../assets/static_volume/coverage.csv">Row-level optimization</a></p>
+<p><strong>What does arithmetic tensor geometry add?</strong> Replace the interference by <span class="math-inline">$zH$</span>, where <span class="math-inline">$H_{ijkl}=U_{ik}V_{jl}$</span> and each sign matrix has orthogonal rows. Only the first auxiliary has to reconstruct this table. Suppose it can only add products of two crossed pairings: one bank reads <span class="math-inline">$(i,j)$</span> and <span class="math-inline">$(k,l)$</span>, the other reads <span class="math-inline">$(i,l)$</span> and <span class="math-inline">$(j,k)$</span>. Each bank has at most <span class="math-inline">$d$</span> terms and each field has <span class="math-inline">$d$</span> values. The two banks may cancel arbitrarily. Bounding each one's correlation with <span class="math-inline">$H$</span> separately does not control the direction left after cancellation.</p>
+<p>Let <span class="math-inline">$X$</span> be the combined signal. Orient it for correction and form the elementwise product <span class="math-inline">$HX$</span>. Denote its minimum and maximum entries by <span class="math-inline">$m,M$</span>. Write <span class="math-inline">$b&gt;0$</span> for the first strength and <span class="math-inline">$S$</span> for the sum of the other three correction coefficients. Average the three groups with two negative signs among the last three switches at <span class="math-inline">$s=1$</span>, then consider <span class="math-inline">$s=-1$</span>. Improving all hard rows by <span class="math-inline">$\delta&gt;0$</span> requires</p>
+<div class="math-display">$$
+bm-S/3\ge\delta,\qquad S-bM\ge\delta .
+$$</div>
+<p>Thus <span class="math-inline">$M&lt;3m$</span>: even the strongest help cannot overshoot by too much. Write <span class="math-inline">$e=HX$</span>. Averaging <span class="math-inline">$(e-m)(M-e)\ge0$</span> yields the squared cosine bound <span class="math-inline">$\rho^2=(\mathbb E e)^2/\mathbb E e^2\ge4mM/(m+M)^2&gt;3/4$</span>. This part follows from the sample requirements.</p>
+<p>In the other direction, using <a href="https://arxiv.org/html/2612.21913v1#S14.SS4" target="_blank" rel="noopener">Feng's four-point placement in Section 14.4</a> and the OpenAI preprint's <a href="https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L2205" target="_blank" rel="noopener">real correlation bound</a>, <a href="https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L633" target="_blank" rel="noopener">sum bound</a> and <a href="https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L5129" target="_blank" rel="noopener">planar condition</a>, our conditional bound for this wiring is <span class="math-inline">$\rho^2\le 2d^{-\gamma}$</span>, where <span class="math-inline">$\gamma=\sqrt 2-(1+\sqrt 3)/2$</span>. Among powers of 2, <span class="math-inline">$d=2^{30}$</span> is the first size where the bound is below <span class="math-inline">$3/4$</span>. This rules out simultaneous relief on all original hard rows under these assumptions, not a gain on some rows or a reduction in mean loss at finite precision. A different final operation can invalidate the bound. This is a sufficient condition, not a measured threshold. The small networks below do not depend on that external theorem. <a href="#derivations">Derivation and review status</a></p>
+<h3 id="coordination">Equally feasible, but when does an arrangement become common?</h3>
+<p>Return to two values per field and a sign matrix with rows <span class="math-inline">$(1,1)$</span> and <span class="math-inline">$(1,-1)$</span>. Each of the two crossed computations inside the first auxiliary uses two adjustable real matrices of order two. The four tables can be independent, shared within one bank, shared within each bank separately, or shared across banks with a column swap and sign flip in the second bank. Each independent table is uniform on the sphere of radius <span class="math-inline">$\sqrt 2$</span>. The five outer coefficients are each the dot product of two independent standard Gaussian vectors in two dimensions. The four auxiliaries have an additional gain of 2. Use mean BCE over all 512 equally weighted rows and write <span class="math-inline">$t=-\ln\epsilon$</span> and <span class="math-inline">$F=-\ln V$</span> for precision and cost.</p>
+<p>Writing <span class="math-inline">$W$</span> for the sign matrix, the two paths in the first auxiliary sum to <span class="math-inline">$A_{ij}(W^\top A'W)_{kl}+(BW)_{il}(W^\top B')_{kj}$</span>. The four choices below are no sharing, <span class="math-inline">$A'=A$</span> alone, additionally <span class="math-inline">$B'=B$</span>, or instead <span class="math-inline">$B=AE,\ B'=A'E$</span>, where <span class="math-inline">$E$</span> exchanges the columns and negates one. The direct-reuse control sets <span class="math-inline">$B=A,\ B'=A'$</span>.</p>
+<p>All four designs can provide the ideal correction, with the same predicted leading term <span class="math-inline">$(25/7)t$</span> at low loss. The number of directions that must line up differs. Near the ideal solution, perturbations that change the correction at first order must shrink roughly as <span class="math-inline">$1/t$</span>. Paired motions that cancel at first order need only shrink as <span class="math-inline">$1/\sqrt t$</span>. With <span class="math-inline">$r,s$</span> directions of the two kinds, this local model adds about <span class="math-inline">$(r+s/2)\ln t$</span> to the cost of coordination. The extra cost can delay adoption without changing the limiting slope.</p>
+<p>Record the first crossing of one half by the fraction of qualifying networks with a strong first correction, <span class="math-inline">$2|B_1|&gt;2$</span>. The forecast needs the volume prefactors of both strong and weak groups, not just direction counts. These are static populations at different thresholds, not training times.</p>
+<table>
+<thead>
+<tr>
+<th>Wiring</th>
+<th style="text-align: right;">First- and second-order directions</th>
+<th style="text-align: right;">Predicted log coefficient</th>
+<th style="text-align: right;">Forecast t</th>
+<th style="text-align: right;">Integrated crossing bracket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent tables (retrospective)</td>
+<td style="text-align: right;">9, 2</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">24.99</td>
+<td style="text-align: right;">25.5 to 26</td>
+</tr>
+<tr>
+<td>Sharing within one bank</td>
+<td style="text-align: right;">8, 0</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">19.82</td>
+<td style="text-align: right;">19.5 to 20</td>
+</tr>
+<tr>
+<td>Sharing within each bank</td>
+<td style="text-align: right;">5, 0</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">10.91</td>
+<td style="text-align: right;">10.5 to 11</td>
+</tr>
+<tr>
+<td>Complementary reuse across banks</td>
+<td style="text-align: right;">3, 2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">6.13</td>
+<td style="text-align: right;">6 to 6.25</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/static_volume/coordination_en.png" target="_blank" rel="noopener"><img src="../assets/static_volume/coordination_en.png" alt="Strong correction shares, forecasts and crossing brackets for four wirings" loading="lazy"></a><figcaption>Strong correction shares, forecasts and crossing brackets for four wirings</figcaption></figure>
+<p>The first row was already known and is not a prospective success. We recorded each of the other three forecasts before measuring the corresponding full curve. Changing the strength criterion moves the crossing. <a href="../assets/static_volume/coordination.csv">Forecasts and interpolation</a> · <a href="../assets/static_volume/adoption.csv">Shares by threshold</a></p>
+<p><strong>Sample frequencies can reverse the preference.</strong> Compare only direct and complementary reuse on the second call. With 16 equally frequent addresses the complementary design never increases loss at matched parameters. After orienting the correction it averages away the variation introduced by two other fields, and BCE is convex. If the four corners <span class="math-inline">$i=j,k=l$</span> dominate and the remaining 12 addresses together have frequency <span class="math-inline">$3/65536$</span>, direct reuse can concentrate the correction at those corners. Fix this distribution. At threshold 0.001 direct reuse has 4.35 times the qualifying volume of complementary reuse. At <span class="math-inline">$t=12$</span> complementary reuse leads by a factor of 44.61. The rare addresses have the same frequency but the budget for errors on them has shrunk. <a href="../assets/static_volume/mixing.csv">Frequency control</a> · <a href="static-features.html#complements">Switches and cycles</a></p>
+<h3 id="edge-cost">Why can the same 20 parameters give different powers at the boundary?</h3>
+<p>Return to the five-bit task without groups or inner tables. P retains the original switches. Only at <span class="math-inline">$s=1$</span> does Q replace <span class="math-inline">$uv$</span> by <span class="math-inline">$-uv$</span>. Each of the five branches still has four real parameters. Now use a <strong>uniform sphere at fixed total norm</strong> with budget <span class="math-inline">$S=\|\theta\|^2/2$</span> and mean BCE threshold 0.001. At auxiliary gain 2, P and Q need minimum budgets of about 21.87 and 29.66 respectively.</p>
+<p>Let <span class="math-inline">$b$</span> denote the four auxiliary coefficients, <span class="math-inline">$a(b)$</span> the minimum qualifying main coefficient at fixed auxiliaries and <span class="math-inline">$C(b)=a(b)+\|b\|_1$</span>. Change orthogonally to sums and differences of each pair of vectors. Integrating out the main coefficient and the freedom that leaves the dot products unchanged gives</p>
+<div class="math-display">$$
+V(S)=\frac{9!}{32\cdot 5!\,S^9}\int [S-C(b)]_+^5\,d^4 b .
+$$</div>
+<p>When the budget exceeds the minimum by only <span class="math-inline">$\delta$</span>, how much room do the four auxiliary directions need beyond that fifth power? At gain 2, departures near the minimum can compensate to first order. Each can move about <span class="math-inline">$\sqrt\delta$</span>, giving a predicted power of <span class="math-inline">$5+4/2=7$</span>. At gain 0.2 the cheapest arrangement uses no auxiliaries, but keeping them out of the way confines each to order <span class="math-inline">$\delta$</span>. The power is then 9. Right at activation, three directions permit first-order compensation on one side. The prediction is 7.5.</p>
+<p>Take the base-2 logarithm of the ratio of <span class="math-inline">$VS^9$</span> at adjacent doubled reserves. For P and Q the results are 7.002 and 7.002; 9.000 and 9.000; 7.501 and 7.500, respectively. These are <strong>powers of the remaining budget near feasibility</strong>, not exponential slopes under a Gaussian measure. Counting unused neurons cannot explain them. <a href="../assets/static_volume/edge_powers.csv">Reserves and independent integrals</a></p>
 <h2 id="ordering">Do changing slopes also change the ranking?</h2>
 <p><strong>An initially rare solution can overtake another without the slopes ever swapping order.</strong> Starting volumes differ. If the smaller one contracts more slowly, the cumulative advantage can erase the gap. Conversely, a temporary reversal in slope need not change the volume winner.</p>
 <p>For complete four-bit tables, separate the early window of 0.04 to 0.01 from the late window of 0.004 to 0.001. Neither permits a wrong sign. Each equivalence class counts once. We compare average slopes, defining the early relative gap using the smaller slope as denominator.</p>
@@ -778,6 +863,74 @@ $$</div>
 </tbody>
 </table>
 <p>Next, take any 12 of the 16 rows and any labels on them. Compare the 16 compatible <strong>complete tables</strong> for each setting. The slowest-contracting class stayed the same in 92.93% and 90.01% of settings respectively, or 99.969% and 99.870% with a lead of at least 5% over the next distinct class. Settings overlap heavily and are not independent replicates. Each full table constrains the remaining 4 rows too. <strong>These are not conditional votes after training on just 12 rows.</strong> Sampling variability can also reorder close neighbors. <a href="../assets/static_volume/order.csv">Ranking variants</a> · <a href="../assets/static_volume/completions.csv">Completion groups</a> · <a href="theory-core.html#order-stability">Core theory</a></p>
+<h2 id="logic-gates">Where does simplicity bias in logic gates come from?</h2>
+<p><strong>Move the second input of AND from bit 2 to bit 3.</strong> The rule still takes the AND of two bits, and 4 rows are still positive. Yet in the tree below, the extra cost of higher precision rises from 55.24 to 82.42 bits, more than for AND of all four inputs. One lower gate can combine the first two bits. After the move, both branches must send information.</p>
+<p>We use the gates from <a href="https://arxiv.org/abs/2210.08277" target="_blank" rel="noopener">Deep Differentiable Logic Gate Networks (DLGN)</a> by Petersen et al. in small circuits designed for static comparisons. Gate A reads bits 1 and 2, B reads 3 and 4, and C reads A and B. Each gate has 16 binary Boolean operations. <strong>Hardening</strong> selects the highest-scoring operation per gate. The <strong>soft output</strong> mixes the operations with softmax weights at temperature 1. We compute mean BCE over 16 equally weighted rows. The hard counts below are exact. Soft costs come from numerical integration over 48 independent standard Gaussian scores. We did not train these circuits or reproduce the paper's large classification experiments.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th style="text-align: right;">Hard configurations / 4096</th>
+<th style="text-align: right;">K(0.01)</th>
+<th style="text-align: right;">K(0.001)</th>
+<th style="text-align: right;">Extra cost (bits)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Constant 0</td>
+<td style="text-align: right;">452</td>
+<td style="text-align: right;">37.31</td>
+<td style="text-align: right;">62.99</td>
+<td style="text-align: right;">25.68</td>
+</tr>
+<tr>
+<td>Copy bit 1</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">85.45</td>
+<td style="text-align: right;">140.77</td>
+<td style="text-align: right;">55.32</td>
+</tr>
+<tr>
+<td>AND(1, 2)</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">85.29</td>
+<td style="text-align: right;">140.53</td>
+<td style="text-align: right;">55.24</td>
+</tr>
+<tr>
+<td>AND(1, 3)</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">124.76</td>
+<td style="text-align: right;">207.18</td>
+<td style="text-align: right;">82.42</td>
+</tr>
+<tr>
+<td>Four-bit AND</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">110.96</td>
+<td style="text-align: right;">189.04</td>
+<td style="text-align: right;">78.08</td>
+</tr>
+<tr>
+<td>Four-bit parity</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">139.46</td>
+<td style="text-align: right;">226.02</td>
+<td style="text-align: right;">86.56</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/static_volume/gates_en.png" target="_blank" rel="noopener"><img src="../assets/static_volume/gates_en.png" alt="Left: input groups in the tree. Right: extra costs for three AND tasks relative to the first task in each model." loading="lazy"></a><figcaption>Left: input groups in the tree. Right: extra costs for three AND tasks relative to the first task in each model.</figcaption></figure>
+<p>The right panel normalizes each model by its own AND(1, 2) cost increment. The prior of the dense 4→16→1 tanh MLP is invariant to input column permutations. Both two-input ANDs share one equivalence class, with an extra cost of 138.56 bits in the repeat scan, versus 245.39 for four-bit AND. <strong>The two bits on separate branches cost more than all four in the tree, but less in the dense network.</strong> We compare rankings within each system, not training efficiency across systems. <a href="../assets/static_volume/gate_rules.csv">Matched tasks</a></p>
+<h3 id="gate-sharing">Why can contraction differ with 4 hard solutions each?</h3>
+<p>Before integrating, ask which rows a single lower-gate error affects. Four-bit parity combines two XORs with another XOR: flipping either branch always changes the answer. Four-bit AND combines two ANDs with another AND. The other branch returns 1 on only a quarter of its inputs, masking the error in all remaining cases. In AND(1, 3), half the errors pass through. This predicts the ordering of the last three cost increments in the table. <strong>What matters is how far errors propagate, not just how many gates have to be controlled.</strong></p>
+<p>The 0.01 threshold is already below <span class="math-inline">$\ln 2/16$</span>, so every qualifying soft network gets every sign right. Tightening to 0.001 increases the cost advantage of four-bit AND over four-bit parity from 28.50 to 36.97 bits. Using unrounded costs, the ratio of qualifying volumes grows by another factor of about 356. This compares <strong>two targets, each constrained on the full table</strong>. It is not a vote under one training set, and eliminating further classification errors cannot explain it.</p>
+<p><strong>Does sharing a computation save paying for it twice?</strong> Give each class its own output gate. For XOR versus AND(1, 3) across branches, the two votes can share one pair of lower gates or use separate pairs. We predicted that separate pairs would roughly double the local cost gap associated with error propagation. Across 5 precision levels, the <a href="../assets/static_volume/gate_votes.csv">voting data</a> give ratios of separate to shared gaps from 1.996 to 2.007. The quantity is <span class="math-inline">$d(K_{\rm XOR}-K_{\rm AND})/dt$</span>, not a doubling of the total slope. The circuits have 6 and 4 gates respectively. Classification loss has a floor, so here <span class="math-inline">$t$</span> is defined using an excess budget above the floor. See the <a href="../assets/static_volume/guide_en.md">verification guide</a>.</p>
+<h3 id="gate-controls">Does the ability to express every rule determine preference?</h3>
+<p><strong>Full support can favor parity.</strong> The hard tree realizes only 520 of 65,536 four-bit tables. Instead take three inputs and wire <span class="math-inline">$G(C(A(x,y),s),D(B(x,y),s))$</span>. Enumerating <span class="math-inline">$16^5$</span> hard configurations covers all 256 tables. Parity, majority and a selector (if <span class="math-inline">$s=0$</span> return <span class="math-inline">$x$</span>, otherwise <span class="math-inline">$y$</span>) each use all three inputs and have balanced labels. They have 4,192, 384 and 256 hard implementations respectively. For fixed <span class="math-inline">$x,y$</span>, list the pair of answers at <span class="math-inline">$s=0,1$</span>. Parity needs only 01 and 10, majority needs 3 pairs, and the selector needs 4. Only parity can transmit all the necessary distinctions through one intermediate bit.</p>
+<p><strong>Full support can also be neutral.</strong> For four inputs, let the first two bits select one of four gates by fixed routing. Feed the remaining bits to that gate. Flipping one target row permutes the 16 candidate operations of the selected gate. With i.i.d. scores this preserves the measure and complements the soft output on just that row. All four-bit tables therefore cost the same at every BCE threshold.</p>
+<p><strong>The same hard preferences can give different contraction curves.</strong> Return to the three-gate tree and use independent unit exponential scores. Hard choices remain equiprobable per gate. For four-bit AND, local <span class="math-inline">$\kappa$</span> goes from 3.06 to 3.01, versus 20.50 to 26.59 under Gaussian scores. Its advantage over four-bit parity under exponential scores barely changes, from 4.05 to 4.03 bits. Prior preference, differential contraction under tighter loss, and near-exponential shape are separate tests. <a href="../assets/static_volume/gate_windows.csv">Integrals under both measures</a> · <a href="ait-connections.html#useful-bias">What makes a bias useful across tasks?</a></p>
 <h2 id="duel-depth">Rule duels: move the same layer to the other side</h2>
 <p>Extending <a href="experiments/e34.html">E34</a>, each branch sees its own 4 bits. Train only on the 128 inputs where the rules agree. On the other 128, which side does the network follow? There is no additional ground truth. Both tanh branches have width 16 and feed one linear readout. Each cell averages 256 full-batch Adam runs at the first mean BCE at or below 0.001. Each run is scored by the fraction of conflicting rows matching the left rule.</p>
 <table>
@@ -899,8 +1052,10 @@ $$</div>
 <h2 id="checks">Scope and verification</h2>
 <p>This study takes <a href="theory-core.html">competition between functions</a> a step further: even when the complete function is fixed, implementations compete. Slope plateaus, responses across layers and reuse on new tasks reveal different aspects of this selection. Their evidence differs. Conditioning and smooth response identities are mathematical relations. The quantitative plateau mechanism was checked by integration in a two-point model. Four-bit rules, small irregular graphs and MNIST provide evidence under their respective protocols.</p>
 <p>A related approach is <a href="https://arxiv.org/abs/2602.22925" target="_blank" rel="noopener">Beyond NNGP</a> by Papagiannouli, Trevisan and Zitto. It treats predictors and internal kernels jointly in a large-deviation framework for wide Bayesian networks. Here the width is finite and fixed, the loss threshold varies, and we measure the mass of the entire passing population. These limits are not interchangeable.</p>
-<p><a href="../assets/static_volume/evidence.zip">Download 35 tables, field notes and checks</a> · <a href="../assets/static_volume/guide_en.md">Data guide</a>. After extraction, <code>python check.py</code> (NumPy and SciPy) reintegrates the two-point model and checks the KL decomposition, backtests, duels and rankings. To redraw the 6 figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The package does not contain particle weights or original images and cannot rerun training or full sampling.</p>
-<p>AI prepared this page from research notes and results dated December 14 to 20, 2026. It awaits author review. <a href="index.html">Research narrative</a> · <a href="theory-core.html">Core theory</a> · <a href="research-updates-latest.html">Research updates</a></p></div>
+<p><a href="../assets/static_volume/evidence.zip">Download 43 tables, field notes and checks</a> · <a href="../assets/static_volume/guide_en.md">Data guide</a>. After extraction, <code>python check.py</code> (NumPy and SciPy) reintegrates the two-point model, enumerates three- and five-gate hard circuits and checks soft-gate summaries, the KL decomposition, backtests, duels and rankings. To redraw the 8 figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The package does not contain particle weights or original images and cannot rerun training or full sampling.</p>
+<h3 id="derivations">Mathematical contributions and review</h3>
+<p>The author helped guide the overall research direction, particularly the exploration of pressure balance. GPT-6.3 Astra took the lead in the mathematical formulation and derivations concerning exponential contraction, pressure balance, and the application of arithmetic tensor geometry in this project. The author has not yet reviewed all the derivations in full and will continue to study, clarify, and develop this work. For arithmetic tensor geometry this concerns our application to networks, not the mathematics of the cited papers. The verification package checks calculations and numbers, not independent proofs.</p>
+<p>AI prepared this page from research notes and results dated December 14 to 21, 2026. It awaits author review. <a href="index.html">Research narrative</a> · <a href="theory-core.html">Core theory</a> · <a href="research-updates-latest.html">Research updates</a></p></div>
 
       </article>
     </main>

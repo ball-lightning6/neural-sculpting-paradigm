@@ -9,8 +9,12 @@
     "zh-CN": "theory-core.html",
     "en": "en/theory-core.html"
   },
+  "epilogue": {
+    "zh-CN": "epilogue.html",
+    "en": "en/epilogue.html"
+  },
   "static_volume": {
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "entry": {
       "zh-CN": "static-volume.html",
       "en": "en/static-volume.html"
@@ -18,7 +22,7 @@
     "evidence": "assets/static_volume/evidence.zip"
   },
   "static_features": {
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "entry": {
       "zh-CN": "static-features.html",
       "en": "en/static-features.html"

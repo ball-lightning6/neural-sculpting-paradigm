@@ -6,6 +6,8 @@ This asks more of an explanation than recovering the original answers. We select
 
 [Sign flips](#switch) · [Reuse on a new task](#transfer) · [Two derivations](#selection-proof) · [MNIST beyond the readout](#joint) · [Where training differs](#path) · [Verification](#checks)
 
+**December 21, static controls:** [Fixed marginals, changing coordination](#complements) · [Shared cycles](#ring) · [Swaps that preserve signs](#same-sign)
+
 The [static volume study](static-volume.html#selection) asks how much probability passes a threshold. Here we ask a second question of the same population: what happens if we change part of a network? Fix the architecture, training set and prior $\mu$. Let $T$ be the intervention and $a$ the score afterward. The forecast is
 
 $$
@@ -64,6 +66,40 @@ The random control used 256 draws per network. A subsequent exhaustive check con
 Two constructed networks have identical logits on all 32 rows, the same readout, layer norms, input-column norms and bias norms. We flip the same 8 positions. One scores 50% on the swapped task, the other 100%.
 
 The first has a target signal of 2.913 after the flip but a common offset of −3.018, placing every row below zero. The second has a signal of only 0.131 but an offset of −0.032, enough to separate the rows. **Original outputs and norms do not specify internal coordination.** Nor does constructing two solutions tell us which is more common. That is a probability question. The verification script rebuilds both from parameters. [Construction and norms](assets/static_features/twins.csv) · [After flipping](assets/static_features/twins_flip.csv)
+
+## What can a single branch miss? {#complements}
+
+The sign intervention above compares a static forecast with training outcomes. The next two controls use **static qualifying populations only**. They ask what a probe of one branch at a time might miss.
+
+Use the [task with four auxiliaries](static-volume.html#shared-feasibility). The label is $x$ and the main branch sees the answer mixed with interference. Even together the auxiliaries do not know $x$, but they can correct the interference. Two paths inside the first auxiliary each have two initially independent, equally likely settings A and B. On 16 equally frequent addresses, opposite settings give 1 unit of correction everywhere. Matching settings give $-1,1,3$ units on a quarter, a half and a quarter of the addresses, respectively. The other parameters are independent of the switches and integrated under the [five-coefficient measure](static-volume.html#coordination). The mean correction is the same, but a mismatch in the required relation spreads out the scores. At fixed remaining coefficients convexity of BCE makes the complementary setting no worse.
+
+Renaming both settings together preserves qualification. Each switch in isolation therefore remains evenly split at every threshold. Yet at mean BCE thresholds 0.3, 0.1, 0.01 and 0.001, the complementary shares are **64.69%, 92.81%, 99.86% and 99.995%**. At the last threshold, independently redrawing one switch from its prior leaves only about 50.005% qualified. The relationship between the choices has changed. This does not say that every weight in the network retains its prior marginal. [Complementarity and intervention](assets/static_features/complements.csv)
+
+![Each switch remains evenly split while the complementary combinations take almost all the mass](assets/static_features/cooperation_en.png)
+
+### Can breaking the same link reverse the effect? {#ring}
+
+Join four switches in a cycle. Each edge represents a group of training rows. Task A asks for equal neighbors throughout. Task B asks for opposite settings on the last edge only. A satisfied relation gives a uniform correction; a violation gives the dispersed correction above. Remove any edge and the switches along the remaining chains can be relabeled to map one task to the other. **All 14 nonempty proper subsets have identical loss distributions across tasks.** With all four edges present, B must have at least one conflict.
+
+Give the last call an independent switch. Enumerating the normalized prior shows that both open chains have qualifying probability equal to the arithmetic mean of the two closed-cycle probabilities. At mean BCE threshold 0.001, A retains **0.5004 times** its original probability, while B gains a factor of about **704**. Sharing saves an independent choice in one case but binds incompatible requirements together in the other. No training rows were removed in this intervention. [Subset enumeration](assets/static_features/ring_subsets.csv) · [Closed and open chains](assets/static_features/ring.csv)
+
+## What survives if every readout keeps its sign? {#same-sign}
+
+Remove the hand-assigned branches. Take the eight equally frequent combinations of independent signs $x,P,Q$ and feed $(x+0.8PQ,P,Q)$ to a bias-free $3\to4\to1$ ReLU network. The label is $x$ and all 16 weights are independent standard Gaussians. The first input alone gets every sign right but has magnitude only 0.2 on four hard rows. Does the network still use the other two?
+
+In the population with mean BCE at most 0.001, set the first input to zero and measure $-\mathbb E[PQ f(0,P,Q)]/t$, where $t=-\ln\epsilon$. A network using only the first input gives zero. Two integrals give 0.8572 and 0.8575, indicating a response opposite to the interference. Masking the reading is an off-training-set diagnostic, not accuracy against a known label.
+
+Condition on qualifying networks with exactly two positive and two negative readouts. This subgroup accounts for nearly all estimated mass at both thresholds. Exchange the two positive magnitudes and also exchange the two negative magnitudes. The hidden computations, each readout sign and the layer norm are unchanged. Count the **fraction of networks that still classify all eight rows correctly** separately from the **fraction still meeting the original mean BCE threshold**.
+
+| Swap within each sign class | Threshold 0.001: all correct | Still qualify | Threshold about 0.00000614: all correct | Still qualify |
+|---|---:|---:|---:|---:|
+| Original readouts | 98.75% | 27.00% | 99.94% | 19.51% |
+| Balance lengths first, then swap readouts | 99.94% | 60.17% | About 100% | 60.37% |
+| Effective strengths at fixed directions | 97.56% | 27.54% | 99.89% | 26.46% |
+
+Why the last two rows? For $v_i\,{\rm ReLU}(w_i^\top x)$, multiplying $w_i$ by a positive number and dividing $v_i$ by the same number preserves the function on every input but can change the result of a subsequent swap. The second row first equalizes the two lengths of each unit. The third fixes $w_i/\|w_i\|$ and swaps $v_i\|w_i\|$, eliminating that unit's positive rescaling ambiguity. These change the intervention, not the population originally selected.
+
+We predicted the sign versus precision distinction in the first row before testing it. The other rows are follow-up controls. **Classification can miss coordination that supports precision. Raw parameter swaps can also mistake a choice of scale for a feature.** Subtracting retention rates across interventions does not give causal shares. Transfer to trained models is a separate question. [Two integration coordinates](assets/static_features/reconnections.csv) · [Effective strength checks](assets/static_features/unit_swap.csv) · [Mathematical contributions and review](static-volume.html#derivations)
 
 ## Why is an attribute useful where it is not requested? {#transfer}
 
@@ -228,6 +264,6 @@ Center the 10 mean digit images of the training set. They span a 9-dimensional *
 
 **A static perspective lets us investigate why features appear, which computations can be reused and what interventions should do in trained networks, without specifying an optimization path.** Presence, use and transfer require different evidence. Neither the five-bit experiments nor MNIST show that training samples the static measure or that optimizer effects are generally negligible.
 
-[Download 19 tables, field notes and verification scripts](assets/static_features/evidence.zip) · [Data guide](assets/static_features/guide_en.md). After extraction, run `python check.py` with NumPy and SciPy to rebuild the constructed networks and check the probability bound, intervention controls, averages and statistical tests. To redraw the 4 figures, `python figures.py` also requires Matplotlib and a Chinese font. The package omits images, training weights and sampling chains. Summary tables cannot rerun training or the original permutations.
+[Download 24 tables, field notes and verification scripts](assets/static_features/evidence.zip) · [Data guide](assets/static_features/guide_en.md). After extraction, run `python check.py` with NumPy and SciPy to rebuild the constructed networks and check the probability bound, intervention controls, averages and statistical tests. To redraw the 5 figures, `python figures.py` also requires Matplotlib and a Chinese font. The package omits images, training weights and sampling chains. Summary tables cannot rerun training or the original permutations.
 
-AI prepared this page from the research records and results of December 20, 2026. It awaits author review. [Static volume and internal implementations](static-volume.html) · [Core theory](theory-core.html) · [Research updates](research-updates-latest.html)
+AI prepared this page from the research records and results of December 20 and 21, 2026. It awaits author review. [Static volume and internal implementations](static-volume.html) · [Core theory](theory-core.html) · [Research updates](research-updates-latest.html) · [Epilogue](epilogue.html)

@@ -196,9 +196,72 @@ def check_path():
           np.mean([float(r["observed"]) for r in low]), np.mean([float(r["inferred"]) for r in low]))
 
 
+def check_relations():
+    for r in rows("complements"):
+        good, bad = np.exp([-float(r["F_right"]), -float(r["F_same"])])
+        p = good/(good+bad)
+        np.testing.assert_allclose([p, 2*(1-p), 1.5-p],
+            [float(r[k]) for k in ("correctMass", "flipBCE", "redrawBCE")], atol=1e-12)
+        joint = .5*np.array([[1-p, p], [p, 1-p]])
+        np.testing.assert_allclose(joint.sum(0), [.5, .5])
+        np.testing.assert_allclose(joint.sum(1), [.5, .5])
+
+    # 枚举开关而不先指定冲突位置。每个选中边集合都检查冲突数直方图。
+    def histogram(mask, odd, split):
+        n = 5 if split else 4
+        switches = np.array(list(product((0, 1), repeat=n)))
+        violations = switches[:, :4] ^ switches[:, [1, 2, 3, 4 if split else 0]]
+        violations[:, 3] ^= odd
+        selected = [i for i in range(4) if mask & (1 << i)]
+        return np.bincount(violations[:, selected].sum(1), minlength=5) / len(switches)
+
+    subsets = rows("ring_subsets")
+    assert {int(r["mask"]) for r in subsets} == set(range(1, 16))
+    for r in subsets:
+        mask = int(r["mask"])
+        even, odd = [histogram(mask, k, False) for k in (0, 1)]
+        assert int(np.array_equal(even, odd)) == int(r["same"]) == int(mask != 15)
+        for k in (0, 1):
+            np.testing.assert_allclose(histogram(mask, k, True), (even+odd)/2)
+    for r in rows("ring"):
+        a, b, split = np.exp([-float(r[k]) for k in ("F_ok", "F_odd", "F_split")])
+        np.testing.assert_allclose([split/a, split/b, 2*split/(a+b)],
+            [float(r["rescue_ok"]), float(r["rescue_odd"]), 1.], atol=1e-10)
+    print("Cycle at the tightest threshold, split / original:", split/a, split/b)
+
+
+def check_same_sign():
+    # 任意正比例重标不改变实际强度；两种积分路径另行比较，不重做原积分。
+    rng = np.random.default_rng(127)
+    inputs = rng.normal(size=(4, 3))
+    readout = np.array([1., 2., -3., -4.])
+    x = np.array(list(product(SIGNS, repeat=3))).T
+    def response(w, v):
+        norm = np.linalg.norm(w, axis=1)
+        strength = v * norm
+        activations = np.maximum(0., (w/norm[:, None]) @ x)
+        return strength @ activations, strength[[1, 0, 3, 2]] @ activations
+    scale = np.array([.4, 2., 3., .6])
+    np.testing.assert_allclose(response(inputs, readout), response(inputs*scale[:, None], readout/scale))
+    for name, keys in [("reconnections", ("sign", "still", "balancedStill")), ("unit_swap", ("sign", "still"))]:
+        table = rows(name)
+        for t in sorted({float(r["t"]) for r in table}):
+            data = [r for r in table if float(r["t"]) == t]
+            for key in keys:
+                a, b = [r for r in data if r[key]]
+                gap = abs(float(a[key])-float(b[key]))
+                se = np.hypot(float(a[key+"_se"]), float(b[key+"_se"]))
+                assert gap < 4*se + 1e-8
+            assert all(float(r["still"]) <= float(r["sign"]) for r in data if r["still"])
+            print("Swap", name, "t", round(t, 4), "all correct / still qualify:",
+                  [(round(float(r["sign"]), 4), round(float(r["still"]), 4)) for r in data if r["still"]])
+
+
 if __name__ == "__main__":
     check_twins()
     check_bound()
     check_five()
     check_tests()
     check_path()
+    check_relations()
+    check_same_sign()

@@ -71,6 +71,29 @@ def switch(lang):
     save(fig, "switch", lang)
 
 
+def cooperation(lang):
+    zh = lang == "zh"
+    fig, axes = plt.subplots(1, 3, figsize=(10.1, 3.45))
+    fig.subplots_adjust(wspace=.48, bottom=.15, top=.76)
+    mass = {round(np.exp(-float(r["t"])), 4): float(r["correctMass"]) for r in rows("complements")}
+    names = ["甲", "乙"] if zh else ["A", "B"]
+    for ax, eps in zip(axes, (None, .3, .001)):
+        p = .5 if eps is None else mass[eps]
+        cells = np.array([[1-p, p], [p, 1-p]]) / 2
+        ax.imshow(cells, interpolation="nearest", cmap="BuGn", vmin=0, vmax=.52)
+        ax.set_title(("先验" if zh else "Prior") if eps is None else f"BCE ≤ {eps}", pad=12)
+        ax.set_xticks([0, 1], labels=names)
+        ax.set_yticks([0, 1], labels=names)
+        ax.tick_params(length=0, pad=6)
+        ax.xaxis.tick_top()
+        ax.spines[:].set_visible(False)
+        for (i, j), v in np.ndenumerate(cells):
+            text = f"{100*v:.4f}%" if eps == .001 else f"{100*v:.2f}%"
+            ax.text(j, i, text, va="center", ha="center", color="white" if v >= .3 else INK, fontsize=11)
+        ax.set_xlabel(("互补 " if zh else "Opposite ") + (f"{p:.3%}" if eps == .001 else f"{p:.2%}"), labelpad=10)
+    save(fig, "cooperation", lang)
+
+
 def transfer(lang):
     zh = lang == "zh"
     fig, axes = plt.subplots(1, 2, figsize=(9.8, 4.1), sharey=True)
@@ -140,5 +163,5 @@ def path(lang):
 if __name__ == "__main__":
     for language in ("zh", "en"):
         plt.rcParams["font.family"] = "sans-serif" if language == "zh" else "DejaVu Sans"
-        for draw in (switch, transfer, geometry, path):
+        for draw in (switch, cooperation, transfer, geometry, path):
             draw(language)

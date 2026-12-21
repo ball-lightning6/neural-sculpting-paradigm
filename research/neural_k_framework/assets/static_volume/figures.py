@@ -171,6 +171,72 @@ def cnn(lang):
     save(fig, "cnn", lang)
 
 
+def coordination(lang):
+    zh = lang == "zh"
+    fig, (a, b) = panels()
+    fig.subplots_adjust(wspace=.65)
+    curves = records("adoption")
+    names = (["独立（回看）", "一路内", "两路内", "跨路互补"] if zh else
+             ["Free (post hoc)", "One bank", "Both banks", "Across banks"])
+    colors = (MUTED, BLUE, RUST, TEAL)
+    a.axhline(50, color=MUTED, ls="--", lw=1)
+    b.axvline(0, color=MUTED, ls="--", lw=1)
+    for i, row in enumerate(records("coordination")):
+        data = [r for r in curves if r["ties"] == row["ties"]]
+        t = [float(r["t"]) for r in data]
+        use = [100 * float(r["share"]) for r in data]
+        a.plot(t, use, marker="o", ms=3.4, color=colors[i], lw=2)
+        pred = float(row["forecast"])
+        lo, hi = float(row["t_low"]), float(row["t_high"])
+        b.plot([lo-pred, hi-pred], [i, i], color=colors[i], lw=6, solid_capstyle="butt")
+        b.scatter(float(row["estimate"])-pred, i, s=43, color=colors[i], edgecolors="white", zorder=4)
+    a.set_title("强修正占比（%）" if zh else "Strong correction (%)", loc="left", pad=16)
+    a.set(xlim=(1., 33.), ylim=(-3., 103.), yticks=[0, 25, 50, 75, 100], xticks=[2, 7, 12, 17, 22, 27, 32])
+    a.set_xlabel("精度要求 t" if zh else "Precision t", labelpad=9)
+    b.set_title("过半区间相对预报的位置" if zh else "Crossing minus forecast", loc="left", pad=16)
+    b.set_yticks(range(4), labels=names)
+    for tick, color in zip(b.get_yticklabels(), colors):
+        tick.set_color(color)
+    b.set(ylim=(3.55, -.55), xlim=(-.55, 1.08), xticks=[-.5, 0, .5, 1])
+    b.set_xlabel("区间：实测两档    点：插值" if zh else "Bar: measured bracket    Dot: interpolation", labelpad=9, fontsize=10.8)
+    save(fig, "coordination", lang)
+
+
+def gates(lang):
+    zh = lang == "zh"
+    fig, (a, b) = plt.subplots(1, 2, figsize=(10, 3.6), width_ratios=(.85, 1.15))
+    fig.subplots_adjust(left=.03, right=.98, top=.82, bottom=.14, wspace=.48)
+    a.set_title("三门树：哪几位能先合并？" if zh else "Which bits meet first?", loc="left", pad=14)
+    a.set(xlim=(-.2, 2.25), ylim=(-.55, 3.55))
+    a.axis("off")
+    for i in range(4):
+        y = 3-i
+        mid = 2.5 if i < 2 else .5
+        a.plot([.15, 1], [y, mid], lw=2, color=MUTED)
+        a.text(0, y, f"$x_{i+1}$", ha="center", va="center", fontsize=16)
+    for y, letter in [(2.5, "A"), (.5, "B")]:
+        a.plot([1, 2], [y, 1.5], color=MUTED, lw=2)
+        a.scatter(1, y, s=1050, color=TEAL, zorder=3)
+        a.text(1, y, letter, color="white", ha="center", va="center", weight="bold", zorder=4)
+    a.scatter(2, 1.5, s=1050, color=TEAL, zorder=3)
+    a.text(2, 1.5, "C", color="white", ha="center", va="center", weight="bold", zorder=4)
+
+    data = {r["label"]: r for r in records("gate_rules")}
+    b.set_title("新增成本相对各自的 AND(1, 2)" if zh else "Extra cost relative to AND(1, 2)", loc="left", pad=14)
+    b.set(yticks=[2, 1, 0], yticklabels=["AND(1, 2)", "AND(1, 3)", "四位 AND" if zh else "4-bit AND"],
+          ylim=(-.55, 2.55), xlim=(0, 2.17), xticks=[0, .5, 1, 1.5, 2])
+    b.tick_params(length=0, pad=7, labelsize=11)
+    b.set_axisbelow(True)
+    b.grid(axis="x", color=LINE)
+    for field, color, dy, label in [("norm", TEAL, .17, "三门树" if zh else "Gate tree"),
+                                    ("retest", BLUE, -.17, "tanh MLP")]:
+        costs = np.array([float(data[tag][field]) for tag in ("AND12", "AND13", "AND4")])
+        bars = b.barh(np.arange(2, -1, -1)+dy, costs/costs[0], .27, color=color, label=label)
+        b.bar_label(bars, fmt="%.2f", padding=5, fontsize=10)
+    b.legend(loc="upper center", bbox_to_anchor=(.5, -.12), ncol=2)
+    save(fig, "gates", lang)
+
+
 def duel(lang):
     zh = lang == "zh"
     fig, (a, b) = panels()
@@ -210,5 +276,7 @@ if __name__ == "__main__":
         sharing(language)
         cnn(language)
         graph(language)
+        coordination(language)
+        gates(language)
         duel(language)
         mnist(language)
