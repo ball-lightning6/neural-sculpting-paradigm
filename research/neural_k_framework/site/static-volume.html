@@ -78,6 +78,13 @@
 </ul>
 </li>
 <li><a href="#ordering">斜率会变，规则次序也会变吗？</a></li>
+<li><a href="#sgd-norm">静态体积能预测 SGD 达标时的范数吗？</a><ul>
+<li><a href="#norm-prior">已知初始化分布，为什么还要校准高斯测度？</a></li>
+<li><a href="#norm-calibration">排序接近，为什么半径仍然偏小？</a></li>
+<li><a href="#norm-layers">能从训练终点反推分层高斯吗？</a></li>
+<li><a href="#norm-controls">换优化器或初始化，哪些预测还能保留？</a></li>
+</ul>
+</li>
 <li><a href="#logic-gates">逻辑门的简单性偏置从哪里来？</a><ul>
 <li><a href="#gate-sharing">为什么同样有 4 种硬实现，收缩速度仍然不同？</a></li>
 <li><a href="#gate-controls">能表示所有规则，偏好就会一样吗？</a></li>
@@ -104,12 +111,13 @@
     <main class="main-content" id="main-content">
       <article class="article">
         <header class="article-header">
-          <div class="eyebrow">独立研究专题 · 2026-12-21</div>
+          <div class="eyebrow">独立研究专题 · 2026-12-24</div>
           <h1>静态体积如何选择网络的内部实现</h1>
           <p class="article-description">同一函数的实现如何分担更高的精度要求？从四位规则、一维 CNN 和规则对决看指数窗口与架构偏好。</p>
         </header>
         <div class="article-body"><p>把四位输入的 16 个答案全部告诉网络。到平均二元交叉熵（BCE）小于 0.004 时，网络连一个符号都不可能答错：只错一行，平均损失就至少是 <span class="math-inline">$\ln 2/16\approx 0.0433$</span>。如果现在再把门槛压到 0.001，网络还需要改变什么？</p>
 <p>一个自然的猜想是：<strong>隐藏层已经完成了计算，只要最后一层把答案说得更肯定。</strong> 这个猜想可以检验。同一规则的体积为什么会<a href="#plateau">近似指数收缩</a>？能否<a href="#representation-cost">从内部表征计算 Neural K</a>？各部分怎样<a href="#pressure">分担提高精度的代价</a>？从这种选择中，能否预报<a href="#mnist">真实训练会形成的特征</a>？</p>
+<p><strong>12 月 24 日补充</strong>：<a href="#sgd-norm">从球面体积预测 SGD 达标范数</a> · <a href="#norm-prior">为什么校准高斯测度</a> · <a href="#norm-layers">层间分配</a> · <a href="#norm-controls">优化器与初始化</a></p>
 <p><strong>12 月 21 日补充</strong>：<a href="#shared-feasibility">共同可行性与算术张量几何</a> · <a href="#coordination">协调代价</a> · <a href="#edge-cost">固定预算边界</a> · <a href="#logic-gates">逻辑门的简单性偏置</a> · <a href="epilogue.html">大语言模型结语</a></p>
 <p><strong>12 月 20 日补充</strong>：<a href="#sharing-model">分摊机制与四位回测</a> · <a href="#resources">表征与余量</a> · <a href="#five-bit">五位前瞻</a> · <a href="#cnn-window">一维卷积</a> · <a href="#ordering">复杂度排序</a> · <a href="#duel-depth">规则对决</a> · <a href="static-features.html">特征学习与可解释性</a></p>
 <blockquote>
@@ -863,6 +871,103 @@ $$</div>
 </tbody>
 </table>
 <p>再从 16 行任取 12 行及其标签，比较每组 16 张相容的<strong>完整表</strong>。收缩最慢的等价类在两段间保持不变的比例为 92.93% 和 90.01%；第一名比第二个不同类至少领先 5% 时，为 99.969% 和 99.870%。设置高度重叠，不能视为独立重复。每张完整表都约束了余下 4 行，<strong>这不是只训练 12 行时的条件投票</strong>。采样本身也会改变近邻名次。<a href="assets/static_volume/order.csv">各口径的排序</a> · <a href="assets/static_volume/completions.csv">补全分组</a> · <a href="theory-core.html#order-stability">回到理论核心</a></p>
+<h2 id="sgd-norm">静态体积能预测 SGD 达标时的范数吗？</h2>
+<p><strong>先看排序，再看绝对值。</strong> 同一个网络分别学会复制一位和计算四位奇偶，为什么后者在相同损失下往往需要更大的权重？在 22 类留出规则上，单位高斯给出的范数排序与 SGD 的 Spearman 相关为 <strong>0.948</strong>，但每一类的半径都估低了。这两件事可以同时成立。</p>
+<h3 id="norm-prior">已知初始化分布，为什么还要校准高斯测度？</h3>
+<p><strong>高斯是研究起点，不是 Neural K 推出的唯一测度。</strong> 我们沿用 Valle-Pérez、Mingard 等人从参数先验研究函数偏好的思路，以随机初始化为参照，采用独立零均值高斯和按输入数缩放的权重尺度。具体数值和偏置处理随实验而异。<a href="https://arxiv.org/pdf/1805.08522#page=17" target="_blank" rel="noopener">Valle-Pérez 等（2019，附录 C）</a>已指出，训练后的权重方差还受到达标区域形状的影响，不能直接当作最合适的先验方差。<a href="https://www.jmlr.org/papers/volume22/20-676/20-676.pdf#page=36" target="_blank" rel="noopener">Mingard 等（2021，附录 A.1）</a>也区分了实际初始化和计算函数概率的参考先验。</p>
+<p>在本组 4→16→1 tanh 实验里，两层的权重和偏置都按该层输入数的平方根缩放，原始标准差分别为 <span class="math-inline">$1/\sqrt{4}=1/2$</span> 和 <span class="math-inline">$1/\sqrt{16}=1/4$</span>。记两层原始参数为 <span class="math-inline">$h,o$</span>，则在固定坐标 <span class="math-inline">$z=(2h,4o)$</span> 下，这个基线就是单位高斯。我们始终用同一把尺量半径 <span class="math-inline">$R=\|z\|_2$</span>。</p>
+<p><strong>同一个起点分布，可以对应两种不同的筛选。</strong> 静态采样从先验中保留已经达标的权重；SGD 从初值出发，沿训练路径首次进入达标区域。两者对达标区域内不同位置的偏好未必一致。多种测度若都能给出相近的规则排序，单凭排序就很难辨认哪一种更接近实际训练。计算给定测度下的 Neural K 不需要拟合；这里要检验的是，用部分规则校准一个公共尺度后，能否更准地预测<strong>其他规则的绝对范数</strong>。</p>
+<p><strong>从球面到高斯。</strong> 用全部 16 行 0/1 输入和规则 <span class="math-inline">$f$</span> 的标签。在半径 <span class="math-inline">$r$</span> 的均匀球面上，令平均 BCE 不超过 <span class="math-inline">$\epsilon$</span> 的方向比例为 <span class="math-inline">$2^{-K_f(r;\epsilon)}$</span>。若 <span class="math-inline">$z\sim N(0,\sigma^2 I_{97})$</span>，达标群体的半径密度为</p>
+<div class="math-display">$$
+p_\sigma(r\mid L_f\le\epsilon)\ \propto\
+r^{96}\exp\!\left(-\frac{r^2}{2\sigma^2}\right)\,2^{-K_f(r;\epsilon)}.
+$$</div>
+<p>两条规则共用前面的径向权重。<strong>关键是复杂规则多付的成本会不会随半径增大而下降。</strong> 如果只多付一个与半径无关的常数，归一化后两条半径分布完全一样。若两者支持相同，且差值随半径下降，大半径在复杂规则的达标群体中就相对更常见。BCE 0.01 下，半径从 48 增至 96，四位奇偶相对复制一位的额外成本从 98.96 降至 35.86 bit。这里只测了四个半径，并不证明全程单调。这是固定精度的成本差，不是<a href="width-double-descent.html#width-concentration">双下降专题中的斜率差</a>。<a href="assets/static_volume/norm_spheres.csv">球面数据</a></p>
+<figure class="result-figure"><a href="assets/static_volume/norms_zh.png" target="_blank" rel="noopener"><img src="assets/static_volume/norms_zh.png" alt="左：相同精度下奇偶规则相对复制的成本差。右：22 类规则的静态半径与 SGD 首次达标半径，虚线表示两者相等。" loading="lazy"></a><figcaption>左：相同精度下奇偶规则相对复制的成本差。右：22 类规则的静态半径与 SGD 首次达标半径，虚线表示两者相等。</figcaption></figure>
+<h3 id="norm-calibration">排序接近，为什么半径仍然偏小？</h3>
+<p>左图解释预测方向。右图的预测值是静态条件群体的均方根半径 <span class="math-inline">$\sqrt{\mathbb E_\sigma[R^2\mid L_f\le\epsilon]}$</span>，由半径自由变化的 SMC 直接估计，不是用左图四点插值。实测值取 SGD <strong>首次</strong>达到同一平均 BCE 门槛时的均方根半径，不是训练无限久后的极限，也不是单次训练的预测。SGD 在原始坐标更新，学习率 0.1，批量 8，无动量、无权重衰减。</p>
+<p>54 条规则按输入位置置换和输出整体反相合并成 33 类。用其中 11 类在 BCE 0.04 的偶数编号种子上分别拟合一个公共高斯尺度和一个结果倍率，随后冻结。下表检验另 22 类在 BCE 0.01 的奇数编号种子，每条规则 16 次，先在类内算均方根，再对各类等权。旧数据此前已经看过，属于探索性留出检验。<a href="assets/static_volume/norm_calibration.csv">校准数据</a> · <a href="assets/static_volume/norm_holdout.csv">逐类预测</a></p>
+<table>
+<thead>
+<tr>
+<th>静态模型或校准方式</th>
+<th style="text-align: right;">平均绝对相对误差</th>
+<th style="text-align: right;">Spearman</th>
+<th style="text-align: right;">复制一位</th>
+<th style="text-align: right;">四位奇偶</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单位高斯</td>
+<td style="text-align: right;">12.45%</td>
+<td style="text-align: right;">0.948</td>
+<td style="text-align: right;">16.61</td>
+<td style="text-align: right;">39.17</td>
+</tr>
+<tr>
+<td>高斯标准差改为 1.75，重新采样</td>
+<td style="text-align: right;">6.53%</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">21.84</td>
+<td style="text-align: right;">41.55</td>
+</tr>
+<tr>
+<td>单位高斯预测乘 1.13589</td>
+<td style="text-align: right;">3.33%</td>
+<td style="text-align: right;">0.948</td>
+<td style="text-align: right;">18.86</td>
+<td style="text-align: right;">44.49</td>
+</tr>
+<tr>
+<td>SGD 实测</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">17.56</td>
+<td style="text-align: right;">49.05</td>
+</tr>
+</tbody>
+</table>
+<p>放宽高斯后，复制一位从略低变成明显高估，四位奇偶仍然低估。改变先验会改变每个任务内部不同半径的相对份额；乘同一个数则保留排序，给原本预测半径大的任务更多绝对增量。后者是经验校准。<strong>两种校准都没有改变 SGD 的实际初始化。</strong></p>
+<p>另取不属于前 33 类的 64 类规则，每类 32 次初始化，不重拟合。门槛改为 BCE 0.0191266，单位高斯和标准差 1.75 的标准化半径误差分别为 8.78%、2.23%。但改用原始欧氏范数 <span class="math-inline">$\sqrt{\|h\|_2^2+\|o\|_2^2}$</span> 评分，后者的误差为 21.04%。换了规则、门槛和标尺，不能把某一个误差当作通用精度。<a href="assets/static_volume/norm_transfer.csv">跨规则与固定层间比例对照</a></p>
+<h3 id="norm-layers">能从训练终点反推分层高斯吗？</h3>
+<p>统一调整标准差会改变各个半径的概率权重，但不会改变同一球面上各方向的相对权重。即使再筛选达标方向，这个公共因子也会在归一化时消掉。要改变同一半径下两层分担范数的偏好，就需要引入方向上的差异，例如让两层采用不同的尺度。</p>
+<p>总范数接近时，两层仍可能分配得不对。另一次校准用 48 条规则的 SGD 首次达标权重，利用保持训练输出不变的方向估计层间相对尺度，再借助读出零空间的假设定标。得到的<strong>候选</strong>高斯在同一套 <span class="math-inline">$z$</span> 坐标下，隐藏层、读出层标准差分别约为 0.57579 和 0.92956。这不是训练结束时两层范数的比值。</p>
+<p>在拟合组之外，选取 <a href="experiments/e37.html">E37</a> 中已检查过的 <code>0x0018</code> 和 <code>0x0FFA</code>，分别比较 BCE 0.03、0.01、0.004，每条规则 32 个 SGD 种子。静态采样从各自先验出发，不从 SGD 权重出发。先逐网算原始范数比 <span class="math-inline">$\|o\|_2/\|h\|_2$</span> 再取均值，六个条件等权。下表最后一列问：静态预测的中央 90% 区间，覆盖了多少 SGD 实测比值？</p>
+<table>
+<thead>
+<tr>
+<th>测度</th>
+<th style="text-align: right;">平均范数比的绝对误差</th>
+<th style="text-align: right;">平均原始总范数的绝对误差</th>
+<th style="text-align: right;">比值区间覆盖率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单位高斯</td>
+<td style="text-align: right;">0.3175</td>
+<td style="text-align: right;">0.969</td>
+<td style="text-align: right;">0%</td>
+</tr>
+<tr>
+<td>分层高斯</td>
+<td style="text-align: right;">0.0250</td>
+<td style="text-align: right;">0.423</td>
+<td style="text-align: right;">70.3%</td>
+</tr>
+<tr>
+<td>分层高斯重新采样</td>
+<td style="text-align: right;">0.0337</td>
+<td style="text-align: right;">0.431</td>
+<td style="text-align: right;">64.1%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>均值更准，分布仍不一样。</strong> 两轮分层高斯都低估了原始总范数。三个门槛共用训练轨迹，复测换的是采样池，并未增加规则。部分池的绝对体积估计也有较大分歧。这些结果支持用分层尺度近似描述这两题的层间分配，不能据此认定 SGD 服从某个唯一的高斯测度。<a href="assets/static_volume/norm_layers.csv">六项对照与区间</a></p>
+<h3 id="norm-controls">换优化器或初始化，哪些预测还能保留？</h3>
+<p><strong>换优化器。</strong> 54 条规则各 32 个配对初始化，在 BCE 0.0191266 首次达标时比较。14 种更新设置下，33 类规则的平均标准化平方范数与基准 SGD 的秩相关为 0.984 至 1。但 Adam 0.01 对比 SGD 0.1，1,728 对中每一对都是隐藏层范数更大、读出层更小。Adam 的原始总范数在 1,713 对中更大，标准化总范数却在 1,489 对中更小。<a href="assets/static_volume/norm_optimizers.csv">优化器与坐标</a></p>
+<p><strong>换训练起点。</strong> 保留方向和批次顺序，实际放大 SGD 初始化，仍在固定的 <span class="math-inline">$z$</span> 坐标下比较。BCE 0.01 时，默认组的平均半径从 9.75 到 39.72；初始标准差乘 8 后，达标组从 78.01 到 83.88，另 23 次在 30,000 步内未达标。这里是成功轨迹的算术均值。训练起点、静态参考尺度和达标半径是三个不同的量。<a href="assets/static_volume/norm_init.csv">初始化对照</a></p>
 <h2 id="logic-gates">逻辑门的简单性偏置从哪里来？</h2>
 <p><strong>把 AND 的第二个输入从第 2 位换到第 3 位。</strong> 规则仍然是两个数取与，正例仍有 4 行。在下面的门树里，提高精度的新增成本却从 55.24 变成 82.42 bit，甚至超过了四位全取与。区别在于前两位可以在一只底门内解决，换位置后两条支路都必须传递信息。</p>
 <p>这里借用 Petersen 等人提出的<a href="https://arxiv.org/abs/2210.08277" target="_blank" rel="noopener">可微逻辑门网络（DLGN）</a>的门，自己设计小接线做静态对照。底门 A 读第 1、2 位，B 读第 3、4 位，顶门 C 读 A、B。每门有 16 种二元布尔运算。<strong>硬化</strong>时每门只取最高分的运算；<strong>软输出</strong>用温度 1 的 softmax 权重混合各运算，直接计算 16 行等权平均 BCE。下表硬实现数来自枚举，软门成本来自 48 个独立标准高斯打分下的数值积分。没有训练，也没有复现原论文的大规模分类实验。</p>
@@ -1052,7 +1157,7 @@ $$</div>
 <h2 id="checks">证据范围与复核</h2>
 <p>这组研究把<a href="theory-core.html">函数之间的竞争</a>向前推进了一步：即使完整函数已经固定，内部实现仍在竞争。指数平台、层间响应和新任务能否复用已有特征，是从不同方向观察这种选择。它们的证据强度不同：条件分布与光滑响应是数学关系；平台的定量解释在两点模型里得到了积分检验；四位规则、不规则小图和 MNIST 给出的是各自协议下的证据。</p>
 <p>相关理论可对照 Papagiannouli、Trevisan 和 Zitto 的 <a href="https://arxiv.org/abs/2602.22925" target="_blank" rel="noopener">Beyond NNGP</a>。他们在宽贝叶斯网络的大偏差框架中联合考虑预测函数和内部核。这里固定有限宽度，改变损失门槛，研究的是整群达标实现的质量；两种极限不能直接互换。</p>
-<p><a href="assets/static_volume/evidence.zip">下载 43 张统计表、字段说明和复核脚本</a> · <a href="assets/static_volume/guide_zh.md">数据说明</a>。解压后运行 <code>python check.py</code>（NumPy、SciPy），可重新积分两点模型、枚举三门和五门硬配置、核对软门统计、KL 分解、回测、对决和排序。<code>python figures.py</code> 另需 Matplotlib 和中文字体，可重绘 8 组图。复核包不含逐粒子权重和原始图像，不能单独重跑训练或全部采样。</p>
+<p><a href="assets/static_volume/evidence.zip">下载 50 张统计表、字段说明和复核脚本</a> · <a href="assets/static_volume/guide_zh.md">数据说明</a>。解压后运行 <code>python check.py</code>（NumPy、SciPy），可重新积分两点模型、枚举三门和五门硬配置、核对软门统计、KL 分解、范数校准、回测、对决和排序。<code>python figures.py</code> 另需 Matplotlib 和中文字体，可重绘 9 组图。复核包不含逐粒子权重和原始图像，不能单独重跑训练或全部采样。</p>
 <h3 id="derivations">数学推导与审阅说明</h3>
 <p>作者参与把握总体研究方向，尤其是连通器机制的探索方向。关于指数收缩形式、连通器机制以及算术张量几何在本研究中的应用，数学形式化与具体推导主要由 GPT-6.3 Astra 推进。作者尚未完整审阅全部推导，未来会继续理解、澄清和发展这些工作。关于算术张量几何，此处指将外部结果应用到本项目网络的推导，不是原论文的工作。复核包能检查计算和数值，不能替代独立证明。</p>
 <p>本页由 AI 根据 2026 年 12 月 14 至 21 日的研究记录和结果表整理，待作者审阅。<a href="index.html">研究主文</a> · <a href="theory-core.html">理论核心</a> · <a href="research-updates-latest.html">研究进展</a></p></div>

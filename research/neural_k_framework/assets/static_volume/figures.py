@@ -202,6 +202,36 @@ def coordination(lang):
     save(fig, "coordination", lang)
 
 
+def norms(lang):
+    zh = lang == "zh"
+    fig, (a, b) = panels()
+    fig.set_size_inches(11, 4.55)
+    fig.subplots_adjust(wspace=.35)
+    sphere = [r for r in records("norm_spheres") if r["scheme"] == "free"]
+    a.set_title("相对复制一位，多付多少？" if zh else "Extra cost over copying one bit", loc="left", pad=14)
+    for key, color, marker, label in (("parity4", RUST, "o", "四位奇偶" if zh else "Parity4"),
+                                      ("parity2", TEAL, "s", "两位异或" if zh else "XOR2")):
+        gap = [float(r[key]) - float(r["copy"]) for r in sphere]
+        a.plot([float(r["radius"]) for r in sphere], gap, lw=2.5, color=color,
+               marker=marker, ms=6, label=label)
+    a.set(xticks=[48, 56, 72, 96], ylim=(0, 110))
+    a.set_xlabel("固定的标准化半径" if zh else "Fixed standardized radius", labelpad=7)
+    a.set_ylabel("额外成本（bit）" if zh else "Extra cost (bits)")
+    a.legend(loc="upper right")
+
+    data = [r for r in records("norm_holdout") if float(r["eps"]) == .01]
+    b.set_title("22 类留出规则，BCE = 0.01" if zh else "22 held-out classes at BCE = 0.01", loc="left", pad=14)
+    b.plot([14, 52], [14, 52], color=MUTED, ls="--", lw=1.4, zorder=1)
+    for key, color, marker, label in (("unit", BLUE, "o", "σ = 1"), ("prior", RUST, "^", "σ = 1.75")):
+        b.scatter([float(r["SGD"]) for r in data], [float(r[key]) for r in data],
+                  s=40, color=color, marker=marker, edgecolors="white", linewidth=.5, label=label)
+    b.set(xlim=(14, 52), ylim=(14, 52), xticks=[20, 30, 40, 50])
+    b.set_xlabel("SGD 首次达标的 RMS 半径" if zh else "RMS radius at first SGD crossing", labelpad=7)
+    b.set_ylabel("静态预测" if zh else "Static prediction")
+    b.legend(loc="upper left")
+    save(fig, "norms", lang)
+
+
 def gates(lang):
     zh = lang == "zh"
     fig, (a, b) = plt.subplots(1, 2, figsize=(10, 3.6), width_ratios=(.85, 1.15))
@@ -277,6 +307,7 @@ if __name__ == "__main__":
         cnn(language)
         graph(language)
         coordination(language)
+        norms(language)
         gates(language)
         duel(language)
         mnist(language)

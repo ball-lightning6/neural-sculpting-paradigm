@@ -212,6 +212,7 @@ $$</div>
 </tbody>
 </table>
 <p>For an identical margin requirement on every row, amplifying the output relaxes the original margin requirement. More expensive rules then save more in absolute terms. The <strong>slope gap</strong> shrinks; common scaling need not change the ratio of slopes. Mean BCE does not impose identical margins, and expanding the sphere also changes hidden activations. Differences are taken before rounding. This control accounts for about 81% of the reduction in this gap. The 81% from width alignment above is a separate calculation. <a href="../assets/static_volume/radii.csv">Four radii and scaling controls</a></p>
+<p>Conversely, when the radius can vary under a Gaussian prior, do harder rules favor larger radii? <a href="static-volume.html#sgd-norm">Compare static predictions with norms at the first SGD crossing on 22 held-out classes</a>.</p>
 <p><strong>Width control.</strong> Return to the two hidden tanh layers, uniform box prior and 19 balanced tables in E38. Let <span class="math-inline">$r_j=\sum_i y_i h_{ij}/16$</span> measure alignment of final hidden unit <span class="math-inline">$j$</span> with the labels. Given the features, independent readout coordinates are uniform on <span class="math-inline">$[-1,1]$</span>. The conditional variance <span class="math-inline">$Q$</span> of the mean signed margin and its maximum over the box are</p>
 <div class="math-display">$$
 Q=\frac{1}{3W}\sum_j r_j^2,\qquad

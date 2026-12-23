@@ -212,6 +212,7 @@ $$</div>
 </tbody>
 </table>
 <p>若每行要求同一裕量，放大输出就等于降低原来的幅度要求。原来每单位越贵，节省的绝对量越大。这里缩小的是<strong>斜率差</strong>，不是说同比缩放必然改变斜率比。平均 BCE 不严格等于逐行同裕量，扩大整张球面也会改变隐藏激活。各列先取差再舍入。这个对照约占差值降幅的 81%，与上一节对齐宽度后的 81% 是两次不同的计算。<a href="assets/static_volume/radii.csv">四个半径与缩放对照</a></p>
+<p>反过来，在高斯测度允许半径变化时，复杂规则会不会偏向更大的半径？<a href="static-volume.html#sgd-norm">用 22 类留出规则比较静态预测与 SGD 首次达标范数</a>。</p>
 <p><strong>宽度对照。</strong> 回到 E38 的两层 tanh、均匀盒测度和 19 张平衡表。令 <span class="math-inline">$r_j=\sum_i y_i h_{ij}/16$</span> 为末隐层第 <span class="math-inline">$j$</span> 个单元与标签的平均乘积。固定隐藏特征，读出坐标独立均匀分布于 <span class="math-inline">$[-1,1]$</span>。平均正确裕量的条件方差 <span class="math-inline">$Q$</span> 与盒内可取得的上限分别为</p>
 <div class="math-display">$$
 Q=\frac{1}{3W}\sum_j r_j^2,\qquad

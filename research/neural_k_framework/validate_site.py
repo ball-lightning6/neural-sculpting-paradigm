@@ -536,7 +536,7 @@ def validate_november_publication(errors: list[str], parsed: dict[Path, PagePars
 
 
 def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -> None:
-    from build_site import READER_ASSETS, STUDIES, STUDY_DATE, STUDY_SUPPORT
+    from build_site import READER_ASSETS, STUDIES, STUDY_DATES, STUDY_SUPPORT
 
     manifest = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8"))
     sections = {
@@ -544,7 +544,8 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                           "slope-forecast", "pressure", "mnist", "sharing-model", "resources",
                           "cnn-window", "five-bit", "cost-shares", "ordering", "duel-depth", "transfer-map",
                           "derivations", "shared-feasibility", "coordination", "edge-cost",
-                          "logic-gates", "gate-sharing", "gate-controls"},
+                          "logic-gates", "gate-sharing", "gate-controls",
+                          "sgd-norm", "norm-prior", "norm-calibration", "norm-layers", "norm-controls"},
         "static_features": {"switch", "twins", "transfer", "ablation", "selection-proof",
                             "target-bound", "new-heads", "joint", "nullspace", "path", "bridge",
                             "complements", "ring", "same-sign"},
@@ -554,7 +555,7 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
         filename = stem.replace("_", "-") + ".html"
         expected = {"zh-CN": filename, "en": f"en/{filename}"}
         package = f"assets/{stem}/evidence.zip"
-        if info.get("entry") != expected or info.get("evidence") != package or info.get("date") != STUDY_DATE:
+        if info.get("entry") != expected or info.get("evidence") != package or info.get("date") != STUDY_DATES[stem]:
             errors.append(f"{stem}: 专题入口、日期或复核包路径有误。")
         for locale, path in expected.items():
             target = (SITE / path).resolve()
@@ -626,6 +627,8 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
             ("experiments/e34.html", "../static-volume.html#duel-depth"),
             ("post-upload-e34.html", "static-volume.html#duel-depth"),
             ("experiments/e38.html", "../width-double-descent.html#width-concentration"),
+            ("experiments/e37.html", "../static-volume.html#sgd-norm"),
+            ("width-double-descent.html", "static-volume.html#sgd-norm"),
             ("width-double-descent.html", "static-volume.html#resources"),
             ("theory-core.html", "static-volume.html#ordering"),
         ):

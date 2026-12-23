@@ -1,6 +1,6 @@
 # 静态体积与内部实现：复核包
 
-2026-12-21。解压后用 Python 3.10 或更新版本，安装 NumPy、SciPy、Matplotlib，运行 `python check.py` 和 `python figures.py`。脚本按自身目录读取 43 张 UTF-8 CSV。重绘中文图需要 Microsoft YaHei、Noto Sans CJK SC 或 SimHei。表中空格代表缺失或不适用，不作零处理。比例多为 0 至 1；变为百分点须乘 100。脚本复算汇总、两点积分和已公布的预报变换，不含整网采样器、逐粒子权重或训练图像。
+2026-12-24。解压后用 Python 3.10 或更新版本，安装 NumPy、SciPy、Matplotlib，运行 `python check.py` 和 `python figures.py`。脚本按自身目录读取 50 张 UTF-8 CSV。重绘中文图需要 Microsoft YaHei、Noto Sans CJK SC 或 SimHei。表中空格代表缺失或不适用，不作零处理。比例多为 0 至 1；变为百分点须乘 100。脚本复算汇总、两点积分和已公布的预报变换，不含整网采样器、逐粒子权重或训练图像。
 
 ## 读表顺序
 
@@ -40,6 +40,18 @@ $$
 - `gate_rules.csv`：`id` 的第 i 位是四位输入按二进制数编号 i 的标签（低位起）。`hard` 是硬实现概率的负二进制对数，不是次数。`classId` 给出积分代表。置换底门的四行不改打分分布，同支路 XOR 对应复制，跨支路 XOR 对应四位奇偶。`norm,expo` 为 0.01 到 0.001 的高斯、指数打分新增成本（bit）。`mlp,retest` 是原稠密网络及复测的同一区间增量；`warning` 累加原扫描到末档的告警。图只用无告警的三项 AND，各列除以各自的 AND(1, 2) 增量。
 - `gate_windows.csv`：`name,law` 是代表和测度（`gauss` 标准高斯，`exp` 单位指数）。`eps` 是 16 行平均 BCE 上限，`t` 为其负自然对数。`F,Kbits` 分别用 nat 和 bit，`k` 是 $dF/dt$。用共同打分方向求损失过线点，沿该方向积分尾概率，剩余坐标用独立打乱的 Sobol 网格积分。`n` 为网格数，每组 $2^{15}$ 点；`Fse,kse` 为网格重复标准误，不含方法偏差。`peak,minEss` 是最大单点权重和最小有效样本量。
 - `gate_votes.csv`：两类各一票，独立标准高斯打分。`mode` 为共用底门（share）或独立底门（split），`m` 是门数。分类温度 0.2，`limit` 为 $L_0=\ln(1+e^{-5})$，`actual` 为 $L_0+5e^{-t}/(1+e^5)$。`eps` 仅指 $e^{-t}$。以 `parity` 作跨支路 XOR 的对称代表，减去 `AND13` 的 `k` 再除以 $\ln 2$，得到每单位 t 的差额（bit）。分别作差后才取独立与共享的比值。其余字段同上。
+
+## 12 月 14 日实验：从半径到首次达标范数
+
+同一 4→16→1 tanh，16 行 0/1 输入，两层都含偏置。令 h、o 为原始层参数，R 为 (2h,4o) 的欧氏长度，raw 为 (h,o) 的长度。所有静态预测固定这些单位，改变先验也不重标尺。SGD 基准在原始坐标以步长 0.1、批量 8 更新，不用动量或权重衰减。eps 是完整表平均 BCE 门槛。静态侧取低于门槛的整个群体；训练侧只取首次达标。下列 7 表是选列汇总。复算均值、校准、排序和覆盖率不需要重跑训练，但汇总表不足以重建条件分布。
+
+- `norm_spheres.csv`：eps=0.01 时各球面的 copy、parity2、parity4 是负二进制对数概率，逐项减去 copy 得额外成本。free 允许层间分配变化，locked 固定原始读出与隐藏范数比 ratio。max_span 为池间成本极差的最大值（bit）。半径 40 的目标未全部达标，未纳入。
+- `norm_calibration.csv`：按单位高斯在 0.04 的条件 RMS 排列 33 个对称类，每三类的中间一类用于校准。sgd 用偶数编号种子；unit、w14、w175、w21 为标准差 1、1.4、1.75、2.1 的条件 RMS。相邻尺度间按 RMS 线性插值，最小化 11 类均方误差后将尺度四舍五入到两位小数。另用过原点最小二乘给 unit 拟合结果倍率。
+- `norm_holdout.csv`：22 个留出类在 0.04、0.01 的奇数编号种子。SGD、unit、prior、post 分别为实测、单位高斯、在 1.75 重新采样、单位预测乘校准倍率的类内 RMS。_raw 列改用原始长度。每类一票，平均绝对相对误差为逐类取预测与实测之比减一的绝对值再平均。两表的 flag_unit 保留旧扫描告警，未剔除；K_span 和 min_ancestors 是新先验四池的成本极差（bit）和最少初始谱系数，不能作为误差界。
+- `norm_transfer.csv`：R 的独立采样对照。main 为同 22 类的等预算重跑，independent 是另 64 类历史规则，eps 不同。unit、fixed、wide、both 分别为单位高斯、固定层间比、仅放宽至 1.75、两者兼用；repeat 是 fixed 的增强复测。main 的 ratio 来自 11 类在 0.04 的均值，另一组沿用 11 类在 0.0191266 的均值，非逐题拟合。未做的对照留空。
+- `norm_layers.csv`：与总尺度校准分开的实验。两条规则、三档门槛；SGD、original、candidate、repeat 是实测、单位高斯、候选分层高斯及其另池复测。H、O、raw_total 是原始层范数和总范数的**算术平均**，mean_ratio 先逐网算 O/H。sd_R 为原始总范数标准差，cor_HO 为两层相关，in90 是静态比值的 5% 至 95% 分位区间覆盖的 SGD 比例。候选高斯使用 48 条规则拟合的参数；两条检验规则虽未参与拟合，却已在旧研究中看过。部分池谱系只剩 1 条，候选首轮某节点的 K 极差约 51 bit。
+- `norm_optimizers.csv`：同一批 54 条规则与初值，在 eps=0.0191266057131048 时比较。H_mean、O_mean 在此表**已乘 2 和 4**；R_mean 和 raw_mean 是两种总范数的算术平均。rank_sgd、rank_K 比较 33 类的平均 R 平方与基准 SGD 或单位高斯静态成本。lambda_ratio 为反推的标准化轴比，不是终点 O/H。_above_sgd 为严格超过配对基准的次数。GD 为全量梯度，STP 比较原点与正负扰动，standard 表示标准化坐标，relative 表示输出与隐藏扰动尺度比。
+- `norm_init.csv`：固定初始方向和批次，实际训练的初始标准差乘 scale，预算 30,000 步。success 是 1,728 次中达标的次数，start、low、final 分别为成功轨迹上初始、途中最小、首次达标 R 的算术平均，median_steps 是达标步数中位数。
 
 ## 12 月 21 日：同一个实现能否同时满足要求？
 

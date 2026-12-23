@@ -30,7 +30,9 @@ site/index.html
 
 2026-12-21 收尾：`epilogue_{zh,en}.md` 是双语结语，对应 `site/epilogue.html` 与 `site/en/epilogue.html`，不新增实验编号。算法信息论页 `#neural-dialects` 与 `#parity-construction` 补充了神经表示与规模例子。首页、理论核心和静态体积页 `#derivations` 标明数学形式化与作者审阅范围。
 
-静态体积与静态特征学习两个专题现分别有 43 和 24 张表。`static-volume.html#shared-feasibility` 区分外部相关性界、项目推导与小网络测量；`static-features.html#complements` 和 `#same-sign` 给出联合关系和读出控制。更新资料从原始研究表中选列，包含事后对照与告警说明，不包含内部聊天或工作目录。
+2026-12-24 补入 12 月 14 日的范数检验。中英文 `static-volume.html#sgd-norm` 从球面成本解释条件半径，再比较 SGD 首次达标的排序与绝对值。E37 和双下降 2.3 均有入口。`norm_*.csv` 七张表区分总体标定、分层先验、优化器和实际初始化。复核包的 `check.py` 从 11 类校准表重算尺度与倍率，检查 22 类和另 64 类结果，不需要本地训练文件。
+
+静态体积与静态特征学习两个专题现分别有 50 和 24 张表。`static-volume.html#shared-feasibility` 区分外部相关性界、项目推导与小网络测量；`static-features.html#complements` 和 `#same-sign` 给出联合关系和读出控制。更新资料从原始研究表中选列，包含事后对照与告警说明，不包含内部聊天或工作目录。
 
 `static-volume.html#logic-gates` 补充可微逻辑门（DLGN）对照和一组双语图，`ait-connections.html#useful-bias` 讨论偏好的适用范围。复核包中的 `gate_rules.csv`、`gate_windows.csv`、`gate_votes.csv` 对应同题对照、精度和投票读出。`check.py` 可独立枚举三门树与五门网络，连续部分只核验公开汇总。
 

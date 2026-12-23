@@ -397,6 +397,90 @@ def check_budget_edge():
             print("Reserve power", tag, mode, round(nearest, 5))
 
 
+def check_norms():
+    sphere = rows("norm_spheres")
+    for scheme in ("free", "locked"):
+        group = sorted((r for r in sphere if r["scheme"] == scheme), key=lambda r: float(r["radius"]))
+        np.testing.assert_array_equal(column(group, "radius"), [48, 56, 72, 96])
+        for target in ("parity2", "parity4"):
+            gap = column(group, target) - column(group, "copy")
+            assert np.all(np.diff(gap) < 0)
+            print("Extra bits over copy:", scheme, target, gap.round(2))
+
+    # 仅用 11 类校准；在相邻网格点间对 RMS 半径作分段线性插值。
+    cal = rows("norm_calibration")
+    x, y = column(cal, "unit"), column(cal, "sgd")
+    alpha = (x @ y) / (x @ x)
+    grid = [(1., x), (1.4, column(cal, "w14")), (1.75, column(cal, "w175")), (2.1, column(cal, "w21"))]
+    trials = []
+    for (lo, left), (hi, right) in zip(grid, grid[1:]):
+        d = right - left
+        t = np.clip((y-left) @ d / (d @ d), 0., 1.)
+        trials.append((np.mean((left+t*d-y)**2), lo+t*(hi-lo)))
+    sigma = round(min(trials)[1], 2)
+    assert sigma == 1.75 and round(alpha, 5) == 1.13589
+    print("Calibration: sigma, multiplier", sigma, alpha)
+
+    def ids(data):
+        return {int(r["rule"], 16) for r in data}
+
+    def mape(pred, obs):
+        return 100*np.mean(abs(pred/obs-1))
+
+    hold = rows("norm_holdout")
+    assert len(ids(cal)) == len(cal) == 11 and not ids(cal) & ids(hold)
+    for eps, expected in [(.04, [10.85, 5.74, 4.29]), (.01, [12.45, 6.53, 3.33])]:
+        group = [r for r in hold if float(r["eps"]) == eps]
+        assert len(group) == len(ids(group)) == 22
+        obs = column(group, "SGD")
+        guesses = [column(group, k) for k in ("unit", "prior", "post")]
+        np.testing.assert_allclose(guesses[0]*alpha, guesses[2])
+        errors = [mape(v, obs) for v in guesses]
+        ranks = [spearmanr(v, obs)[0] for v in guesses]
+        np.testing.assert_allclose(errors, expected, atol=.005)
+        if eps == .01:
+            np.testing.assert_allclose(ranks, [.948, .932, .948], atol=.0005)
+            assert np.all(guesses[0] < obs)
+            np.testing.assert_allclose(mape(column(group, "prior_raw"), column(group, "SGD_raw")), 15.41, atol=.005)
+        print("Held out:", eps, "MAPE (%)", np.round(errors, 2), "Spearman", np.round(ranks, 3))
+
+    transfer = rows("norm_transfer")
+    main = [r for r in transfer if r["panel"] == "main"]
+    extra = [r for r in transfer if r["panel"] == "independent"]
+    assert ids(main) == ids(hold) and len(main) == 22
+    assert len(extra) == len(ids(extra)) == 64 and not (ids(hold) | ids(cal)) & ids(extra)
+    for group, third, expected in [(main, "repeat", [12.29, 8.81, 8.93, 4.70]),
+                                   (extra, "wide", [8.78, 4.33, 2.23, 4.28])]:
+        errors = [mape(column(group, k), column(group, "sgd")) for k in ("unit", "fixed", third, "both")]
+        np.testing.assert_allclose(errors, expected, atol=.005)
+        print("Transfer:", len(group), "classes, MAPE (%)", np.round(errors, 2))
+    np.testing.assert_allclose(mape(column(extra, "wide_raw"), column(extra, "sgd_raw")), 21.04, atol=.005)
+
+    layers = rows("norm_layers")
+    def panel(prior):
+        return sorted((r for r in layers if r["prior"] == prior), key=lambda r: (r["rule"], r["epsilon"]))
+
+    obs = panel("SGD")
+    assert len({(r["rule"], r["epsilon"]) for r in obs}) == len(obs) == 6
+    for name, expected in [("original", [.3175, .9690, 0.]), ("candidate", [.0250, .4234, .7031]),
+                           ("repeat", [.0337, .4309, .6406])]:
+        group = panel(name)
+        assert [(r["rule"], r["epsilon"]) for r in group] == [(r["rule"], r["epsilon"]) for r in obs]
+        stats = [np.mean(abs(column(group, k)-column(obs, k))) for k in ("mean_ratio", "raw_total")]
+        stats.append(np.mean(column(group, "in90")))
+        np.testing.assert_allclose(stats, expected, atol=.00005)
+        print(name, "ratio MAE, raw norm MAE, coverage", np.round(stats, 4))
+
+    methods = rows("norm_optimizers")
+    assert len(methods) == 14 and np.all(column(methods, "n") == 1728)
+    adam = next(r for r in methods if r["optimizer"] == "Adam_0.01")
+    assert [int(adam[k+"_above_sgd"]) for k in ("H", "O", "raw", "R")] == [1728, 0, 1713, 239]
+    init = {float(r["scale"]): r for r in rows("norm_init")}
+    for scale, expected in [(1., [1728, 9.75, 39.72]), (8., [1705, 78.01, 83.88])]:
+        np.testing.assert_allclose([float(init[scale][k]) for k in ("success", "start", "final")],
+                                   expected, atol=.005)
+
+
 def gate_counts():
     # 一列整数打包一组输入行的答案，第 i 位表示第 i 行。
     def candidates(a, b, mask):
@@ -485,4 +569,5 @@ if __name__ == "__main__":
     check_comparisons()
     check_joint_feasibility()
     check_budget_edge()
+    check_norms()
     check_gates()

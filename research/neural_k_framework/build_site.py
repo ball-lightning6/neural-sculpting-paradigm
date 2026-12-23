@@ -35,6 +35,8 @@ VOLUME_TABLES = (
     "radii.csv", "width.csv", "equivalent.csv",
     "coordination.csv", "adoption.csv", "edge_powers.csv", "coverage.csv", "mixing.csv",
     "gate_rules.csv", "gate_windows.csv", "gate_votes.csv",
+    "norm_spheres.csv", "norm_calibration.csv", "norm_holdout.csv", "norm_transfer.csv",
+    "norm_layers.csv", "norm_optimizers.csv", "norm_init.csv",
 )
 FEATURE_TABLES = (
     "tasks.csv", "heads.csv", "routes.csv", "drift.csv", "ablation.csv",
@@ -44,10 +46,10 @@ FEATURE_TABLES = (
     "complements.csv", "ring.csv", "ring_subsets.csv", "reconnections.csv", "unit_swap.csv",
 )
 STUDY_SUPPORT = ("check.py", "figures.py", "guide_zh.md", "guide_en.md")
-STUDY_DATE = "2026-12-21"
+STUDY_DATES = {"static_volume": "2026-12-24", "static_features": "2026-12-21"}
 # 一个专题对应中英两页。压缩包只收入数据、字段说明与重算脚本，不含实验工作目录。
 STUDIES = {
-    "static_volume": (VOLUME_TABLES, ("window", "sharing", "cnn", "graphs", "coordination", "gates", "duel", "mnist")),
+    "static_volume": (VOLUME_TABLES, ("window", "sharing", "cnn", "graphs", "coordination", "norms", "gates", "duel", "mnist")),
     "static_features": (FEATURE_TABLES, ("switch", "cooperation", "transfer", "geometry", "path")),
 }
 STUDY_DESCRIPTIONS = {
@@ -111,6 +113,10 @@ NOVEMBER_EXPERIMENT_LINKS = {
 
 def november_experiment_notice(slug: str, language: str, prefix: str) -> str:
     related = recent_updates.related_notice(slug, language, prefix)
+    if slug == "e37":
+        label = ("从球面体积预测 SGD 首次达标时的范数" if language == "zh"
+                 else "From spherical volume to weight norms at the first SGD crossing")
+        related += f'<p class="ledger-path study-links"><a href="{prefix}static-volume.html#sgd-norm">{label}</a></p>'
     if slug == "e11":
         label = ("看两条 loss 曲线：哪些种子最终在整个验证集上全对？" if language == "zh"
                  else "Compare the loss curves: which runs eventually get every validation example right?")
@@ -2034,7 +2040,7 @@ def build_october_theory_pages() -> None:
                     "update-consensus.html": {"training-time-agreement"},
                     "update-related-work.html": {"omnigrok"},
                     "width-double-descent.html": {"rule30-width-transition", "post-fit-generalization-lag", "rule30-norm-data-gap", "effective-loss", "rule30-effective-check", "width-concentration"},
-                    "static-volume.html": {"ordering", "resources", "pressure", "duel-depth", "limits", "shared-feasibility", "coordination", "edge-cost", "logic-gates", "derivations"},
+                    "static-volume.html": {"ordering", "resources", "pressure", "duel-depth", "limits", "shared-feasibility", "coordination", "edge-cost", "logic-gates", "derivations", "sgd-norm"},
                     "static-features.html": {"switch", "transfer", "joint", "complements", "same-sign"},
                     "update-training-controls.html": {"rule30-norm-agreement"},
                 }.get(destination.name, ()):
@@ -2106,9 +2112,10 @@ def build_static_studies() -> None:
     for stem, (tables, _) in STUDIES.items():
         assets = SITE_ROOT / "assets" / stem
         filename = stem.replace("_", "-") + ".html"
+        date = STUDY_DATES[stem]
         with zipfile.ZipFile(assets / "evidence.zip", "w") as archive:
             for name in tables + STUDY_SUPPORT:
-                entry = zipfile.ZipInfo(name, tuple(map(int, STUDY_DATE.split("-"))) + (0, 0, 0))
+                entry = zipfile.ZipInfo(name, tuple(map(int, date.split("-"))) + (0, 0, 0))
                 entry.external_attr = 0o100644 << 16
                 archive.writestr(entry, (assets / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
@@ -2124,7 +2131,7 @@ def build_static_studies() -> None:
             page = page_template(
                 title=first_heading(source, "Static volume"),
                 description=STUDY_DESCRIPTIONS[stem][0 if zh else 1],
-                eyebrow=("独立研究专题 · " if zh else "Research special · ") + STUDY_DATE,
+                eyebrow=("独立研究专题 · " if zh else "Research special · ") + date,
                 body=body, sidebar=toc_sidebar(toc, download, language),
                 prefix=prefix, nav_prefix="", active="post-upload", page_kind=filename[:-5],
                 language=language, switch_href=("en/" if zh else "../") + filename,
@@ -2210,7 +2217,7 @@ def write_manifest(experiments: list[Experiment]) -> None:
         "core_theory": {"zh-CN": "theory-core.html", "en": "en/theory-core.html"},
         "epilogue": {"zh-CN": "epilogue.html", "en": "en/epilogue.html"},
         **{stem: {
-            "date": STUDY_DATE,
+            "date": STUDY_DATES[stem],
             "entry": {"zh-CN": stem.replace("_", "-") + ".html", "en": "en/" + stem.replace("_", "-") + ".html"},
             "evidence": f"assets/{stem}/evidence.zip",
         } for stem in STUDIES},

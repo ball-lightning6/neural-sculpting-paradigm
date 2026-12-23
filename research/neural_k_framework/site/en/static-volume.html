@@ -78,6 +78,13 @@
 </ul>
 </li>
 <li><a href="#ordering">Do changing slopes also change the ranking?</a></li>
+<li><a href="#sgd-norm">Can static volume predict weight norms when SGD reaches the target?</a><ul>
+<li><a href="#norm-prior">Why calibrate the Gaussian if we know the initialization?</a></li>
+<li><a href="#norm-calibration">Why can the rank be right but the radius too small?</a></li>
+<li><a href="#norm-layers">Can SGD endpoints identify a layerwise Gaussian?</a></li>
+<li><a href="#norm-controls">What survives a change of optimizer or initialization?</a></li>
+</ul>
+</li>
 <li><a href="#logic-gates">Where does simplicity bias in logic gates come from?</a><ul>
 <li><a href="#gate-sharing">Why can contraction differ with 4 hard solutions each?</a></li>
 <li><a href="#gate-controls">Does the ability to express every rule determine preference?</a></li>
@@ -104,12 +111,13 @@
     <main class="main-content" id="main-content">
       <article class="article">
         <header class="article-header">
-          <div class="eyebrow">Research special · 2026-12-21</div>
+          <div class="eyebrow">Research special · 2026-12-24</div>
           <h1>How Static Volume Selects Internal Implementations</h1>
           <p class="article-description">How do internal solutions share the cost of higher precision? Four-bit rules, a 1D CNN and rule duels test the limits of exponential contraction.</p>
         </header>
         <div class="article-body"><p>Give a network all 16 answers on four-bit inputs. At mean binary cross-entropy (BCE) below 0.004, even a single wrong sign is impossible: one such row would cost at least <span class="math-inline">$\ln 2/16\approx 0.0433$</span> on average. What still needs to change if the threshold falls to 0.001?</p>
 <p>One plausible answer is that <strong>the hidden layer has finished the computation, and the last layer just needs to express more confidence</strong>. We can test that idea. Why does the volume for a fixed rule sometimes <a href="#plateau">contract almost exponentially</a>? Can we <a href="#representation-cost">compute Neural K from internal representations</a>? How do parts of a network <a href="#pressure">share the cost of higher precision</a>? Can that selection predict <a href="#mnist">features learned in actual training</a>?</p>
+<p><strong>December 24 update:</strong> <a href="#sgd-norm">From spherical volume to SGD norms</a> · <a href="#norm-prior">Why calibrate the Gaussian?</a> · <a href="#norm-layers">Layer split</a> · <a href="#norm-controls">Optimizer and initialization</a></p>
 <p><strong>December 21 update:</strong> <a href="#shared-feasibility">Joint feasibility and arithmetic tensor geometry</a> · <a href="#coordination">Coordination cost</a> · <a href="#edge-cost">Fixed-budget boundary</a> · <a href="#logic-gates">Simplicity bias in logic gates</a> · <a href="epilogue.html">Epilogue on language models</a></p>
 <p><strong>December 20 update</strong>: <a href="#sharing-model">Sharing and four-bit tests</a> · <a href="#resources">Representation and headroom</a> · <a href="#five-bit">Five-bit forecast</a> · <a href="#cnn-window">1D CNN</a> · <a href="#ordering">Rankings</a> · <a href="#duel-depth">Rule duels</a> · <a href="static-features.html">Feature learning and interpretability</a></p>
 <blockquote>
@@ -863,6 +871,103 @@ $$</div>
 </tbody>
 </table>
 <p>Next, take any 12 of the 16 rows and any labels on them. Compare the 16 compatible <strong>complete tables</strong> for each setting. The slowest-contracting class stayed the same in 92.93% and 90.01% of settings respectively, or 99.969% and 99.870% with a lead of at least 5% over the next distinct class. Settings overlap heavily and are not independent replicates. Each full table constrains the remaining 4 rows too. <strong>These are not conditional votes after training on just 12 rows.</strong> Sampling variability can also reorder close neighbors. <a href="../assets/static_volume/order.csv">Ranking variants</a> · <a href="../assets/static_volume/completions.csv">Completion groups</a> · <a href="theory-core.html#order-stability">Core theory</a></p>
+<h2 id="sgd-norm">Can static volume predict weight norms when SGD reaches the target?</h2>
+<p><strong>Ranking and magnitude are different tests.</strong> At the same loss, why does learning four-bit parity often require larger weights than copying one bit? Across 22 held-out rule classes the unit Gaussian ranked radii much like SGD (Spearman <strong>0.948</strong>), yet underestimated the radius in every class.</p>
+<h3 id="norm-prior">Why calibrate the Gaussian if we know the initialization?</h3>
+<p><strong>The Gaussian is a starting point, not a unique measure implied by Neural K.</strong> Following Valle-Pérez, Mingard and colleagues, we study function preferences induced by a parameter prior. We take random initialization as our reference, using independent zero-mean Gaussians with fan-in scaling for the weights. Specific scales and bias conventions vary across experiments. <a href="https://arxiv.org/pdf/1805.08522#page=17" target="_blank" rel="noopener">Valle-Pérez et al. (2019, Appendix C)</a> noted that the shape of the passing region also affects trained weight variance, so it cannot simply be read off as the best prior variance. <a href="https://www.jmlr.org/papers/volume22/20-676/20-676.pdf#page=36" target="_blank" rel="noopener">Mingard et al. (2021, Appendix A.1)</a> also distinguished actual initialization from the reference prior used to compute function probabilities.</p>
+<p>In these 4→16→1 tanh experiments, both weights and biases use the inverse square root of the layer's input count. The raw standard deviations are <span class="math-inline">$1/\sqrt{4}=1/2$</span> and <span class="math-inline">$1/\sqrt{16}=1/4$</span>. Writing <span class="math-inline">$h,o$</span> for the raw layer parameters, the baseline is a unit Gaussian in the fixed coordinates <span class="math-inline">$z=(2h,4o)$</span>. We always measure the radius <span class="math-inline">$R=\|z\|_2$</span> in these coordinates.</p>
+<p><strong>The same starting distribution can lead to two different selections.</strong> Static sampling retains prior draws that already pass. SGD moves each initialization along a training path and records where it first enters the passing region. The resulting distributions within the region can differ. When several measures give similar rankings, rank alone tells us little about which measure better describes training. Computing Neural K under a given measure requires no fitting. Here calibration tests whether a common scale learned from some rules improves predictions of <strong>absolute norms on other rules</strong>.</p>
+<p><strong>From spheres to a Gaussian.</strong> Use all 16 binary inputs encoded as 0/1 and labels from rule <span class="math-inline">$f$</span>. On a uniform sphere of radius <span class="math-inline">$r$</span>, the fraction of directions with mean BCE at most <span class="math-inline">$\epsilon$</span> is <span class="math-inline">$2^{-K_f(r;\epsilon)}$</span>. For <span class="math-inline">$z\sim N(0,\sigma^2 I_{97})$</span> the conditional radial density is</p>
+<div class="math-display">$$
+p_\sigma(r\mid L_f\le\epsilon)\ \propto\
+r^{96}\exp\!\left(-\frac{r^2}{2\sigma^2}\right)\,2^{-K_f(r;\epsilon)}.
+$$</div>
+<p>Two rules share the same radial prior. <strong>What matters is whether the extra cost of the harder rule falls with radius.</strong> A constant cost gap cancels on normalization and gives identical radius distributions. With common support, a decreasing gap favors larger radii for the harder rule among passing networks. At BCE 0.01 the extra cost of four-bit parity over copying one bit fell from 98.96 to 35.86 bits as the radius rose from 48 to 96. Four sampled radii do not establish monotonicity everywhere. This is a cost gap at fixed precision, not the <a href="width-double-descent.html#width-concentration">slope gap in the double-descent study</a>. <a href="../assets/static_volume/norm_spheres.csv">Sphere measurements</a></p>
+<figure class="result-figure"><a href="../assets/static_volume/norms_en.png" target="_blank" rel="noopener"><img src="../assets/static_volume/norms_en.png" alt="Left: extra cost of parity over copying at fixed precision. Right: static versus first-crossing SGD radii for 22 classes. The dashed line denotes equality." loading="lazy"></a><figcaption>Left: extra cost of parity over copying at fixed precision. Right: static versus first-crossing SGD radii for 22 classes. The dashed line denotes equality.</figcaption></figure>
+<h3 id="norm-calibration">Why can the rank be right but the radius too small?</h3>
+<p>The left panel motivates the prediction. The right panel uses the conditional RMS radius <span class="math-inline">$\sqrt{\mathbb E_\sigma[R^2\mid L_f\le\epsilon]}$</span> estimated directly by SMC with a free radius, not interpolation of those four points. The comparison is with the RMS radius when SGD <strong>first</strong> crosses the same mean BCE threshold, not its infinite-time limit or the outcome of one run. SGD updates the raw coordinates at learning rate 0.1 with batches of 8, no momentum and no weight decay.</p>
+<p>Input permutations and global label inversion group 54 rules into 33 classes. We used 11 classes at BCE 0.04 with even-numbered seeds to fit two separate one-parameter models: a common Gaussian scale and a multiplier on predictions. We froze both and tested the other 22 classes at BCE 0.01 with 16 odd-numbered seeds per rule. We took the RMS within each class and weighted classes equally. We had seen the historical panel, so this is an exploratory holdout. <a href="../assets/static_volume/norm_calibration.csv">Calibration</a> · <a href="../assets/static_volume/norm_holdout.csv">Class predictions</a></p>
+<table>
+<thead>
+<tr>
+<th>Static model or adjustment</th>
+<th style="text-align: right;">Mean absolute percentage error</th>
+<th style="text-align: right;">Spearman</th>
+<th style="text-align: right;">Copy one bit</th>
+<th style="text-align: right;">Four-bit parity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit Gaussian</td>
+<td style="text-align: right;">12.45%</td>
+<td style="text-align: right;">0.948</td>
+<td style="text-align: right;">16.61</td>
+<td style="text-align: right;">39.17</td>
+</tr>
+<tr>
+<td>Resample with Gaussian standard deviation 1.75</td>
+<td style="text-align: right;">6.53%</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">21.84</td>
+<td style="text-align: right;">41.55</td>
+</tr>
+<tr>
+<td>Multiply the unit prediction by 1.13589</td>
+<td style="text-align: right;">3.33%</td>
+<td style="text-align: right;">0.948</td>
+<td style="text-align: right;">18.86</td>
+<td style="text-align: right;">44.49</td>
+</tr>
+<tr>
+<td>Observed SGD</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">17.56</td>
+<td style="text-align: right;">49.05</td>
+</tr>
+</tbody>
+</table>
+<p>Widening the Gaussian turns a small underestimate for copy into an overestimate while still undershooting parity. It reweights radii differently within each task. A common multiplier preserves the ranking and adds more in absolute terms to larger predictions. This is empirical calibration. <strong>Neither adjustment changes SGD initialization.</strong></p>
+<p>We reused the same scale without refitting on 64 other classes outside the original 33, with 32 initializations each. At a different BCE threshold, 0.0191266, the standardized radius errors were 8.78% for the unit Gaussian and 2.23% for standard deviation 1.75. Scoring the latter on the raw Euclidean norm <span class="math-inline">$\sqrt{\|h\|_2^2+\|o\|_2^2}$</span> gave 21.04% error. No single accuracy figure applies across rules, thresholds and coordinates. <a href="../assets/static_volume/norm_transfer.csv">Transfer and fixed layer ratios</a></p>
+<h3 id="norm-layers">Can SGD endpoints identify a layerwise Gaussian?</h3>
+<p>Changing a common standard deviation only reweights radii. At a fixed radius all directions have the same prior weight. Even after restricting to passing directions, this common factor cancels on normalization. Changing how the norm is split between layers at that radius requires a directional preference, for instance different scales for the two layers.</p>
+<p>An accurate total norm can hide a poor split between layers. A separate calibration used SGD first crossings on 48 rules. We estimated the relative scale using directions that preserve training outputs and set the absolute scale with an additional assumption about the readout null space. The resulting <strong>candidate</strong> Gaussian has hidden and readout standard deviations of approximately 0.57579 and 0.92956 in the same <span class="math-inline">$z$</span> coordinates. These are not the ratio of the final layer norms.</p>
+<p>We compared two rules outside the fit, already examined in <a href="experiments/e37.html">E37</a>: <code>0x0018</code> and <code>0x0FFA</code>. Each used 32 SGD seeds at BCE thresholds 0.03, 0.01 and 0.004. Static sampling started at each prior, not at trained weights. We averaged the raw ratio <span class="math-inline">$\|o\|_2/\|h\|_2$</span> across networks and weighted the six conditions equally. The last column asks what fraction of SGD ratios fell inside the central 90% interval predicted by each static model.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Absolute error of mean ratio</th>
+<th style="text-align: right;">Absolute error of mean raw norm</th>
+<th style="text-align: right;">Ratio coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit Gaussian</td>
+<td style="text-align: right;">0.3175</td>
+<td style="text-align: right;">0.969</td>
+<td style="text-align: right;">0%</td>
+</tr>
+<tr>
+<td>Layerwise Gaussian</td>
+<td style="text-align: right;">0.0250</td>
+<td style="text-align: right;">0.423</td>
+<td style="text-align: right;">70.3%</td>
+</tr>
+<tr>
+<td>Layerwise Gaussian, new sampling pools</td>
+<td style="text-align: right;">0.0337</td>
+<td style="text-align: right;">0.431</td>
+<td style="text-align: right;">64.1%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Better means do not imply matching distributions.</strong> Both layerwise runs underestimated the raw total norm. The thresholds shared training trajectories and the repeat changed sampling pools, not rules. Some pools also disagreed substantially on absolute volume. A layerwise scale helps describe the split for these two tasks, but this does not identify a unique Gaussian law for SGD. <a href="../assets/static_volume/norm_layers.csv">Six comparisons and coverage</a></p>
+<h3 id="norm-controls">What survives a change of optimizer or initialization?</h3>
+<p><strong>Optimizer.</strong> Compare first crossings at BCE 0.0191266 for 54 rules with 32 paired initializations each. Across 14 update settings, ranks of mean squared standardized norms for 33 classes correlated 0.984 to 1 with baseline SGD. Yet in all 1,728 pairs Adam at 0.01 had a larger hidden norm and a smaller readout norm than SGD at 0.1. Adam had a larger raw total norm in 1,713 pairs but a smaller standardized total norm in 1,489. <a href="../assets/static_volume/norm_optimizers.csv">Optimizers and coordinates</a></p>
+<p><strong>Starting weights.</strong> Now scale SGD initialization itself, preserving directions and batch order. Still measuring in the same <span class="math-inline">$z$</span> coordinates at BCE 0.01, the mean radius went from 9.75 to 39.72 under default initialization. With the initial standard deviation multiplied by 8, it went from 78.01 to 83.88 among successful runs; 23 others did not reach the threshold in 30,000 steps. These are arithmetic means over successful trajectories. Starting scale, static reference scale and first-crossing radius are distinct. <a href="../assets/static_volume/norm_init.csv">Initialization controls</a></p>
 <h2 id="logic-gates">Where does simplicity bias in logic gates come from?</h2>
 <p><strong>Move the second input of AND from bit 2 to bit 3.</strong> The rule still takes the AND of two bits, and 4 rows are still positive. Yet in the tree below, the extra cost of higher precision rises from 55.24 to 82.42 bits, more than for AND of all four inputs. One lower gate can combine the first two bits. After the move, both branches must send information.</p>
 <p>We use the gates from <a href="https://arxiv.org/abs/2210.08277" target="_blank" rel="noopener">Deep Differentiable Logic Gate Networks (DLGN)</a> by Petersen et al. in small circuits designed for static comparisons. Gate A reads bits 1 and 2, B reads 3 and 4, and C reads A and B. Each gate has 16 binary Boolean operations. <strong>Hardening</strong> selects the highest-scoring operation per gate. The <strong>soft output</strong> mixes the operations with softmax weights at temperature 1. We compute mean BCE over 16 equally weighted rows. The hard counts below are exact. Soft costs come from numerical integration over 48 independent standard Gaussian scores. We did not train these circuits or reproduce the paper's large classification experiments.</p>
@@ -1052,7 +1157,7 @@ $$</div>
 <h2 id="checks">Scope and verification</h2>
 <p>This study takes <a href="theory-core.html">competition between functions</a> a step further: even when the complete function is fixed, implementations compete. Slope plateaus, responses across layers and reuse on new tasks reveal different aspects of this selection. Their evidence differs. Conditioning and smooth response identities are mathematical relations. The quantitative plateau mechanism was checked by integration in a two-point model. Four-bit rules, small irregular graphs and MNIST provide evidence under their respective protocols.</p>
 <p>A related approach is <a href="https://arxiv.org/abs/2602.22925" target="_blank" rel="noopener">Beyond NNGP</a> by Papagiannouli, Trevisan and Zitto. It treats predictors and internal kernels jointly in a large-deviation framework for wide Bayesian networks. Here the width is finite and fixed, the loss threshold varies, and we measure the mass of the entire passing population. These limits are not interchangeable.</p>
-<p><a href="../assets/static_volume/evidence.zip">Download 43 tables, field notes and checks</a> · <a href="../assets/static_volume/guide_en.md">Data guide</a>. After extraction, <code>python check.py</code> (NumPy and SciPy) reintegrates the two-point model, enumerates three- and five-gate hard circuits and checks soft-gate summaries, the KL decomposition, backtests, duels and rankings. To redraw the 8 figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The package does not contain particle weights or original images and cannot rerun training or full sampling.</p>
+<p><a href="../assets/static_volume/evidence.zip">Download 50 tables, field notes and checks</a> · <a href="../assets/static_volume/guide_en.md">Data guide</a>. After extraction, <code>python check.py</code> (NumPy and SciPy) reintegrates the two-point model, enumerates three- and five-gate hard circuits and checks soft-gate summaries, the KL decomposition, norm calibration, backtests, duels and rankings. To redraw the 9 figures, <code>python figures.py</code> also requires Matplotlib and a Chinese font. The package does not contain particle weights or original images and cannot rerun training or full sampling.</p>
 <h3 id="derivations">Mathematical contributions and review</h3>
 <p>The author helped guide the overall research direction, particularly the exploration of pressure balance. GPT-6.3 Astra took the lead in the mathematical formulation and derivations concerning exponential contraction, pressure balance, and the application of arithmetic tensor geometry in this project. The author has not yet reviewed all the derivations in full and will continue to study, clarify, and develop this work. For arithmetic tensor geometry this concerns our application to networks, not the mathematics of the cited papers. The verification package checks calculations and numbers, not independent proofs.</p>
 <p>AI prepared this page from research notes and results dated December 14 to 21, 2026. It awaits author review. <a href="index.html">Research narrative</a> · <a href="theory-core.html">Core theory</a> · <a href="research-updates-latest.html">Research updates</a></p></div>

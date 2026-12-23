@@ -117,6 +117,8 @@ This experiment neither directly counts such functional decompositions nor prove
 
 For an identical margin requirement on every row, amplifying the output relaxes the original margin requirement. More expensive rules then save more in absolute terms. The **slope gap** shrinks; common scaling need not change the ratio of slopes. Mean BCE does not impose identical margins, and expanding the sphere also changes hidden activations. Differences are taken before rounding. This control accounts for about 81% of the reduction in this gap. The 81% from width alignment above is a separate calculation. [Four radii and scaling controls](assets/static_volume/radii.csv)
 
+Conversely, when the radius can vary under a Gaussian prior, do harder rules favor larger radii? [Compare static predictions with norms at the first SGD crossing on 22 held-out classes](static_volume_en.md#sgd-norm).
+
 **Width control.** Return to the two hidden tanh layers, uniform box prior and 19 balanced tables in E38. Let $r_j=\sum_i y_i h_{ij}/16$ measure alignment of final hidden unit $j$ with the labels. Given the features, independent readout coordinates are uniform on $[-1,1]$. The conditional variance $Q$ of the mean signed margin and its maximum over the box are
 
 $$
