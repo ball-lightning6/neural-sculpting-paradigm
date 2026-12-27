@@ -39,6 +39,7 @@
 <ul>
 <li><a href="#length">一个程序到底有多长？</a></li>
 <li><a href="#bias">泛化与黑箱，可能来自同一种自由</a></li>
+<li><a href="#dual-reference">不用矩阵乘法，偏好还在吗？</a></li>
 <li><a href="#xor">单独看，什么也看不出来</a></li>
 <li><a href="#translation">我们在质疑哪一种解释？</a></li>
 <li><a href="#knowledge">能把知识从推理中抽走吗？</a></li>
@@ -46,7 +47,7 @@
 </ul>
 </div>
 </nav>
-        <a class="sidebar-action" href="assets/interpretability/evidence.zip">穷举脚本 (ZIP)</a>
+        <a class="sidebar-action" href="assets/interpretability/evidence.zip">实验源码与复核表 (ZIP)</a>
       </div>
     </aside>
 
@@ -69,6 +70,19 @@
 <p>假设十个判断需要同一段计算。人可能先给它取一个名字，做成公共子程序。但如果十个判断各自需要的部分略有不同，最经济的共享方式未必有清晰边界。一个网络可以让不同组合复用同一批激活，让前层多做一点变换、后层少承担一些区分，连层与层之间传递什么表征都一起调整。这是我们在<a href="static-features.html#joint">计算复用</a>和<a href="static-volume.html#coordination">连通器机制</a>中关心的自由。压力的协调不等于各层分到相同工作量。</p>
 <p>假如这样的复用使许多参数配置都能完成任务，那么按给定测度，这个实现族的静态成本就可能较低。可同一结构服务越多用途，就越难给它一个独立、稳定、可以单独修改的语义。强制划清模块边界，可能恰好拆掉了原有的共享。增强手工模块的抗扰动性，也未必重新开放了这些协调空间。</p>
 <p>所以，网络偏好简单的实现，和人觉得它难懂，并不矛盾。<strong>静态体积大、编码短、便于人理解，是三把不同的尺子。</strong> 分布式计算既不自动产生简单性偏置，也不是所有简单性偏置的必要条件。问题是，它在什么结构、数据和测度下，让网络觉得经济的办法恰好不是人觉得清楚的办法？</p>
+<h2 id="dual-reference">不用矩阵乘法，偏好还在吗？</h2>
+<p>“复制中间一位”和“复制最左一位”，对人来说几乎一样简单。对一张网络呢？</p>
+<p>为了做个示范，我们随手构造了一种不用矩阵乘法的网络，叫它<strong>双参照网络</strong>。我们不追求它比常规神经网络更快、更省参数或更准确。只想换掉一种习以为常的计算方式，保留许多局部判断相互配合、同一份信号被多处复用的结构，看看哪些现象还会出现。</p>
+<p>每个单元学两组参照 <span class="math-inline">$a,b$</span>。收到一组输入 <span class="math-inline">$x$</span>，它只比较两个距离：</p>
+<div class="math-display">$$
+h(x)=\log\!\left(1+\sum_i |x_i-b_i|\right)-\log\!\left(1+\sum_i |x_i-a_i|\right).
+$$</div>
+<p>更像 <span class="math-inline">$a$</span> 就给正分，更像 <span class="math-inline">$b$</span> 就给负分。下一层再比较这些分数组成的模式。最后把同一答案的票直接相加。模型从输入到读出都不需要加权内积。训练仍用反向传播和 AdamW，当然也用标量乘除。</p>
+<p><strong>先看能不能学。</strong> 从原始像素认手写数字，3 次独立初始化的 MNIST 测试准确率平均为 <strong>97.70%</strong>。拿第一次训练的模型，每类随机只留 1 票，平均答对 41.10%；留 8 票是 91.32%；用足 16 票是 97.47%。在另一个任务里，只给出 30 位环的初态和两步后的终态，分别学习 Rule 30 和 Rule 110。每条规则的 3 次训练都答对了全部 4,096 条新整串。训练已覆盖全部 32 种局部输入，考的是在新组合中复用它们。</p>
+<p><strong>再看还没学时，网络偏好什么。</strong> 对同一种元胞网络随机初始化 65,536 次，不做任何训练。中心输出只看得到附近 5 位，穷举 32 个输入就能写下它的整张真值表。为排除总答同一个值的影响，只看正负各半的 6,629 次。其中 <strong>846 次（12.76%）</strong> 恰好复制某一位或将它取反。若对平衡真值表等概率抽取，这 10 条规则合起来也只有约六千万分之一。</p>
+<figure class="result-figure"><a href="assets/interpretability/windows_zh.png" target="_blank" rel="noopener"><img src="assets/interpretability/windows_zh.png" alt="上方是中心输出用到的三个局部窗口；下方是各位置被完整复制或取反的次数。按初始化计数，相同函数不去重。" loading="lazy"></a><figcaption>上方是中心输出用到的三个局部窗口；下方是各位置被完整复制或取反的次数。按初始化计数，相同函数不去重。</figcaption></figure>
+<p>中心位出现在 3 个窗口里，两端各只出现 1 次。复制中心位或取反出现了 456 次，最左位只有 26 次。<strong>人只需在一句话里换一个字，网络里可供这份信息走的路却变了。</strong> 这个次序与接线相符，但仅靠路径数还算不出这些频率。</p>
+<p>双参照网络仍是广义的神经网络。它说明，学习、复用和对某些简单规则的偏好可以在换掉矩阵乘法后一起出现。我们由此猜想，<strong>一些常被视为神经网络特有的性质，其他分布式表示与计算系统也可能具备。</strong> 哪些规则受偏爱，还要看输入怎么表示、单元怎么连接、参数怎么分布。这里没有证明初始化偏好解释了手写数字的泛化，更没有证明所有分布式系统都有同一种偏好。<a href="assets/interpretability/guide_zh.md">单元推导与实验细节</a> · <a href="assets/interpretability/evidence.zip">数据与复核脚本</a></p>
 <h2 id="xor">单独看，什么也看不出来</h2>
 <p>在一个四位输入的例子中，取前两位为 <span class="math-inline">$A,B$</span>，令 <span class="math-inline">$C=A\oplus B$</span>。三个隐藏位分别是一张可以任意选择的 16 行真值表。固定读出为 <span class="math-inline">$A=U\oplus V$</span>、<span class="math-inline">$B=V\oplus W$</span>、<span class="math-inline">$C=W\oplus U$</span>。全部正确实现都可以写成：</p>
 <div class="math-display">$$
@@ -91,7 +105,7 @@ $$</div>
 <p>直觉未必只是尚未说清的逻辑。我们会把一部分直觉变成可检查、可交流的推理；经过反复运用，一串推理又会变成一眼能看出的关系。借用精神分析的一个比喻，把某些原本没有意识到的联系带到意识中，也许是一种重新编码。它可以使问题清晰，却不保证全部心理活动都能无损地显式化。这是关于人类认知的猜想，不是从神经网络推出的大脑工作原理。</p>
 <p>不同任务会改变这笔账。独立事实的精确记忆可以直接用表，元胞自动机和二进制加法可以用极短的程序。棋类还可以把局面判断与显式搜索结合。人类借助文字、图表和形式逻辑，也能把某些难以凭直觉处理的事情变得容易。没有哪一种表示对所有任务都最好。</p>
 <p><a href="tinystories.html">语言模型的静态实验</a>问的是：为什么满足某种约束的网络会呈现相近的能力？这里问的是：能否把每一张网络的全部内部计算都翻译成人能理解的步骤？这两个问题不必有相同的答案。<strong>我们可能理解一种能力为什么普遍出现，却无法把每一个实现都无损地讲成一个简短的故事。</strong></p>
-<p><a href="ait-connections.html#neural-dialects">神经网络的方言</a> · <a href="static-volume.html#logic-gates">逻辑门与简单性偏置</a> · <a href="static-features.html#same-sign">特征干预</a></p></div>
+<p><a href="ait-connections.html#neural-dialects">神经网络的方言</a> · <a href="static-volume.html#logic-gates">逻辑门与简单性偏置</a> · <a href="static-features.html#same-sign">特征干预</a></p><div class="source-bar"><span>实验材料</span><div><a href="https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework/assets/interpretability">实验复现入口</a></div></div></div>
 
       </article>
     </main>

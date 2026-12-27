@@ -47,6 +47,15 @@ FEATURE_TABLES = (
 )
 STUDY_SUPPORT = ("check.py", "figures.py", "guide_zh.md", "guide_en.md")
 CHECK_AND_NOTES = ("check.py", "guide_zh.md", "guide_en.md")
+# 与结果复核包分开。只取运行所需的顶层源文件，不递归打包 work/ 或实验产物。
+RUN_SOURCES = {
+    "tinystories": ("README.md", "prepare.py", "paths.py", "sample.py", "engine.py",
+                    "runtime.py", "model.py", "fit.py", "sgd.py", "metrics.py", "evaluate.py",
+                    "sgd_eval.py", "sweep.py", "weight_analysis.py", "summarize.py", "export.py", "smoke.py"),
+    "rule_restrictions": ("README.md", "plan.json", "reproduce.py", "order_run.py",
+                          "order_tasks.py", "order_tables.py", "lights_exception.py",
+                          "guard.py", "nvapi_readonly.py"),
+}
 DECEMBER_TOPICS = {
     "tinystories": ("TinyStories 续写对照", "TinyStories continuations"),
     "rule_restrictions": ("任务复杂度与样本量", "Task complexity and sample size"),
@@ -62,7 +71,8 @@ STUDIES = {
                      "temperature.csv", "ratings.csv", "samples.json", "plot.py") + CHECK_AND_NOTES,
                     ("performance", "tokens")),
     "rule_restrictions": (("runs.csv", "lights.csv") + CHECK_AND_NOTES, ("restriction", "lights")),
-    "interpretability": (("check.py",), ()),
+    "interpretability": (("digits.csv", "votes.csv", "rules.csv", "prior.csv", "logpair.py",
+                          "run.py", "plot.py") + CHECK_AND_NOTES, ("windows",)),
 }
 STUDY_DESCRIPTIONS = {
     "tinystories": (
@@ -2084,7 +2094,7 @@ def build_october_theory_pages() -> None:
                     "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature", "deep-ensemble-prediction", "relative-simplicity", "neural-dialects", "useful-bias", "parity-construction"},
                     "epilogue.html": {"two-compressions", "renaming", "static-test"},
                     "tinystories.html": {"read", "performance", "tokens", "protocol", "scale"},
-                    "interpretability.html": {"length", "bias", "xor", "translation", "knowledge", "cognition"},
+                    "interpretability.html": {"length", "bias", "dual-reference", "xor", "translation", "knowledge", "cognition"},
                     "update-geometry.html": {"order-stability", "norm-loss-width"},
                     "update-consensus.html": {"training-time-agreement"},
                     "update-related-work.html": {"omnigrok"},
@@ -2180,6 +2190,14 @@ def story_reader(zh: bool, prefix: str) -> str:
     """
 
 
+def write_study_archive(dest: Path, folder: Path, names: tuple[str, ...], date: str) -> None:
+    with zipfile.ZipFile(dest, "w") as archive:
+        for name in names:
+            entry = zipfile.ZipInfo(name, tuple(map(int, date.split("-"))) + (0, 0, 0))
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, (folder / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+
 def build_static_studies() -> None:
     """主题名同时确定源稿、双语页面、资源目录和复核包的路径。"""
     # 让直接打开 HTML 的读者也能读样本，无需 fetch、服务器或远端模型。
@@ -2191,11 +2209,9 @@ def build_static_studies() -> None:
         assets = SITE_ROOT / "assets" / stem
         filename = stem.replace("_", "-") + ".html"
         date = STUDY_DATES[stem]
-        with zipfile.ZipFile(assets / "evidence.zip", "w") as archive:
-            for name in files:
-                entry = zipfile.ZipInfo(name, tuple(map(int, date.split("-"))) + (0, 0, 0))
-                entry.external_attr = 0o100644 << 16
-                archive.writestr(entry, (assets / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+        write_study_archive(assets / "evidence.zip", assets, files, date)
+        if stem in RUN_SOURCES:
+            write_study_archive(assets / "source.zip", ROOT / "reproduction" / stem, RUN_SOURCES[stem], date)
 
         for language in ("zh", "en"):
             zh = language == "zh"
@@ -2212,12 +2228,24 @@ def build_static_studies() -> None:
             eyebrow = "独立研究专题" if zh else "Research special"
             if stem == "interpretability":
                 eyebrow = "理论讨论 · 机制猜想" if zh else "Essay · Working hypotheses"
-                label = "穷举脚本 (ZIP)" if zh else "Enumeration (ZIP)"
+                label = "实验源码与复核表 (ZIP)" if zh else "Experiment code and data (ZIP)"
             elif stem in DECEMBER_TOPICS:
                 eyebrow = "实证专题" if zh else "Empirical study"
+            source_label = "实验复现入口" if zh else "Reproduce the experiments"
+            repo = "https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework"
+            folders = {"tinystories": "reproduction/tinystories", "rule_restrictions": "reproduction/rule_restrictions",
+                       "interpretability": "assets/interpretability"}
+            links = []
+            if stem in RUN_SOURCES:
                 guide = "字段与复核说明" if zh else "Data and verification notes"
-                body += (f'<p class="source-bar"><a href="{prefix}assets/{stem}/evidence.zip" download>{label}</a>'
-                         f'<a href="{prefix}assets/{stem}/guide_{language}.md">{guide}</a></p>')
+                run_label = "从头运行源码 (ZIP)" if zh else "Source for reruns (ZIP)"
+                links += [f'<a href="{prefix}assets/{stem}/source.zip" download>{run_label}</a>',
+                          f'<a href="{prefix}assets/{stem}/evidence.zip" download>{label}</a>',
+                          f'<a href="{prefix}assets/{stem}/guide_{language}.md">{guide}</a>']
+            links.append(f'<a href="{repo}/{folders.get(stem, "reproduction")}">{source_label}</a>')
+            heading = "实验材料" if zh else "Materials"
+            body += (f'<div class="source-bar"><span>{heading}</span><div>'
+                     + " ".join(links) + '</div></div>')
             download = f'<a class="sidebar-action" href="{prefix}assets/{stem}/evidence.zip">{label}</a>'
             page = page_template(
                 title=first_heading(source, "Static volume"),
@@ -2379,6 +2407,10 @@ def main() -> None:
         if not (path := ROOT / "assets" / folder / name).is_file()
     )
     missing_extensions.extend(str(path) for path in recent_updates.required_files() if not path.is_file())
+    missing_extensions.extend(
+        str(path) for folder, names in RUN_SOURCES.items() for name in names
+        if not (path := ROOT / "reproduction" / folder / name).is_file()
+    )
     missing_extensions.extend(
         str(path) for stem in STUDIES for language in ("zh", "en")
         if not (path := ROOT / f"{stem}_{language}.md").is_file()

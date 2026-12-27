@@ -618,6 +618,8 @@ The 0.01 threshold is already below $\ln 2/16$, so every qualifying soft network
 
 **The same hard preferences can give different contraction curves.** Return to the three-gate tree and use independent unit exponential scores. Hard choices remain equiprobable per gate. For four-bit AND, local $\kappa$ goes from 3.06 to 3.01, versus 20.50 to 26.59 under Gaussian scores. Its advantage over four-bit parity under exponential scores barely changes, from 4.05 to 4.03 bits. Prior preference, differential contraction under tighter loss, and near-exponential shape are separate tests. [Integrals under both measures](assets/static_volume/gate_windows.csv) · [What makes a bias useful across tasks?](ait-connections.html#useful-bias)
 
+The [two-reference network without matrix multiplication](interpretability.html#dual-reference) offers another example. Even for a single-bit copy, changing the target from the middle bit to the leftmost bit changes its frequency at initialization. This measures output signs, not volume contraction as BCE tightens.
+
 ## Rule duels: move the same layer to the other side {#duel-depth}
 
 Extending [E34](experiments/e34.html), each branch sees its own 4 bits. Train only on the 128 inputs where the rules agree. On the other 128, which side does the network follow? There is no additional ground truth. Both tanh branches have width 16 and feed one linear readout. Each cell averages 256 full-batch Adam runs at the first mean BCE at or below 0.001. Each run is scored by the fraction of conflicting rows matching the left rule.

@@ -17,7 +17,7 @@ site/index.html
 
 - `site/tinystories.html`：SMC、SGD 与 AdamW 的同损失语言模型展示，含可切换的原文对照；
 - `site/rule-restrictions.html`：E23 的同题变体补充，固定输入、叠加规则与反例；
-- `site/interpretability.html`：分布式计算、简单性偏置、可解释性与表达长度的关系。
+- `site/interpretability.html`：分布式计算、简单性偏置、可解释性与表达长度的关系，含 `#dual-reference` 双参照网络示范。
 - `site/experiments/index.html`：E01–E40 实验索引；
 - `site/experiments/e01.html` 至 `e40.html`：实验详情；
 - `site/references.html`：明确引用、完整书目信息与论文原文入口；
@@ -65,6 +65,10 @@ python assets/static_features/figures.py
 
 正文、图片、导航和实验搜索均为本地静态资源。公式使用 MathJax CDN，首次渲染公式时需要联网。
 
+## 从头重做实验
+
+[复现目录](reproduction/README.md) 按实验列出生成程序、依赖、参数和复核边界。TinyStories 与规则变体各有独立的 `source.zip`（生成程序）及 `evidence.zip`（已发布结果和复核）；双参照网络把两者放在同一份 `assets/interpretability/evidence.zip`。网站构建只读取白名单文件，不启动实验、不发布本机运行目录。改动源文件后要同步重建页面及下载包。
+
 ## 重新生成
 
 ```bash
@@ -72,7 +76,10 @@ pip install -r web_requirements.txt
 python format_evidence_ledger.py
 python build_site.py
 python validate_site.py
+python validate_recent_site.py --public-only
 ```
+
+请先构建再验证，避免不同系统的文本换行与旧 ZIP 不一致。最后一步用公开指纹核对 11 月的源码包，报告中的 `unchanged_reports` 为 `null`。不带 `--public-only` 时仍需作者保留的报告和工作目录，另外做逐字节核验。
 
 `build_site.py`以 Markdown 文档为唯一内容源，重新构建 `site/`。不要直接编辑生成的 HTML；内容修改应写回 `short_paper_zh.md` 或对应实验目录中的 Markdown。
 

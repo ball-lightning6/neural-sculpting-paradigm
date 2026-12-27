@@ -24,6 +24,30 @@ If reuse lets many parameter settings solve the task, that family of implementat
 
 There is no contradiction in a network favoring simple implementations that people find hard to follow. **Large static volume, short encoding and human readability are different criteria.** Distributed computation neither guarantees simplicity bias nor accounts for every instance of it. Which architectures, data and measures can make the economical solution for a network different from the transparent one for us?
 
+## What happens to the bias without matrix multiplication? {#dual-reference}
+
+“Copy the middle bit” and “copy the leftmost bit” seem equally simple to us. Do they look that way to a network?
+
+We put together a **two-reference network** as a demonstration. We made no attempt to beat conventional neural networks on speed, parameter count or accuracy. We wanted to replace a familiar computation while keeping the ability to combine many local judgements and reuse a signal in several places. Which properties would remain?
+
+Each unit learns two references $a,b$. Given a set of inputs $x$, it compares two distances:
+
+$$
+h(x)=\log\!\left(1+\sum_i |x_i-b_i|\right)-\log\!\left(1+\sum_i |x_i-a_i|\right).
+$$
+
+Inputs closer to $a$ get positive scores and those closer to $b$ get negative scores. The next layer compares patterns of these scores. We simply add the votes for each answer. The model uses no weighted inner products from input to readout. Training still uses backpropagation and AdamW, including scalar multiplication and division.
+
+**Can it learn?** Starting from raw pixels, 3 independently initialized runs averaged **97.70%** on the MNIST test set. In the first model, keeping just 1 random vote per class gave 41.10% accuracy on average. Keeping 8 gave 91.32%, and using all 16 gave 97.47%. On a separate task, we trained the network on a 30-bit ring, showing it only the initial state and the state two steps later. For each of Rule 30 and Rule 110, all 3 runs predicted all 4,096 unseen strings correctly. Training covered all 32 local inputs. The test was whether it could reuse them in new combinations.
+
+**Which rules appear before training?** We initialized the cellular automaton network 65,536 times without training. The central output can see only 5 nearby bits, so evaluating 32 inputs gives its entire truth table. To exclude the effect of predicting a constant, consider just the 6,629 draws with equally many positive and negative outputs. In **846 draws (12.76%)** the output exactly copied or inverted a single bit. Under a uniform distribution on balanced truth tables the same 10 rules together would have a probability of about one in sixty million.
+
+![The three local windows that feed the central output, above the number of exact copies or inversions of each bit. Repeated functions count once per initialization.](assets/interpretability/windows_en.png)
+
+The center bit appears in 3 windows, each outer bit in just 1. Copying or inverting the center occurred 456 times, compared with 26 for the leftmost bit. **Changing a word in the instruction changes the routes available to the signal in the network.** This ordering fits the wiring, but the path counts alone do not predict these frequencies.
+
+The two-reference network is still a neural network in the broad sense. It shows that learning, reuse and a preference for certain simple rules can coexist without matrix multiplication. We suspect that **other systems of distributed representation and computation may also exhibit properties often attributed specifically to neural networks.** Which rules they favor depends on the input representation, wiring and parameter distribution. This does not establish that the initialization bias explains MNIST generalization or that all distributed systems share the same bias. [Derivation and experiment details](assets/interpretability/guide_en.md) · [Data and code](assets/interpretability/evidence.zip)
+
 ## Nothing to see in a single unit {#xor}
 
 For a four-bit input, let $A,B$ be the first two bits and set $C=A\oplus B$. Each of three hidden bits has an arbitrary truth table of 16 rows. Fix the readout to $A=U\oplus V$, $B=V\oplus W$, $C=W\oplus U$. Every correct implementation can be written as:

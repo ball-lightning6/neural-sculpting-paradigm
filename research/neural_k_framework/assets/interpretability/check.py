@@ -1,6 +1,85 @@
-"""穷举四位输入的固定 XOR 读出例子，只依赖 Python 标准库。"""
-from collections import Counter
-from math import log2
+"""核对双参照实验和固定 XOR 读出。Python 3.10 以上，只需标准库。"""
+import csv
+from collections import Counter, defaultdict
+from math import comb, log2
+from pathlib import Path
+from statistics import mean
+
+HERE = Path(__file__).resolve().parent
+
+
+def records(name):
+    with (HERE / name).open(encoding="utf-8", newline="") as f:
+        yield from csv.DictReader(f)
+
+
+def columns(bits):
+    # 最低位存全零输入的输出。逐列构造复制函数及其反相。
+    limit = (1 << (1 << bits)) - 1
+    for bit in reversed(range(bits)):
+        mask = sum(1 << i for i in range(1 << bits) if i & (1 << bit))
+        yield mask, limit ^ mask
+
+
+def prior():
+    unit, ring = Counter(), Counter()
+    for row in records("prior.csv"):
+        u, z = int(row["unit_hex"], 16), int(row["ring_hex"], 16)
+        assert 0 <= u < 256 and 0 <= z < 2**32
+        unit[u] += 1
+        ring[z] += 1
+    assert unit.total() == ring.total() == 65536
+    simple = sum(unit[a]+unit[b] for a,b in columns(3))
+    balanced = Counter({z:n for z,n in ring.items() if z.bit_count() == 16})
+    copies = [(balanced[a], balanced[b]) for a,b in columns(5)]
+    # 每个维度只从该位为 0 的一端计一次，共 5 * 16 条无向边。
+    diff = sum(n * sum(((z ^ (z >> (1 << j))) & low).bit_count()
+                       for j,(_,low) in enumerate(reversed(list(columns(5)))))
+               for z,n in balanced.items())
+    rate = diff / (80 * balanced.total())
+    assert (simple, balanced.total()) == (41628, 6629)
+    assert copies == [(14,12),(84,75),(223,233),(89,96),(9,11)]
+    assert round(100*rate, 2) == 32.35
+    return simple, balanced.total(), copies, rate
+
+
+def digits():
+    groups = defaultdict(dict)
+    for row in records("digits.csv"):
+        key = row["mode"], int(row["seed"])
+        label = int(row["label"])
+        assert label not in groups[key]
+        values = [int(row[f"p{i}"]) for i in range(10)]
+        assert min(values) >= 0
+        groups[key][label] = values
+    accuracy = {}
+    for key, rows in groups.items():
+        assert set(rows) == set(range(10)) and sum(map(sum,rows.values())) == 10000
+        accuracy[key] = sum(rows[i][i] for i in range(10))
+    assert accuracy == {("full",17):9747, ("full",61):9791, ("full",103):9772,
+                        ("frozen",17):9251, ("shuffle",17):1181}
+    subsets = list(records("votes.csv"))
+    assert [int(r["subset"]) for r in subsets] == list(range(128))
+    assert all(int(r["k16"]) == accuracy["full",17] for r in subsets)
+    votes = {k:mean(int(r[f"k{k}"]) for r in subsets)/10000 for k in (1,2,4,8,12,15,16)}
+    assert [round(v*100,2) for v in votes.values()] == [41.10,57.15,75.39,91.32,95.92,97.16,97.47]
+    print("MNIST / 10000", accuracy, "mean", mean(accuracy["full",s] for s in (17,61,103))/10000)
+    print("votes", {k:f"{v:.2%}" for k,v in votes.items()})
+
+
+def automata():
+    rows = list(records("rules.csv"))
+    assert len(rows) == 6 and {(int(r["rule"]),int(r["seed"])) for r in rows} == {
+        (rule, seed) for rule in (30,110) for seed in (17,61,103)}
+    for row in rows:
+        rule = int(row["rule"])
+        expected = 0
+        for x in range(32):
+            mid = sum(((rule >> ((x >> i) & 7)) & 1) << i for i in range(3))
+            expected |= ((rule >> mid) & 1) << x
+        assert int(row["center_hex"],16) == expected
+        assert int(row["exact"]) == int(row["boards"]) == 4096
+    print("Rule 30 / 110: 32/32, 4096/4096")
 
 
 def verify():
@@ -25,4 +104,13 @@ def verify():
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("请勿禁用断言。")
+    simple, n, copies, rate = prior()
+    print("unit", simple, f"{simple/65536:.2%}", "theory", f"{19/30:.2%}")
+    print("copies", copies, "balanced", n, f"{sum(map(sum,copies))/n:.2%}", "uniform", 10/comb(32,16))
+    print("flip", f"{rate:.2%}", "shuffled", f"{16/31:.2%}")
+    digits()
+    automata()
     verify()
+    print("OK")

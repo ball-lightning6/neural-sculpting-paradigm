@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -38,7 +39,7 @@ class Page(HTMLParser):
                 self.links.append((tag, attrs[attr]))
 
 
-def main():
+def main(public_only=False):
     pages = {p.resolve(): Page(p.read_text(encoding="utf-8")) for p in SITE.rglob("*.html")}
     broken = []
     duplicates = []
@@ -94,9 +95,10 @@ def main():
 
     provenance = json.loads((updates.UPDATE_ROOT / "provenance.json").read_text(encoding="utf-8"))
     reports = provenance["report_sources"]
-    for record in reports:
-        path = REPO / record["path"]
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == record["sha256"], path
+    if not public_only:
+        for record in reports:
+            path = REPO / record["path"]
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == record["sha256"], path
     assets = SITE / "assets" / "updates_20261123"
     assert not any("mnist_ca" in path.as_posix() for path in assets.rglob("*"))
     assert not (SITE / "experiments/e41.html").exists()
@@ -106,13 +108,24 @@ def main():
         assert copied.read_bytes() == source.read_bytes(), copied
     with zipfile.ZipFile(assets / "sources.zip") as archive:
         source_names = archive.namelist()
-        expected_sources = {record["path"] for record in provenance["source_snapshots"]}
+        expected_sources = {record["path"]: record for record in provenance["source_snapshots"]}
         assert not any("mnist_ca" in name for name in source_names)
-        assert set(source_names) == expected_sources | {"SOURCES_zh.md", "SOURCES_en.md"}
+        assert len(source_names) == len(set(source_names))
+        assert set(source_names) == set(expected_sources) | {"SOURCES_zh.md", "SOURCES_en.md"}
         assert all(Path(name).suffix in {".py", ".json", ".txt", ".md"} and not name.startswith(("/", "..")) for name in source_names)
         for name in source_names:
-            source = REPO / name if name in expected_sources else updates.UPDATE_ROOT / name
-            assert archive.read(name) == source.read_bytes(), name
+            data = archive.read(name)
+            if name in expected_sources:
+                record = expected_sources[name]
+                assert len(data) == record["bytes"] and hashlib.sha256(data).hexdigest() == record["sha256"], name
+                if not public_only:
+                    assert data == (REPO / name).read_bytes(), name
+            else:
+                source = (updates.UPDATE_ROOT / name).read_bytes()
+                if public_only:
+                    assert data.replace(b"\r\n", b"\n") == source.replace(b"\r\n", b"\n"), name
+                else:
+                    assert data == source, name
     with zipfile.ZipFile(assets / "evidence.zip") as archive:
         assert archive.testzip() is None
         assert not any(Path(name).suffix in {".pt", ".pth", ".npz", ".jsonl", ".ipynb"} for name in archive.namelist())
@@ -123,7 +136,8 @@ def main():
     report = {
         "html_pages": len(pages), "experiment_count": expected_count,
         "new_bilingual_pages": sorted(new_pages), "extended_bilingual_pages": important,
-        "source_snapshots": len(expected_sources), "unchanged_reports": len(reports),
+        "source_snapshots": len(expected_sources), "unchanged_reports": None if public_only else len(reports),
+        "verification_scope": "public" if public_only else "originals",
         "new_link_errors": new_errors, "all_link_findings": broken, "duplicate_ids": duplicates,
         "seed_baseline": baseline,
     }
@@ -133,4 +147,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public-only", action="store_true", help="用公开的 SHA-256 核对归档，不比较本机原报告和原工作目录")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("校验需要启用断言")
+    main(public_only=args.public_only)

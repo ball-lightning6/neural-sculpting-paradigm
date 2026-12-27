@@ -204,7 +204,7 @@ def validate_extension_sources(errors: list[str]) -> None:
     source_pairs.append(("双下降", (ROOT / "width_double_descent_zh.md", ROOT / "width_double_descent_en.md")))
     for stem in DECEMBER_TOPICS:
         source_pairs.append((stem, (ROOT / f"{stem}_zh.md", ROOT / f"{stem}_en.md")))
-    for stem in ("static_volume", "static_features", "tinystories", "rule_restrictions"):
+    for stem in STUDIES:
         directory = ROOT / "assets" / stem
         source_pairs.append((f"{stem} 数据说明", (directory / "guide_zh.md", directory / "guide_en.md")))
     for slug, paths in source_pairs:
@@ -539,13 +539,13 @@ def validate_november_publication(errors: list[str], parsed: dict[Path, PagePars
 
 
 def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -> None:
-    from build_site import READER_ASSETS, STUDY_DATES, WEB_ASSETS
+    from build_site import READER_ASSETS, RUN_SOURCES, STUDY_DATES, WEB_ASSETS
 
     manifest = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8"))
     sections = {
         "tinystories": {"read", "performance", "tokens", "protocol", "scale", "story-reader"},
         "rule_restrictions": {"design", "restriction", "composition", "recheck", "limits", "checks"},
-        "interpretability": {"length", "bias", "xor", "translation", "knowledge", "cognition"},
+        "interpretability": {"length", "bias", "dual-reference", "xor", "translation", "knowledge", "cognition"},
         "static_volume": {"plateau", "representation-cost", "kl-split", "readout-geometry",
                           "slope-forecast", "pressure", "mnist", "sharing-model", "resources",
                           "cnn-window", "five-bit", "cost-shares", "ordering", "duel-depth", "transfer-map",
@@ -561,7 +561,7 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
         "static_features": ("theory-core.html", "static-volume.html"),
         "tinystories": ("epilogue.html",),
         "rule_restrictions": ("experiments/e23.html", "post-upload-mdl.html", "complexity-methods.html"),
-        "interpretability": ("static-features.html", "ait-connections.html"),
+        "interpretability": ("static-features.html", "ait-connections.html", "static-volume.html"),
     }
     for stem, (files, plots) in STUDIES.items():
         info = manifest.get(stem, {})
@@ -580,9 +580,9 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                 continue
             if reader.images != [f"{prefix}assets/{stem}/{plot}_{lang}.png" for plot in plots]:
                 errors.append(f"专题插图内容、顺序或语言有误：{target}")
-            attachments = {prefix + package}
-            if stem != "interpretability":
-                attachments.add(f"{prefix}assets/{stem}/guide_{lang}.md")
+            attachments = {prefix + package, f"{prefix}assets/{stem}/guide_{lang}.md"}
+            if stem in RUN_SOURCES:
+                attachments.add(f"{prefix}assets/{stem}/source.zip")
             if not attachments <= set(reader.hrefs):
                 errors.append(f"缺少复核包或字段说明链接：{target}")
             hubs = ("experiments/index.html", "evidence-ledger.html") if stem in DECEMBER_TOPICS else ()
@@ -598,9 +598,18 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
         published = SITE / "assets" / stem
         allowed = set(READER_ASSETS[stem])
         whitelist = set(files)
-        if not published.is_dir() or {p.name for p in published.iterdir()} != allowed | {"evidence.zip"}:
+        archives = {"evidence.zip", "source.zip"} if stem in RUN_SOURCES else {"evidence.zip"}
+        if not published.is_dir() or {p.name for p in published.iterdir()} != allowed | archives:
             errors.append(f"{stem}: 专题公开文件与白名单不一致。")
             continue
+        if stem in RUN_SOURCES:
+            with zipfile.ZipFile(published / "source.zip") as archive:
+                if archive.namelist() != list(RUN_SOURCES[stem]):
+                    errors.append(f"{stem}: 运行源码包与白名单不符。")
+                else:
+                    for name in RUN_SOURCES[stem]:
+                        if archive.read(name) != (ROOT / "reproduction" / stem / name).read_bytes():
+                            errors.append(f"{stem}: 运行源码文件未同步：{name}")
         with zipfile.ZipFile(SITE / package) as archive:
             if sorted(archive.namelist()) != sorted(whitelist):
                 errors.append(f"{stem}: 专题复核包文件与白名单不一致。")

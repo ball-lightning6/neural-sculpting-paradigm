@@ -39,6 +39,7 @@
 <ul>
 <li><a href="#length">How long is a program?</a></li>
 <li><a href="#bias">Generalization and opacity may share a source</a></li>
+<li><a href="#dual-reference">What happens to the bias without matrix multiplication?</a></li>
 <li><a href="#xor">Nothing to see in a single unit</a></li>
 <li><a href="#translation">Which kind of explanation is in question?</a></li>
 <li><a href="#knowledge">Can we take knowledge out of reasoning?</a></li>
@@ -46,7 +47,7 @@
 </ul>
 </div>
 </nav>
-        <a class="sidebar-action" href="../assets/interpretability/evidence.zip">Enumeration (ZIP)</a>
+        <a class="sidebar-action" href="../assets/interpretability/evidence.zip">Experiment code and data (ZIP)</a>
       </div>
     </aside>
 
@@ -69,6 +70,19 @@
 <p>Suppose ten decisions require some of the same computation. We might name it and make it a subroutine. But if each decision needs a slightly different part, the most economical sharing may have no clean boundary. Different combinations can reuse the same activations. One layer can do a little more to reduce the discrimination required of the next, changing even the representation passed between them. This is the freedom at issue in <a href="static-features.html#joint">computational reuse</a> and <a href="static-volume.html#coordination">coordination between layers</a>. Balancing pressure does not mean giving every layer equal work.</p>
 <p>If reuse lets many parameter settings solve the task, that family of implementations may have low static cost under a specified measure. Yet the more roles a structure serves, the harder it can be to give it one stable meaning that can be altered in isolation. Imposing clean module boundaries may remove the sharing itself. Robustness to perturbations in hand-designed modules need not restore this freedom to coordinate.</p>
 <p>There is no contradiction in a network favoring simple implementations that people find hard to follow. <strong>Large static volume, short encoding and human readability are different criteria.</strong> Distributed computation neither guarantees simplicity bias nor accounts for every instance of it. Which architectures, data and measures can make the economical solution for a network different from the transparent one for us?</p>
+<h2 id="dual-reference">What happens to the bias without matrix multiplication?</h2>
+<p>“Copy the middle bit” and “copy the leftmost bit” seem equally simple to us. Do they look that way to a network?</p>
+<p>We put together a <strong>two-reference network</strong> as a demonstration. We made no attempt to beat conventional neural networks on speed, parameter count or accuracy. We wanted to replace a familiar computation while keeping the ability to combine many local judgements and reuse a signal in several places. Which properties would remain?</p>
+<p>Each unit learns two references <span class="math-inline">$a,b$</span>. Given a set of inputs <span class="math-inline">$x$</span>, it compares two distances:</p>
+<div class="math-display">$$
+h(x)=\log\!\left(1+\sum_i |x_i-b_i|\right)-\log\!\left(1+\sum_i |x_i-a_i|\right).
+$$</div>
+<p>Inputs closer to <span class="math-inline">$a$</span> get positive scores and those closer to <span class="math-inline">$b$</span> get negative scores. The next layer compares patterns of these scores. We simply add the votes for each answer. The model uses no weighted inner products from input to readout. Training still uses backpropagation and AdamW, including scalar multiplication and division.</p>
+<p><strong>Can it learn?</strong> Starting from raw pixels, 3 independently initialized runs averaged <strong>97.70%</strong> on the MNIST test set. In the first model, keeping just 1 random vote per class gave 41.10% accuracy on average. Keeping 8 gave 91.32%, and using all 16 gave 97.47%. On a separate task, we trained the network on a 30-bit ring, showing it only the initial state and the state two steps later. For each of Rule 30 and Rule 110, all 3 runs predicted all 4,096 unseen strings correctly. Training covered all 32 local inputs. The test was whether it could reuse them in new combinations.</p>
+<p><strong>Which rules appear before training?</strong> We initialized the cellular automaton network 65,536 times without training. The central output can see only 5 nearby bits, so evaluating 32 inputs gives its entire truth table. To exclude the effect of predicting a constant, consider just the 6,629 draws with equally many positive and negative outputs. In <strong>846 draws (12.76%)</strong> the output exactly copied or inverted a single bit. Under a uniform distribution on balanced truth tables the same 10 rules together would have a probability of about one in sixty million.</p>
+<figure class="result-figure"><a href="../assets/interpretability/windows_en.png" target="_blank" rel="noopener"><img src="../assets/interpretability/windows_en.png" alt="The three local windows that feed the central output, above the number of exact copies or inversions of each bit. Repeated functions count once per initialization." loading="lazy"></a><figcaption>The three local windows that feed the central output, above the number of exact copies or inversions of each bit. Repeated functions count once per initialization.</figcaption></figure>
+<p>The center bit appears in 3 windows, each outer bit in just 1. Copying or inverting the center occurred 456 times, compared with 26 for the leftmost bit. <strong>Changing a word in the instruction changes the routes available to the signal in the network.</strong> This ordering fits the wiring, but the path counts alone do not predict these frequencies.</p>
+<p>The two-reference network is still a neural network in the broad sense. It shows that learning, reuse and a preference for certain simple rules can coexist without matrix multiplication. We suspect that <strong>other systems of distributed representation and computation may also exhibit properties often attributed specifically to neural networks.</strong> Which rules they favor depends on the input representation, wiring and parameter distribution. This does not establish that the initialization bias explains MNIST generalization or that all distributed systems share the same bias. <a href="../assets/interpretability/guide_en.md">Derivation and experiment details</a> · <a href="../assets/interpretability/evidence.zip">Data and code</a></p>
 <h2 id="xor">Nothing to see in a single unit</h2>
 <p>For a four-bit input, let <span class="math-inline">$A,B$</span> be the first two bits and set <span class="math-inline">$C=A\oplus B$</span>. Each of three hidden bits has an arbitrary truth table of 16 rows. Fix the readout to <span class="math-inline">$A=U\oplus V$</span>, <span class="math-inline">$B=V\oplus W$</span>, <span class="math-inline">$C=W\oplus U$</span>. Every correct implementation can be written as:</p>
 <div class="math-display">$$
@@ -91,7 +105,7 @@ $$</div>
 <p>Intuition may be more than logic awaiting articulation. We turn some intuitions into reasoning we can check and communicate. With practice, a chain of reasoning becomes a relation we see at a glance. To borrow an analogy from psychoanalysis, bringing previously unnoticed connections into awareness may involve recoding them. It can clarify a problem without guaranteeing that all mental activity can be made explicit without loss. This is a conjecture about cognition, not a theory of brain function deduced from neural networks.</p>
 <p>The trade-off changes with the task. Tables can store independent facts exactly. Cellular automata and binary addition admit very short programs. Board games can combine position evaluation with explicit search. Writing, diagrams and formal logic let people handle problems that intuition alone finds difficult. No representation is best for every task.</p>
 <p>The <a href="tinystories.html">static language-model experiment</a> asks why networks under similar constraints can exhibit similar abilities. Here we ask whether every internal computation of each network can be translated into human-readable steps. These questions need not have the same answer. <strong>We might understand why an ability is common without being able to tell a short, lossless story about every implementation.</strong></p>
-<p><a href="ait-connections.html#neural-dialects">Neural dialects</a> · <a href="static-volume.html#logic-gates">Logic gates and simplicity bias</a> · <a href="static-features.html#same-sign">Feature interventions</a></p></div>
+<p><a href="ait-connections.html#neural-dialects">Neural dialects</a> · <a href="static-volume.html#logic-gates">Logic gates and simplicity bias</a> · <a href="static-features.html#same-sign">Feature interventions</a></p><div class="source-bar"><span>Materials</span><div><a href="https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework/assets/interpretability">Reproduce the experiments</a></div></div></div>
 
       </article>
     </main>
