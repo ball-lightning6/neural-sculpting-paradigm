@@ -29,6 +29,30 @@
     },
     "evidence": "assets/static_features/evidence.zip"
   },
+  "tinystories": {
+    "date": "2026-12-27",
+    "entry": {
+      "zh-CN": "tinystories.html",
+      "en": "en/tinystories.html"
+    },
+    "evidence": "assets/tinystories/evidence.zip"
+  },
+  "rule_restrictions": {
+    "date": "2026-12-27",
+    "entry": {
+      "zh-CN": "rule-restrictions.html",
+      "en": "en/rule-restrictions.html"
+    },
+    "evidence": "assets/rule_restrictions/evidence.zip"
+  },
+  "interpretability": {
+    "date": "2026-12-27",
+    "entry": {
+      "zh-CN": "interpretability.html",
+      "en": "en/interpretability.html"
+    },
+    "evidence": "assets/interpretability/evidence.zip"
+  },
   "october_theory": {
     "algorithmic_information": {
       "zh-CN": "ait-connections.html",

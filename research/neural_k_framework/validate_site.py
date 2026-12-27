@@ -14,12 +14,13 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from site_updates_20261123 import NEW_EXPERIMENTS
+from build_site import DECEMBER_TOPICS, STUDIES
 
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 EXPECTED_EXPERIMENT_COUNT = 38 + len(NEW_EXPERIMENTS)
-EXPECTED_PAGE_COUNT = 132 + 2 * (1 + len(NEW_EXPERIMENTS)) + 6  # 两个独立双语专题与研究结语
+EXPECTED_PAGE_COUNT = 132 + 2 * (1 + len(NEW_EXPERIMENTS) + len(STUDIES) + 1)  # 含研究结语
 NOVEMBER_FILENAMES = {
     "research-updates.html", "interpretation-update.html",
     "update-geometry.html", "update-scaffolding.html", "update-consensus.html",
@@ -201,7 +202,9 @@ def validate_extension_sources(errors: list[str]) -> None:
     source_pairs.append(("静态体积专题", (ROOT / "static_volume_zh.md", ROOT / "static_volume_en.md")))
     source_pairs.append(("静态特征专题", (ROOT / "static_features_zh.md", ROOT / "static_features_en.md")))
     source_pairs.append(("双下降", (ROOT / "width_double_descent_zh.md", ROOT / "width_double_descent_en.md")))
-    for stem in ("static_volume", "static_features"):
+    for stem in DECEMBER_TOPICS:
+        source_pairs.append((stem, (ROOT / f"{stem}_zh.md", ROOT / f"{stem}_en.md")))
+    for stem in ("static_volume", "static_features", "tinystories", "rule_restrictions"):
         directory = ROOT / "assets" / stem
         source_pairs.append((f"{stem} 数据说明", (directory / "guide_zh.md", directory / "guide_en.md")))
     for slug, paths in source_pairs:
@@ -536,10 +539,13 @@ def validate_november_publication(errors: list[str], parsed: dict[Path, PagePars
 
 
 def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -> None:
-    from build_site import READER_ASSETS, STUDIES, STUDY_DATES, STUDY_SUPPORT
+    from build_site import READER_ASSETS, STUDY_DATES, WEB_ASSETS
 
     manifest = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8"))
     sections = {
+        "tinystories": {"read", "performance", "tokens", "protocol", "scale", "story-reader"},
+        "rule_restrictions": {"design", "restriction", "composition", "recheck", "limits", "checks"},
+        "interpretability": {"length", "bias", "xor", "translation", "knowledge", "cognition"},
         "static_volume": {"plateau", "representation-cost", "kl-split", "readout-geometry",
                           "slope-forecast", "pressure", "mnist", "sharing-model", "resources",
                           "cnn-window", "five-bit", "cost-shares", "ordering", "duel-depth", "transfer-map",
@@ -550,7 +556,14 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                             "target-bound", "new-heads", "joint", "nullspace", "path", "bridge",
                             "complements", "ring", "same-sign"},
     }
-    for stem, (tables, plots) in STUDIES.items():
+    related = {
+        "static_volume": ("theory-core.html", "static-features.html"),
+        "static_features": ("theory-core.html", "static-volume.html"),
+        "tinystories": ("epilogue.html",),
+        "rule_restrictions": ("experiments/e23.html", "post-upload-mdl.html", "complexity-methods.html"),
+        "interpretability": ("static-features.html", "ait-connections.html"),
+    }
+    for stem, (files, plots) in STUDIES.items():
         info = manifest.get(stem, {})
         filename = stem.replace("_", "-") + ".html"
         expected = {"zh-CN": filename, "en": f"en/{filename}"}
@@ -567,10 +580,13 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                 continue
             if reader.images != [f"{prefix}assets/{stem}/{plot}_{lang}.png" for plot in plots]:
                 errors.append(f"专题插图内容、顺序或语言有误：{target}")
-            if not {prefix + package, f"{prefix}assets/{stem}/guide_{lang}.md"} <= set(reader.hrefs):
+            attachments = {prefix + package}
+            if stem != "interpretability":
+                attachments.add(f"{prefix}assets/{stem}/guide_{lang}.md")
+            if not attachments <= set(reader.hrefs):
                 errors.append(f"缺少复核包或字段说明链接：{target}")
-            for name in ("index.html", "theory-core.html", "research-updates-latest.html",
-                         "static-features.html" if stem == "static_volume" else "static-volume.html"):
+            hubs = ("experiments/index.html", "evidence-ledger.html") if stem in DECEMBER_TOPICS else ()
+            for name in ("index.html", "research-updates-latest.html", *related[stem], *hubs):
                 entry = target.parent / name
                 if entry not in parsed or target not in html_targets(entry, parsed[entry]):
                     errors.append(f"{entry} 缺少专题入口 {filename}。")
@@ -581,7 +597,7 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
 
         published = SITE / "assets" / stem
         allowed = set(READER_ASSETS[stem])
-        whitelist = set(tables + STUDY_SUPPORT)
+        whitelist = set(files)
         if not published.is_dir() or {p.name for p in published.iterdir()} != allowed | {"evidence.zip"}:
             errors.append(f"{stem}: 专题公开文件与白名单不一致。")
             continue
@@ -593,6 +609,23 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                 original = (ROOT / "assets" / stem / name).read_bytes()
                 if (published / name).read_bytes() != original or (name in whitelist and archive.read(name) != original):
                     errors.append(f"{stem}: 专题文件未同步：{name}")
+
+    # 双击打开页面也应能读取全部续写，且正文与公开原文使用同一份数据。
+    js = SITE / "assets/continuations.js"
+    samples = ROOT / "assets/tinystories/samples.json"
+    if not js.is_file() or not samples.is_file():
+        errors.append("缺少续写脚本或原文。")
+    else:
+        script = js.read_text(encoding="utf-8").strip()
+        prefix = (WEB_ASSETS / "story-reader.js").read_text(encoding="utf-8").rstrip() + "("
+        if not script.startswith(prefix) or not script.endswith(");") or (
+            json.loads(script[len(prefix):-2]) != json.loads(samples.read_bytes())
+        ):
+            errors.append("续写查看器与公开原文不一致。")
+    for language in ("", "en"):
+        reader = parsed.get((SITE / language / "tinystories.html").resolve())
+        if not reader or ("../" if language else "") + "assets/continuations.js" not in reader.sources:
+            errors.append(f"TinyStories 未引入续写脚本：{language}")
 
     if manifest.get("epilogue") != {"zh-CN": "epilogue.html", "en": "en/epilogue.html"}:
         errors.append("结语的双语入口未写入清单。")
@@ -894,6 +927,9 @@ def main() -> int:
         for number in range(31, 39)
     )
     language_pairs.extend((SITE / row[1], SITE / "en" / row[1]) for row in NOVEMBER_PAGES)
+    for stem in DECEMBER_TOPICS:
+        filename = stem.replace("_", "-") + ".html"
+        language_pairs.append((SITE / filename, SITE / "en" / filename))
 
     for chinese, english in language_pairs:
         chinese = chinese.resolve()

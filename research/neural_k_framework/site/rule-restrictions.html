@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="五类合成任务，216 次训练。改变规则而保持输入不变，看多少数据能让网络学会回答新题。">
+  <title>固定几位，还是多算一步？同一条规则的泛化对照 · Neural K 研究档案</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page-kind="rule-restrictions">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="返回研究主文">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K 研究档案</span>
+      </a>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link active" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/rule-restrictions.html" lang="en">EN</a></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>目录</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="本页目录">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">本页目录</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#design">从小网络到同题对照</a></li>
+<li><a href="#restriction">固定输入位：只改出题规则</a></li>
+<li><a href="#recheck">唯一的反向点：换题，还是换训练？</a></li>
+<li><a href="#composition">叠加规则：只给最后的答案</a></li>
+<li><a href="#limits">哪些情况下会失效？</a></li>
+<li><a href="#checks">训练与复核</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="assets/rule_restrictions/evidence.zip">复核数据与脚本 (ZIP)</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">实证专题 · 2026-12-27</div>
+          <h1>固定几位，还是多算一步？同一条规则的泛化对照</h1>
+          <p class="article-description">五类合成任务，216 次训练。改变规则而保持输入不变，看多少数据能让网络学会回答新题。</p>
+        </header>
+        <div class="article-body"><p>同样给网络看 768 条随机的 30 位串，让它预测 Rule 30 演化一步的结果。按原规则出题，网络在新题上整串答对 <strong>20.31%</strong>。如果出题时把其中 5 个位置当作常数，整串答对 <strong>98.59%</strong>。网络拿到的仍是那 768 条完整输入，也没人告诉它该忽略哪几位。</p>
+<p><a href="#restriction">固定输入位</a> · <a href="#recheck">唯一的反向点</a> · <a href="#composition">叠加规则</a> · <a href="#limits">适用边界</a> · <a href="#checks">复核数据</a></p>
+<h2 id="design">从小网络到同题对照</h2>
+<p>早期的 <a href="experiments/e23.html">E23 微观实验</a>可以列完 8 位输入的全部 256 种状态，先测并冻结完整规则的参数体积评分，再用独立随机训练集检验：要多少样本，网络才能恢复整条规则？从 1 位到 4 位奇偶校验，恢复率达到 50% 的样本量依次为 24、64、96、160。换到不同规则族，浅层评分就出现了错序。</p>
+<p>放大到 30 位，光凭题意很难先说准二进制加法和接雨水哪个更难。这里保留一个能事先说出方向的问题：<strong>在同一道题上，少依赖几位输入，还是多做一步运算，哪一种更容易用有限样本学会？</strong> 前者减少了答案可能用到的信息；后者如果不抵消，往往要把更多中间关系一起学出来。若各档频繁反向，这两条直觉就靠不住。</p>
+<table>
+<thead>
+<tr>
+<th>基础任务</th>
+<th>从输入到答案</th>
+<th style="text-align: right;">训练条数，低 / 中 / 高</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rule 30</td>
+<td>30 位首尾相连，按左右邻位和自身同步更新一步</td>
+<td style="text-align: right;">512 / 768 / 1,024</td>
+</tr>
+<tr>
+<td>Rule 110</td>
+<td>同一圈 30 位，换一张局部更新表</td>
+<td style="text-align: right;">384 / 640 / 1,536</td>
+</tr>
+<tr>
+<td>二进制加法</td>
+<td>两个 15 位无符号数相加，输出含进位的 16 位</td>
+<td style="text-align: right;">2,048 / 4,096 / 8,192</td>
+</tr>
+<tr>
+<td>接雨水</td>
+<td>每 3 位表示一根柱高，输出 10 根柱子各自的水深，共 30 位</td>
+<td style="text-align: right;">8,192 / 16,384 / 49,152</td>
+</tr>
+<tr>
+<td>Lights Out</td>
+<td>5×5 棋盘，每次按键只翻上下左右，不翻自己，不回绕</td>
+<td style="text-align: right;">2,048 / 3,584 / 6,144</td>
+</tr>
+</tbody>
+</table>
+<p>每题有 4 个固定位数，另外加 4 个叠加版本，原始对照只训练一次。共 <span class="math-inline">$5\times4+4=24$</span> 个版本，每版 3 档样本量、3 个配对种子（231、437、659），合计 <strong>216 次正式训练</strong>。另用种子 941 在基础任务的验证集上选档，不用测试集挑档或挑模型。</p>
+<p>同题、同档、同种子的版本共享原始输入、初始权重、批次顺序和更新次数，模型与优化器分别重置。小训练集是大训练集的前缀。换种子会一起改变样本、初始化、顺序、固定位置和常数，因此每题的 9 个配对点并非 9 个独立种子。</p>
+<h2 id="restriction">固定输入位：只改出题规则</h2>
+<p>每个种子随机排出 10 个位置，给每个位置指定一个随机的 0 或 1。取这张表的前 0、1、5、10 项，<strong>只在生成标签时替换</strong>。例如指定第 5 位按 1 算，模型仍会看到这一位时而为 0、时而为 1，但翻转它不再改变答案。</p>
+<p><strong>怎样才算新题？</strong> 原始输入去重后，训练、验证（4,096 条）和测试（65,536 条）互不重叠。但两个串若只差在被替换的位上，它们其实是同一道题。对每题每个种子，先在最大训练集和测试集中都删去预定的 10 位；剩余部分若在训练中出现过，就剔除该测试题。留下的 54,269 至 65,485 条用于该组所有档位和版本。这个筛法不要求不同题的答案不同，也不保证筛后各题相互独立。</p>
+<figure class="result-figure"><a href="assets/rule_restrictions/restriction_zh.png" target="_blank" rel="noopener"><img src="assets/rule_restrictions/restriction_zh.png" alt="五项任务各三档的整串正确率。每行从原始到固定 10 位，颜色越深，正确率越高。" loading="lazy"></a><figcaption>五项任务各三档的整串正确率。每行从原始到固定 10 位，颜色越深，正确率越高。</figcaption></figure>
+<p>图中每格是 3 个种子等权平均的百分数，<strong>整串正确</strong>要求每一位都对。横读同一行看改规则的效果，纵读同一题看增加数据的效果。比如接雨水，固定 5 位、用 16,384 条就达到 88.59%；原题在这一档只有 43.57%，到 49,152 条才达到 94.38%。</p>
+<p>下面先在同一种子、同一档内比较未舍入的分数，再数方向。每格依次为<strong>提高 / 持平 / 降低</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th style="text-align: right;">0 → 1 位</th>
+<th style="text-align: right;">1 → 5 位</th>
+<th style="text-align: right;">5 → 10 位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rule 30</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+</tr>
+<tr>
+<td>Rule 110</td>
+<td style="text-align: right;">6 / 3 / 0</td>
+<td style="text-align: right;">6 / 3 / 0</td>
+<td style="text-align: right;">6 / 3 / 0</td>
+</tr>
+<tr>
+<td>二进制加法</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+</tr>
+<tr>
+<td>接雨水</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+<td style="text-align: right;">9 / 0 / 0</td>
+</tr>
+<tr>
+<td>Lights Out</td>
+<td style="text-align: right;">8 / 0 / 1</td>
+<td style="text-align: right;">7 / 2 / 0</td>
+<td style="text-align: right;">4 / 5 / 0</td>
+</tr>
+</tbody>
+</table>
+<p>共 <span class="math-inline">$5\times3\times3\times3=135$</span> 次相邻比较，<strong>118 次提高，16 次持平，1 次降低</strong>。持平的双方都已满分。换成未筛选的整串正确率，或筛后的逐位正确率，方向计数相同。</p>
+<p>固定几位也可能让某些答案变得好猜。令 <span class="math-inline">$b$</span> 为每个输出位总猜训练集多数值时的测试逐位正确率，<span class="math-inline">$a$</span> 为模型的逐位正确率。用 <span class="math-inline">$(a-b)/(1-b)$</span> 衡量模型消除了多少比例的恒猜错误，方向计数仍相同。这些是同一批预测的不同读法，不能叠算成多份独立证据。</p>
+<h2 id="recheck">唯一的反向点：换题，还是换训练？</h2>
+<p>Lights Out，6,144 条，种子 659。把第 4 行第 1 列按 0 计算，整盘正确率从 99.9797% 降到 99.9595%，相差约 0.0203 个百分点。这是从 135 个比较中事后挑出的点，复查不回填主表。</p>
+<p><strong>保留原训练种子，换测试题。</strong> 重跑到 2,048 步复现了原记录。每行两边用同一批输入，各按自己的规则评分。新题与原训练、验证、测试输入均不重叠，沿用共同未见筛法。下表数错盘，越少越好。</p>
+<table>
+<thead>
+<tr>
+<th>测试范围</th>
+<th style="text-align: right;">更新步数</th>
+<th style="text-align: right;">原始错盘</th>
+<th style="text-align: right;">固定 1 位后错盘</th>
+<th style="text-align: right;">同时错</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原共同未见集，54,274 条</td>
+<td style="text-align: right;">2,048</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>原完整测试集，65,536 条</td>
+<td style="text-align: right;">2,048</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>新题，1,000,000 条</td>
+<td style="text-align: right;">2,048</td>
+<td style="text-align: right;">234</td>
+<td style="text-align: right;">554</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>同一批新题，继续训练</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<p>前两行有重叠。只看原共同未见集，双侧精确 McNemar 检验 <span class="math-inline">$p=0.0801$</span>；百万新题上 <span class="math-inline">$p\approx9.55\times10^{-31}$</span>。这支持<strong>这一对模型</strong>确有微小差距，续训后差距从 0.032 缩到 0.0032 个百分点。检验只针对这对模型和取题方式，未对原 135 个比较作多重校正。</p>
+<p>有意思的是，固定这一格直接改变了 (3,1)、(4,2)、(5,1) 的规则，但在 2,048 步的百万新题上，两边这三格全对。反而是规则没变的 (3,4)，单格错误从 23 次增至 303 次。单格错误和整盘错误不能直接相加；这些计数定位了差别，还不能解释网络内部的原因。</p>
+<p><strong>保留位置和取值，换训练种子。</strong> 每对各用 100 万道新题，均训练 2,048 步。图中的点是原题，箭头指向固定 1 位的结果，向左表示错得更少。</p>
+<figure class="result-figure"><a href="assets/rule_restrictions/lights_zh.png" target="_blank" rel="noopener"><img src="assets/rule_restrictions/lights_zh.png" alt="种子 659 的错盘从 234 增至 554；种子 1701 至 1705 的五对训练均减少。" loading="lazy"></a><figcaption>种子 659 的错盘从 234 增至 554；种子 1701 至 1705 的五对训练均减少。</figcaption></figure>
+<p>5 对新训练的平均错盘从 496.2 降至 142.8，均未重现逆序，双侧符号检验 <span class="math-inline">$p=0.0625$</span>。多测一百万题能看清这对模型的差异，却不能替代更多次独立训练。</p>
+<h2 id="composition">叠加规则：只给最后的答案</h2>
+<p>这次不固定输入，也不增加网络层数。第一组把 Rule 110 连续执行 1、2、3 步；第二组在接雨水之前或之后各加一步 Rule 110。网络只看起点和终点。两种接雨水组合各自和原题比，不预设谁更难。每格为 3 个种子等权平均的<strong>整串 / 逐位正确率（%）</strong>。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">训练条数</th>
+<th style="text-align: right;">Rule 110 一步</th>
+<th style="text-align: right;">连续两步</th>
+<th style="text-align: right;">连续三步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">0.78 / 83.23</td>
+<td style="text-align: right;">0.00051 / 59.12</td>
+<td style="text-align: right;">0.00 / 54.37</td>
+</tr>
+<tr>
+<td style="text-align: right;">640</td>
+<td style="text-align: right;">63.82 / 98.41</td>
+<td style="text-align: right;">0.00 / 63.64</td>
+<td style="text-align: right;">0.00 / 55.60</td>
+</tr>
+<tr>
+<td style="text-align: right;">1,536</td>
+<td style="text-align: right;">100.00 / 100.00</td>
+<td style="text-align: right;">0.22 / 80.31</td>
+<td style="text-align: right;">0.00 / 58.84</td>
+</tr>
+</tbody>
+</table>
+<p>一步变两步，9 个配对点整串都下降。两步变三步，4 个下降、5 个同为零；逐位则 9 个都下降。整串零分会掩盖差距。这里每次训练都已在训练集上整串全对。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">训练条数</th>
+<th style="text-align: right;">接雨水</th>
+<th style="text-align: right;">接雨水 → Rule 110</th>
+<th style="text-align: right;">Rule 110 → 接雨水</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">8,192</td>
+<td style="text-align: right;">17.02 / 92.00</td>
+<td style="text-align: right;">6.15 / 88.50</td>
+<td style="text-align: right;">13.70 / 89.62</td>
+</tr>
+<tr>
+<td style="text-align: right;">16,384</td>
+<td style="text-align: right;">43.57 / 95.88</td>
+<td style="text-align: right;">22.89 / 93.33</td>
+<td style="text-align: right;">38.08 / 94.27</td>
+</tr>
+<tr>
+<td style="text-align: right;">49,152</td>
+<td style="text-align: right;">94.38 / 99.75</td>
+<td style="text-align: right;">86.21 / 99.39</td>
+<td style="text-align: right;">81.64 / 98.91</td>
+</tr>
+</tbody>
+</table>
+<p>两种叠加各有 9 个配对点，整串和逐位都低于原题。不过，先接雨水再做 Rule 110 时，相对恒猜消除的位错误比例仅 5 次降低、4 次提高。换了输出分布，连恒猜的起点也会变。</p>
+<p><strong>最大档没有充分拟合。</strong> 按种子 231、437、659 的顺序，接雨水后接 Rule 110 的训练整串正确率为 94.95%、98.35%、99.17%，反过来为 97.03%、96.96%、95.41%。这涵盖全部 216 次中低于 99% 的 5 次。这里能说的是给定预算下更难学，不能把差距全归给泛化。</p>
+<h2 id="limits">哪些情况下会失效？</h2>
+<p><strong>固定输入位是好用的比较办法，但要看架构。</strong> 不带位置信息、严格对循环平移等变的 CNN 可以用共享局部卷积实现原 Rule 30。现在强行把第 5 位按 1 算。全零串怎么平移都不变，新答案却只在第 4、5、6 位为 1。等变网络对全零串必须给出平移不变的答案，因此反而无法精确实现这条新规则。</p>
+<p><strong>能表示，不等于容易学。</strong> 对带偏置的普通全连接 MLP，若第一层为 <span class="math-inline">$Wx+b$</span>，把第 <span class="math-inline">$j$</span> 位固定为 <span class="math-inline">$c$</span>，只需把第 <span class="math-inline">$j$</span> 列权重置零，并把原来的 <span class="math-inline">$cW_{:j}$</span> 加到偏置里。最小精确表示规模不会增加，但这不保证有限样本下更容易泛化。</p>
+<p>例如，前 10 位不全为 1 时做简单任务 <span class="math-inline">$A$</span>，全为 1 才对剩余位做困难任务 <span class="math-inline">$B$</span>。独立均匀输入下，难分支只占 <span class="math-inline">$1/1024$</span>。把前 10 位全固定为 1，反而让每道题都走难分支。即使表示规模不增，靠简单分支取得高分的办法也失效了。</p>
+<p><strong>少量、不抵消的叠加通常值得预期更难。</strong> 上面两组实测支持这个方向，但不能只数步骤。例如 <span class="math-inline">$T(A,B)=(A,A\oplus B)$</span>，其中 <span class="math-inline">$\oplus$</span> 是异或。连做两次就得到 <span class="math-inline">$T(T(A,B))=(A,B)$</span>，直接变成恒等映射。</p>
+<p>本实验只看三个数据档的末步泛化。没有重新测量参数体积，没有定位严格临界点，也没有据此证明先记忆、后泛化的时间型 grokking。要推翻“一定更容易”，一个反例就够了；要判断这个办法多常有效，还得换任务、架构和抽样方式。</p>
+<p>我们更愿意把它当作一把经验尺子：<strong>对同一架构和训练协议下的一族近邻任务，达到相同泛化水平所需的样本量，可以反映这个网络实现规则的相对难度。</strong> 固定输入位的做法适合很多能直接修改标签生成器的问题。这里看到的方向一致性是它的经验依据，不是对所有规则的复杂度排序。</p>
+<h2 id="checks">训练与复核</h2>
+<p>全连接 MLP 有 3 个宽度为 256 的隐藏层，使用 GELU、LayerNorm，无 dropout。FP32，关闭 TF32，AdamW 学习率 0.001、权重衰减为 0，所有输出位的 BCE 取均值。每批 512 条，打乱后跨轮拼批。接雨水及其组合更新 4,096 步，其余更新 2,048 步。同题固定的是步数，不是遍历数据的轮数。末步评估完整训练集和测试集。</p>
+<p>把<a href="assets/rule_restrictions/runs.csv">主实验计数</a>、<a href="assets/rule_restrictions/lights.csv">复查计数</a>与<a href="assets/rule_restrictions/check.py">复核脚本</a>放在同一目录，运行 <code>python check.py</code> 即可用标准库重算；另有 NumPy 时，<code>python check.py --inputs</code> 可重建输入并核对未见集。脚本核查记录和统计，不重训网络，也不从权重重新生成预测。</p>
+<p>相关阅读：<a href="post-upload-mdl.html">MDL 与样本量</a> · <a href="tinystories.html">TinyStories</a> · <a href="interpretability.html">可解释性</a></p><p class="source-bar"><a href="assets/rule_restrictions/evidence.zip" download>复核数据与脚本 (ZIP)</a><a href="assets/rule_restrictions/guide_zh.md">字段与复核说明</a></p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

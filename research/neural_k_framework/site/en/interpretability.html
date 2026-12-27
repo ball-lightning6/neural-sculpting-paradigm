@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="What separates reproducing a system step by step from explaining it in familiar concepts? From shared computations and logic gates to mathematical intuition.">
+  <title>Simple for a network, simple for us? · Neural K Research Archive</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../assets/site.js"></script>
+</head>
+<body data-page-kind="interpretability">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="Back to the research narrative">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K Research Archive</span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="index.html">Research</a><a class="top-link active" href="theory-core.html">Core Theory</a><a class="top-link" href="experiments/index.html">Experiments</a><a class="top-link" href="research-updates-latest.html">Updates</a><a class="top-link" href="references.html">References</a><a class="top-link" href="evidence-ledger.html">Evidence</a></nav>
+      <nav class="language-switch" aria-label="Language"><a href="../interpretability.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>Contents</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="On this page">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">On this page</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#length">How long is a program?</a></li>
+<li><a href="#bias">Generalization and opacity may share a source</a></li>
+<li><a href="#xor">Nothing to see in a single unit</a></li>
+<li><a href="#translation">Which kind of explanation is in question?</a></li>
+<li><a href="#knowledge">Can we take knowledge out of reasoning?</a></li>
+<li><a href="#cognition">Why can we do things we cannot put into words?</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="../assets/interpretability/evidence.zip">Enumeration (ZIP)</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">Essay · Working hypotheses · 2026-12-27</div>
+          <h1>Simple for a network, simple for us?</h1>
+          <p class="article-description">What separates reproducing a system step by step from explaining it in familiar concepts? From shared computations and logic gates to mathematical intuition.</p>
+        </header>
+        <div class="article-body"><p>Suppose someone rewrites a language model as millions of unambiguous logical rules. Given the same prefix, every word receives exactly the same probability. We can now read every rule. Do we understand why the model can speak?</p>
+<p>This essay explores a conjecture. <strong>For some tasks, distributed representation and computation may be efficient precisely because they need not divide knowledge into familiar human concepts and steps.</strong> That freedom may matter both to simplicity bias and to the opacity of a model. Here “distributed” refers to information spread across components and their relations, not to the number of computers.</p>
+<h2 id="length">How long is a program?</h2>
+<p><a href="https://trinkle23897.github.io/beating-neural-nets/" target="_blank" rel="noopener">Jiayi Weng's programming experiments</a> pose a useful question. How far can we get by asking a powerful language model to write programs for ImageNet recognition or Go? One reported classifier learned 992 local patterns from training images, turned a picture into 239,072 numbers and fitted classification weights by ridge regression. The Go player took about 2,000 lines of C++ including search, plus 34.9 MiB learned from self-play. Such systems can be useful. How might they grow as the performance requirement rises?</p>
+<p>Start smaller. Write a program a person can understand that handles English word order, character references and exceptions across a range of openings as well as a small story model does. A few rules might cover one kind of opening. How many more would a higher standard require? Would the program come to rely on many intermediate features, branches and mutually compensating coefficients? With a behavior tree or a decision tree, reading each branch still leaves the question of why the whole tree works.</p>
+<p>One “magic number” does not make a representation distributed. But when many values matter only in combination and no one of them identifies the knowledge it contributes, <strong>an explicit computation can carry implicit knowledge</strong>. A mask's choice of connections or the wiring of logic gates can carry function alongside the remaining parameters. Conversely, compiling an explicit algorithm into neural weights, module by module, need not reproduce the division of labor that emerges in a learned network.</p>
+<p>To compare description lengths, specify the permitted primitives, numerical precision, error and computational budget. Count coefficients, tables, external models and required calls as well. Matching a task score, faithfully reproducing a particular model and explaining why that model computes as it does are three different requirements. We suspect that for some tasks, demanding more human semantics at intermediate steps may sharply raise the description length or computation needed for the same performance. There is no reason to make this a law for all tasks.</p>
+<h2 id="bias">Generalization and opacity may share a source</h2>
+<p>In his <a href="https://proceedings.mlr.press/v267/wilson25a.html" target="_blank" rel="noopener">ICML 2025 position paper</a>, Andrew Gordon Wilson argues that the success of overparameterization and phenomena such as double descent are not unique to neural networks. Many model classes can retain a rich range of possibilities while favoring simple solutions consistent with the data. This is a soft inductive bias. <strong>The connection below is our hypothesis, not Wilson's conclusion.</strong></p>
+<p>Suppose ten decisions require some of the same computation. We might name it and make it a subroutine. But if each decision needs a slightly different part, the most economical sharing may have no clean boundary. Different combinations can reuse the same activations. One layer can do a little more to reduce the discrimination required of the next, changing even the representation passed between them. This is the freedom at issue in <a href="static-features.html#joint">computational reuse</a> and <a href="static-volume.html#coordination">coordination between layers</a>. Balancing pressure does not mean giving every layer equal work.</p>
+<p>If reuse lets many parameter settings solve the task, that family of implementations may have low static cost under a specified measure. Yet the more roles a structure serves, the harder it can be to give it one stable meaning that can be altered in isolation. Imposing clean module boundaries may remove the sharing itself. Robustness to perturbations in hand-designed modules need not restore this freedom to coordinate.</p>
+<p>There is no contradiction in a network favoring simple implementations that people find hard to follow. <strong>Large static volume, short encoding and human readability are different criteria.</strong> Distributed computation neither guarantees simplicity bias nor accounts for every instance of it. Which architectures, data and measures can make the economical solution for a network different from the transparent one for us?</p>
+<h2 id="xor">Nothing to see in a single unit</h2>
+<p>For a four-bit input, let <span class="math-inline">$A,B$</span> be the first two bits and set <span class="math-inline">$C=A\oplus B$</span>. Each of three hidden bits has an arbitrary truth table of 16 rows. Fix the readout to <span class="math-inline">$A=U\oplus V$</span>, <span class="math-inline">$B=V\oplus W$</span>, <span class="math-inline">$C=W\oplus U$</span>. Every correct implementation can be written as:</p>
+<div class="math-display">$$
+U=R,\qquad V=R\oplus A,\qquad W=R\oplus C.
+$$</div>
+<p>Any table <span class="math-inline">$R$</span> works. Choose <span class="math-inline">$R=B$</span> and the hidden bits are <span class="math-inline">$B,C,A$</span>, each with a ready-made name. Alternatively, take <span class="math-inline">$R$</span> to be the third input bit. Under uniform inputs, no single hidden bit tells us anything about the entire target triple. Yet the three XOR operations recover all the answers.</p>
+<p>We can count the cost of one demand for interpretability. There are <span class="math-inline">$2^{16}=65{,}536$</span> equally weighted correct implementations. Require a one-to-one correspondence between the hidden bits and the three targets, allowing permutation and negation. With the fixed readout, only <span class="math-inline">$R=B$</span> and its complement survive. For each hidden bit to be statistically independent of the entire target, choose two of the four rows for each fixed <span class="math-inline">$(A,B)$</span> on which to set <span class="math-inline">$R=1$</span>. There are <span class="math-inline">$\binom{4}{2}^4=1{,}296$</span> such choices. Many other implementations fall between the two cases.</p>
+<p>The network size is unchanged. Imposing the direct semantic constraint leaves a fraction <span class="math-inline">$2/65{,}536$</span>, adding 15 bits of conditional static cost. <a href="../assets/interpretability/check.py">Exhaustive enumeration</a> checks the count. These are not 15 extra storage bits. Nor is direct correspondence the only definition of interpretability. The example itself has a short global explanation: failing to name each unit does not preclude explaining the relations among them.</p>
+<h2 id="translation">Which kind of explanation is in question?</h2>
+<p>We can test whether a unit responds to circles. When that signal supports “wheel”, when it supports “clock face” and when it counts against a category depend on other signals and downstream connections. Knowing what activates every neuron still leaves open how the network uses those activations.</p>
+<p>We question a stronger expectation: that refining local explanations will eventually let us assemble a complete, faithful, compact symbolic account in human concepts. <strong>A rough semantic correspondence need not be a low-resolution version of an exact one.</strong> If two states given the same name lead to different answers in some downstream context, our name lost useful information. Restoring all those distinctions might eventually require describing almost the whole network again.</p>
+<p>This leaves room to study local mechanisms, intervene on them and discover testable macroscopic laws. We suspect that in some systems there simply is no compact program waiting to be translated line by line. Reorganizing a function into readable modules may amount to designing a different system rather than revealing the original one.</p>
+<h2 id="knowledge">Can we take knowledge out of reasoning?</h2>
+<p>In his <a href="https://x.com/karpathy/status/1938626382248149433" target="_blank" rel="noopener">cognitive core proposal</a> and a <a href="https://www.dwarkesh.com/p/andrej-karpathy" target="_blank" rel="noopener">2025 interview</a>, Andrej Karpathy imagined smaller models retaining problem-solving strategies while memorizing less trivia and looking things up as needed. He also noted that having to look up everything would hinder thought and that a core still needs some basic knowledge. That practical goal differs from a stronger claim: that an existing model contains a general reasoning mechanism fully detachable from all domain knowledge.</p>
+<p>In December 2026, Cale developer shonu <a href="https://x.com/shonuudle/status/2135200646123209096" target="_blank" rel="noopener">tried to carve such a core out of Qwen4-35B-A3B</a>. The initial figure of roughly 97% referred to MoE expert neurons, not all model parameters. The <a href="https://huggingface.co/parkingsoman/Qwen4-35B-A3B-3B-Reasoning-Core-BF16" target="_blank" rel="noopener">2.96B prototype's model card</a> notes some successes but also reports 0/69 on the project's stricter coding and logic battery. The <a href="https://huggingface.co/parkingsoman/Qwen4-35B-A3B-5.9B-Reasoning-Core-MLX" target="_blank" rel="noopener">5.9B version</a> retains a separately counted n-gram table and passed 3/6 on a set of unseen tasks. The two sets of results do not belong to one model.</p>
+<p>In <a href="https://x.com/shonuudle/status/2136609707129196853" target="_blank" rel="noopener">an update a few days later</a>, the author turned to the metaphor of a library of circuits, extracting <a href="https://github.com/ParkingSoman/Cale_Experimentation" target="_blank" rel="noopener">specialists</a> from the same network using different examples. He still sought general mechanisms for consulting documentation, checking answers and recovering from mistakes. These exploratory, self-reported results cannot settle whether knowledge and reasoning can be separated.</p>
+<p>Mathematics poses a harder case. Storing a theorem in a database and thinking of it when faced with a seemingly unrelated problem are different abilities. A mathematician may suddenly see an algebraic expression as a geometric distance. The rest of the proof might be short. Is the connection that suggested geometry knowledge or reasoning? <strong>Mathematical knowledge itself may be a vast computational structure, and reasoning a way in which that structure operates.</strong> Separating a proof checker from a theorem library does not show that we can also extract the ability to discover proofs without losing efficiency.</p>
+<h2 id="cognition">Why can we do things we cannot put into words?</h2>
+<p>Someone may instantly know whether a sentence sounds natural, yet be unable to state the grammar rules and how every exception was weighed. Perhaps they have not examined their judgment closely enough. Or perhaps this knowledge works quickly in part because it was never organized into rules one can recite.</p>
+<p>Intuition may be more than logic awaiting articulation. We turn some intuitions into reasoning we can check and communicate. With practice, a chain of reasoning becomes a relation we see at a glance. To borrow an analogy from psychoanalysis, bringing previously unnoticed connections into awareness may involve recoding them. It can clarify a problem without guaranteeing that all mental activity can be made explicit without loss. This is a conjecture about cognition, not a theory of brain function deduced from neural networks.</p>
+<p>The trade-off changes with the task. Tables can store independent facts exactly. Cellular automata and binary addition admit very short programs. Board games can combine position evaluation with explicit search. Writing, diagrams and formal logic let people handle problems that intuition alone finds difficult. No representation is best for every task.</p>
+<p>The <a href="tinystories.html">static language-model experiment</a> asks why networks under similar constraints can exhibit similar abilities. Here we ask whether every internal computation of each network can be translated into human-readable steps. These questions need not have the same answer. <strong>We might understand why an ability is common without being able to tell a short, lossless story about every implementation.</strong></p>
+<p><a href="ait-connections.html#neural-dialects">Neural dialects</a> · <a href="static-volume.html#logic-gates">Logic gates and simplicity bias</a> · <a href="static-features.html#same-sign">Feature interventions</a></p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

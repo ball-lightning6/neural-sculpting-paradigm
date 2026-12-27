@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="One million parameters and one million training targets. Compare how sampling, SGD and AdamW continue the same story at similar training loss.">
+  <title>TinyStories: What comes with lower loss? · Neural K Research Archive</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="../assets/site.js"></script>
+</head>
+<body data-page-kind="tinystories">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="Back to the research narrative">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K Research Archive</span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation"><a class="top-link" href="index.html">Research</a><a class="top-link" href="theory-core.html">Core Theory</a><a class="top-link" href="experiments/index.html">Experiments</a><a class="top-link active" href="research-updates-latest.html">Updates</a><a class="top-link" href="references.html">References</a><a class="top-link" href="evidence-ledger.html">Evidence</a></nav>
+      <nav class="language-switch" aria-label="Language"><a href="../tinystories.html" lang="zh-CN">中文</a><span class="active" lang="en">EN</span></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>Contents</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="On this page">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">On this page</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#read">Give different networks the same opening</a></li>
+<li><a href="#performance">What happens on unseen stories?</a></li>
+<li><a href="#tokens">Another resemblance in the vocabulary</a></li>
+<li><a href="#protocol">What did we actually sample?</a></li>
+<li><a href="#scale">What explanation does intelligence require?</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="../assets/tinystories/evidence.zip">Data and checks (ZIP)</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">Empirical study · 2026-12-27</div>
+          <h1>TinyStories: What comes with lower loss?</h1>
+          <p class="article-description">One million parameters and one million training targets. Compare how sampling, SGD and AdamW continue the same story at similar training loss.</p>
+        </header>
+        <div class="article-body"><p>A story begins, “Once upon a time, there was a little girl named Lily.” Must we teach a network subject–verb agreement to get a grammatical next sentence? Suppose we change even the usual gradient descent training procedure, keeping the architecture, reference measure for sampling, corpus and prediction task fixed. What will we see at comparable training loss?</p>
+<p>Starting from random weights, we used sequential Monte Carlo (SMC) to favor small Transformers that predict the next token better. We trained other networks of the same architecture with SGD and AdamW. None received a separate reward for grammar, reference resolution or plot. <strong>We want to see whether rudimentary language abilities appear along different routes as loss falls.</strong></p>
+<h2 id="read">Give different networks the same opening</h2>
+
+    <section class="story-reader tex2jax_ignore" id="story-reader" hidden>
+      <div class="story-controls">
+        <label>CE level<select id="story-level"></select></label>
+        <label>Opening<select id="story-prompt"></select></label>
+        <label>Training run<select id="story-control"></select></label>
+        <label>Temperature<select id="story-temperature"></select></label>
+        <label>Decode seed<select id="story-seed"></select></label>
+        <label class="story-blind"><input type="checkbox" id="story-blind">Blind</label>
+      </div>
+      <p lang="en" id="story-opening"></p>
+      <div id="story-pair"></div>
+      <p id="story-status" role="status"></p>
+    </section>
+    <script src="../assets/continuations.js"></script>
+
+
+<p>With this opening, decoding seed 33 and temperature 0.4, the SMC sample at 6.00 still repeats “a a the He. and and”. At 3.80 it produces “She loved to play with her friends. She wanted to play with her friends.” At 3.35 it begins “She loved to play with her mom. One day, she saw a big tree. She was very excited.” Read further and the repetition, broken grammar and shifting characters are still there. SGD and AdamW also move from fragments to locally fluent prose. A few sentences cannot rank storytelling ability.</p>
+<p><strong>Selecting an illustration.</strong> The original previews used temperature 0.8. Later, at 3.35, we took one model per method, 6 openings and 3 decoding seeds, making 54 groups. Within each group we shuffled the 5 temperatures and hid the method and temperature. Three model reviewers split the groups, each group judged once on at most the first 60 whitespace-delimited words. The best mean rank went to 0.4, but its repeated word-trigram rate rose to 14.50% from 1.88% at 0.8. The default example was chosen after inspection. This was not independent human evaluation. All 5,850 continuations are available. Temperature changes decoding, not the scores below.</p>
+<h2 id="performance">What happens on unseen stories?</h2>
+<p>We matched average cross-entropy on the training corpus (CE, in nats) and evaluated on 512 test stories never used for selecting steps. Look beyond the last row to how the three curves move together. <strong>At the 8 consecutive levels from 4.60 to 3.35, the mean absolute difference in test CE between SMC and SGD was 0.0057 and the maximum was 0.0082.</strong> Each method reduced its own test CE by about 1.18 over that span.</p>
+<figure class="result-figure"><a href="../assets/tinystories/performance_en.png" target="_blank" rel="noopener"><img src="../assets/tinystories/performance_en.png" alt="Test performance and a context intervention at eight loss levels" loading="lazy"></a><figcaption>Figure 1. Training loss decreases from left to right. Each level shows all three methods. AdamW scores are averages over three individually evaluated runs, not ensemble predictions.</figcaption></figure>
+<p>Consider another test not explicitly specified by training loss. Replace the first 64 tokens of each story with the opening of another, keeping the next 32 original tokens as the targets. If the model ignored the opening entirely, the switch would not matter. At 4.60 the swap raised continuation CE by 0.102 for SMC and 0.090 for SGD. At 3.35 the penalties grew to 0.481 and 0.470. Predictions depend increasingly on context. That does not establish comprehension of the plot.</p>
+<table>
+<thead>
+<tr>
+<th>Level 3.35</th>
+<th style="text-align: right;">Train CE</th>
+<th style="text-align: right;">Validation CE</th>
+<th style="text-align: right;">Test CE</th>
+<th style="text-align: right;">Next-token Top-1</th>
+<th style="text-align: right;">Swap penalty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMC</td>
+<td style="text-align: right;">3.35099</td>
+<td style="text-align: right;">3.42828</td>
+<td style="text-align: right;">3.45513</td>
+<td style="text-align: right;">30.56%</td>
+<td style="text-align: right;">0.481</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">3.35237</td>
+<td style="text-align: right;">3.42392</td>
+<td style="text-align: right;">3.44760</td>
+<td style="text-align: right;">27.53%</td>
+<td style="text-align: right;">0.470</td>
+</tr>
+<tr>
+<td>AdamW mean</td>
+<td style="text-align: right;">3.35124</td>
+<td style="text-align: right;">3.40888</td>
+<td style="text-align: right;">3.43410</td>
+<td style="text-align: right;">29.50%</td>
+<td style="text-align: right;">0.437</td>
+</tr>
+</tbody>
+</table>
+<p>Each of SMC and SGD had lower mean loss on exactly 256 of the 512 stories. Yet given the same true prefix, their first-choice tokens agreed only 51.46% of the time. <strong>Similar averages allow different predictions.</strong> That is also why one attractive continuation says so little about the whole model.</p>
+<h2 id="tokens">Another resemblance in the vocabulary</h2>
+<p>The input and output share a token embedding table. Coordinate axes need not mean the same thing in two models, but we can compare how long the same token's vector is relative to the others in its table. Match all 1,205 non-special tokens observed in training by ID. The rank correlation of vector lengths between SMC and SGD rose from 0.021 at 7.00 to 0.627 at 4.60, 0.913 at 3.80 and <strong>0.945</strong> at the end.</p>
+<figure class="result-figure"><a href="../assets/tinystories/tokens_en.png" target="_blank" rel="noopener"><img src="../assets/tinystories/tokens_en.png" alt="Rank of the same token's embedding length in different models" loading="lazy"></a><figcaption>Figure 2. Each point is matched by token ID. The comparison requires no neuron alignment and concerns length ranks, not vector directions.</figcaption></figure>
+<p>Frequent tokens might rank high in both models. We formed 30 groups by training frequency without splitting ties, computed length percentiles within each group and then pooled them. The final SMC–SGD correlation was still 0.730. This post hoc check does not remove every frequency effect or measure semantics.</p>
+<p>Why include SGD? With AdamW alone, the final overall correlations with SMC were only 0.065 to 0.078, although they reached 0.632 to 0.635 within frequency groups. <strong>Which properties resemble the samples can change with the training procedure.</strong> A preference of one optimizer need not characterize training in general. Learning rates, regularization and exposure to data also differed, so these comparisons do not isolate their individual effects.</p>
+<h2 id="protocol">What did we actually sample?</h2>
+<p>We used 4,188 training stories from <a href="https://huggingface.co/datasets/roneneldan/TinyStories" target="_blank" rel="noopener">TinyStories</a>, giving exactly 1,000,000 scored targets. Validation and test have 512 stories each, with 119,050 and 122,549 targets respectively. Vocabulary size is 1,408 and the window is 256. The network has 4 two-head Transformer blocks of width 128 and 1,001,728 parameters.</p>
+<p><strong>Static describes the target.</strong> Starting from a Gaussian reference measure, we gradually increased a loss penalty to reweight, resample and move 16 particles. The moves use training-loss gradients, Hamiltonian proposals with momentum and an acceptance test. The sampler uses gradients, but it starts from the prior, not from models obtained by ordinary training. The training controls started from their own random initializations and inherited no sampled weights.</p>
+<p>Specifically, we reweight the Gaussian measure by <span class="math-inline">$\exp[-\beta\max(\mathrm{CE}-\tau,0)]$</span> and gradually increase <span class="math-inline">$\beta$</span>. The first 10 levels came from V9 (<span class="math-inline">$\tau=3.35$</span>) and the last 3 from V10 continuing the same pool (<span class="math-inline">$\tau=3.00$</span>) with the base algorithm selected. At the fork, all particles were still above 3.35, so the threshold change added the same constant to their log weights.</p>
+<p><strong>Levels are not hard constraints.</strong> We saved each level when the pool's weighted training CE first crossed it. At round 1,260 the pool mean was 3.34969; preselected particle 6 actually scored 3.35099. We ended the demonstration there without obtaining independent hard-conditioned samples. All levels had a single founding ancestor. The 16 slots are not 16 independent runs, and adequate mixing has not been established. Final test CE across all particles ranged from 3.4530 to 3.4561.</p>
+<p><strong>Match the preselected particle's measured loss.</strong> On each training run, we selected the nearest real update among those evaluated on the full training set. We never interpolated weights or selected by test performance or prose. SGD used no momentum and seed 20261224. AdamW used 20261224, 20261225 and 20261226. Across 13 levels, 10 SGD matches and 32/39 AdamW pairs were within 0.02; the rest are illustrative only. SGD was added after inspecting AdamW. The accompanying materials let readers check the samples and statistics, not reproduce the sampling run.</p>
+<h2 id="scale">What explanation does intelligence require?</h2>
+<p>The <a href="epilogue.html#static-test">epilogue</a> asks a thought experiment: if we could independently draw networks from a specified measure conditioned on satisfying a loss constraint, how often would we see an ability defined in advance? This demonstration takes one small step. We observed similar development of certain abilities and some similar internal structure. We have not measured how common those abilities are across the whole conditional distribution.</p>
+<p>Our hypothesis is that when many relations in language can be reused across predictions, <strong>networks exhibiting certain intelligent behaviors may be typical consequences of the architecture, measure, data and loss constraint together</strong>. An explanation of observable intelligence along these lines need not assume that consciousness produces it. It says nothing about whether models have subjective experience.</p>
+<p>Scale alone gives no boundary at which a static account must fail. Extending the hypothesis even to frontier language models seems natural and worth testing. Better sampling algorithms and more compute would allow comparisons across larger networks, richer datasets and independent pools. What would challenge the hypothesis is a reliable finding that, under matched conditions, training repeatedly produces an ability that is extremely rare under static sampling.</p>
+<p><a href="rule-restrictions.html">Task complexity and sample requirements</a> · <a href="interpretability.html">Simple for a network, simple for us?</a></p><p class="source-bar"><a href="../assets/tinystories/evidence.zip" download>Data and checks (ZIP)</a><a href="../assets/tinystories/guide_en.md">Data and verification notes</a></p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

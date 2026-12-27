@@ -14,6 +14,10 @@ site/index.html
 - `site/theory-core.html`：只保留最终命题与必要公式的独立理论核心；
 - `site/static-volume.html`：静态体积与内部实现，含四位回测、卷积、连通器、排序与规则对决；
 - `site/static-features.html`：特征学习与可解释性，含五位干预、复用机制与 MNIST 对照；
+
+- `site/tinystories.html`：SMC、SGD 与 AdamW 的同损失语言模型展示，含可切换的原文对照；
+- `site/rule-restrictions.html`：E23 的同题变体补充，固定输入、叠加规则与反例；
+- `site/interpretability.html`：分布式计算、简单性偏置、可解释性与表达长度的关系。
 - `site/experiments/index.html`：E01–E40 实验索引；
 - `site/experiments/e01.html` 至 `e40.html`：实验详情；
 - `site/references.html`：明确引用、完整书目信息与论文原文入口；
@@ -26,7 +30,9 @@ site/index.html
 - `site/interpretation-update.html`：测度、末层缩放、幅度正则、复杂度与预测之间的概念修订；
 - `site/update-*.html`：几何、辅助监督、共识、训练控制与相关工作五个专题；
 - `site/epilogue.html`：从神经网络的压缩能力到大语言模型的智能，标为机制假说；
-- `site/en/`：对应英文版本；当前共144个中英文HTML页面，每页可切换语言并保持当前页面。
+- `site/en/`：对应英文版本；当前共150个中英文HTML页面，每页可切换语言并保持当前页面。
+
+2026-12-27：三个独立双语专题从首页、研究进展、实验索引和总账进入，不占用新的实验编号。语言模型结语连到 TinyStories；E23、复杂度测量方法和 MDL 推导连到样本量实验；静态特征与算法信息论连到可解释性讨论。三页分别有可独立运行的 `assets/<专题目录>/check.py` 和下载包。续写控件使用本地静态数据，无需服务器。5,850 条续写包括事后选出的温度展示，不能据此替换原始评估。
 
 2026-12-21 收尾：`epilogue_{zh,en}.md` 是双语结语，对应 `site/epilogue.html` 与 `site/en/epilogue.html`，不新增实验编号。算法信息论页 `#neural-dialects` 与 `#parity-construction` 补充了神经表示与规模例子。首页、理论核心和静态体积页 `#derivations` 标明数学形式化与作者审阅范围。
 

@@ -86,6 +86,7 @@
 <p>这是比解释原答案更强的检验。先在参数空间中按照既定的先验和损失门槛选出一群网络，研究它们的内部计算，再看这个解释能否预报实际训练网络受到干预后的行为。<strong>既不需要把训练终点当成采样起点，也不要求两份权重逐个神经元相同。</strong></p>
 <p><a href="#switch">翻号干预</a> · <a href="#transfer">新任务能否复用</a> · <a href="#selection-proof">两个可推导的结果</a> · <a href="#joint">MNIST：剔除读出方向</a> · <a href="#path">真实训练还有什么差别</a> · <a href="#checks">复核包</a></p>
 <p><strong>12 月 21 日，静态补充</strong>：<a href="#complements">单路不变，配合变化</a> · <a href="#ring">共享与闭环</a> · <a href="#same-sign">保留符号的交换</a></p>
+<p><a href="interpretability.html#translation">从局部干预到整体解释</a>：知道每个单元对什么敏感，能不能拼出人可以理解的完整推理？</p>
 <p><a href="static-volume.html#selection">静态体积专题</a>问的是有多少实现能过线。这里对同一个达标群体多问一步：如果把网络内部的某一部分改掉，结果会怎样？固定架构、训练集和先验 <span class="math-inline">$\mu$</span>，令 <span class="math-inline">$T$</span> 表示干预，<span class="math-inline">$a$</span> 是干预后的得分。预报是</p>
 <div class="math-display">$$
 \widehat a=\frac{\int_{\{L(\theta)\le\epsilon\}} a(T\theta)\,\mu(d\theta)}

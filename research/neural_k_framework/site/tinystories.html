@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="100 万参数，100 万训练目标。把采样、SGD 和 AdamW 放在相近的训练损失下，比较它们怎样续写同一个故事。">
+  <title>TinyStories：给定损失，语言能力会自然出现吗？ · Neural K 研究档案</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <script>
+    window.MathJax = {
+      tex: {inlineMath: [['$', '$']], displayMath: [['$$', '$$']]},
+      options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body data-page-kind="tinystories">
+  <div class="reading-progress" aria-hidden="true"><span></span></div>
+
+    <header class="topbar">
+      <a class="site-mark" href="index.html" aria-label="返回研究主文">
+        <span class="mark-block">NK</span>
+        <span class="mark-text">Neural K 研究档案</span>
+      </a>
+      <nav class="top-nav" aria-label="全站导航"><a class="top-link" href="index.html">研究主文</a><a class="top-link" href="theory-core.html">理论核心</a><a class="top-link" href="experiments/index.html">实验索引</a><a class="top-link active" href="research-updates-latest.html">研究进展</a><a class="top-link" href="references.html">参考文献</a><a class="top-link" href="evidence-ledger.html">证据总账</a></nav>
+      <nav class="language-switch" aria-label="语言"><span class="active" lang="zh-CN">中文</span><a href="en/tinystories.html" lang="en">EN</a></nav>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span>目录</span>
+      </button>
+    </header>
+
+  <div class="page-shell">
+
+    <aside class="sidebar" id="sidebar" aria-label="本页目录">
+      <div class="sidebar-inner">
+        <div class="sidebar-label">本页目录</div>
+        <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#read">把同一句话交给不同的网络</a></li>
+<li><a href="#performance">损失相近，未见故事上的表现呢？</a></li>
+<li><a href="#tokens">在词表里找到另一层相似性</a></li>
+<li><a href="#protocol">实际上抽到了什么？</a></li>
+<li><a href="#scale">大模型的智能需要怎样的解释？</a></li>
+</ul>
+</div>
+</nav>
+        <a class="sidebar-action" href="assets/tinystories/evidence.zip">复核数据与脚本 (ZIP)</a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <article class="article">
+        <header class="article-header">
+          <div class="eyebrow">实证专题 · 2026-12-27</div>
+          <h1>TinyStories：给定损失，语言能力会自然出现吗？</h1>
+          <p class="article-description">100 万参数，100 万训练目标。把采样、SGD 和 AdamW 放在相近的训练损失下，比较它们怎样续写同一个故事。</p>
+        </header>
+        <div class="article-body"><p>一个故事从“很久以前，有个叫 Lily 的小女孩”开始。要让网络接出一句通顺的英语，我们得教它主语和谓语怎么搭配吗？如果连通常的梯度下降训练过程也换掉，只保留网络架构、参数的参考测度、语料和预测任务，在相近的训练损失下，我们会看到什么？</p>
+<p>我们让一组小型 Transformer 从随机权重出发，用序贯蒙特卡洛（SMC）逐步偏向能够更好地预测下一个词元的权重。另一些同架构的网络分别用 SGD 和 AdamW 训练。三条路线都没有得到单独的语法、指代或情节奖励。<strong>这里要看的，是语言能力的雏形能否在不同路线中随损失一起出现。</strong></p>
+<h2 id="read">把同一句话交给不同的网络</h2>
+
+    <section class="story-reader tex2jax_ignore" id="story-reader" hidden>
+      <div class="story-controls">
+        <label>采样档位<select id="story-level"></select></label>
+        <label>开头<select id="story-prompt"></select></label>
+        <label>训练对照<select id="story-control"></select></label>
+        <label>温度<select id="story-temperature"></select></label>
+        <label>解码种子<select id="story-seed"></select></label>
+        <label class="story-blind"><input type="checkbox" id="story-blind">盲读</label>
+      </div>
+      <p lang="en" id="story-opening"></p>
+      <div id="story-pair"></div>
+      <p id="story-status" role="status"></p>
+    </section>
+    <script src="assets/continuations.js"></script>
+
+
+<p>同一开头、同一解码种子 33、同一温度 0.4，SMC 的 6.00 档还在反复输出 “a a the He. and and”。到 3.80，已经能接出 “She loved to play with her friends. She wanted to play with her friends.”。到 3.35，开头是 “She loved to play with her mom. One day, she saw a big tree. She was very excited.”。再往下读，重复、语病和角色漂移都还在。SGD 和 AdamW 的输出也经历了从零散片段到局部通顺的变化。这里没有用几个句子给故事质量排座次。</p>
+<p><strong>展示如何选择。</strong> 原始预览使用温度 0.8。后来在 3.35 档，对三种方法各取一个模型，固定 6 个开头和 3 个解码种子，组成 54 组。每组打乱 5 个温度，隐藏方法和温度，由三个模型评阅者分卷比较开头最多 60 个按空格切分的词，每组只评一次。0.4 的平均名次最好，但三词组合重复率也从 0.8 时的 1.88% 升到 14.50%。默认展示是看过结果后的选例，不是独立人评。所有 5,850 条续写均保留。温度只影响生成，不修改下列分数。</p>
+<h2 id="performance">损失相近，未见故事上的表现呢？</h2>
+<p>用训练语料的平均交叉熵（CE，单位为 nat）配对，在从未用于选步的 512 篇测试故事上评分。最值得看的不是最后一行，而是三条曲线如何一起移动。<strong>从 4.60 到 3.35 的连续 8 档，SMC 与 SGD 的测试 CE 平均绝对差为 0.0057，最大为 0.0082。</strong> 同期，两者自己的测试 CE 都下降了约 1.18。</p>
+<figure class="result-figure"><a href="assets/tinystories/performance_zh.png" target="_blank" rel="noopener"><img src="assets/tinystories/performance_zh.png" alt="八个损失档位的测试表现和前文干预" loading="lazy"></a><figcaption>图 1：从左到右，训练损失逐步降低。每个档位同时标出三种方法。AdamW 是三条轨迹各自评分后的平均，不是模型集成。</figcaption></figure>
+<p>再做一个不直接由训练损失规定的检验。把一篇故事开头的 64 个词元换成另一篇的开头，让模型仍然预测原故事紧随其后的 32 个词元。模型如果完全没用到前文，换掉它就不会有什么影响。4.60 档时，换错前文让 SMC 和 SGD 的续段 CE 分别增加 0.102 和 0.090；到 3.35 档，代价增至 0.481 和 0.470。这说明预测越来越依赖前文，不足以证明理解了故事情节。</p>
+<table>
+<thead>
+<tr>
+<th>3.35 档</th>
+<th style="text-align: right;">训练 CE</th>
+<th style="text-align: right;">验证 CE</th>
+<th style="text-align: right;">测试 CE</th>
+<th style="text-align: right;">下一词元 Top-1</th>
+<th style="text-align: right;">错配代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMC</td>
+<td style="text-align: right;">3.35099</td>
+<td style="text-align: right;">3.42828</td>
+<td style="text-align: right;">3.45513</td>
+<td style="text-align: right;">30.56%</td>
+<td style="text-align: right;">0.481</td>
+</tr>
+<tr>
+<td>SGD</td>
+<td style="text-align: right;">3.35237</td>
+<td style="text-align: right;">3.42392</td>
+<td style="text-align: right;">3.44760</td>
+<td style="text-align: right;">27.53%</td>
+<td style="text-align: right;">0.470</td>
+</tr>
+<tr>
+<td>AdamW 均值</td>
+<td style="text-align: right;">3.35124</td>
+<td style="text-align: right;">3.40888</td>
+<td style="text-align: right;">3.43410</td>
+<td style="text-align: right;">29.50%</td>
+<td style="text-align: right;">0.437</td>
+</tr>
+</tbody>
+</table>
+<p>在这 512 篇故事中，SMC 和 SGD 恰好各有 256 篇的平均损失更低。然而对同一真实前文，两者首选的下一个词元只有 51.46% 相同。<strong>平均表现接近，仍然允许具体预测不同。</strong> 这也说明了为什么不能从一段好看的续写推断整个模型的能力。</p>
+<h2 id="tokens">在词表里找到另一层相似性</h2>
+<p>输入和输出共用一张词向量表。两个网络的坐标轴未必有相同含义，但同一个词元的向量在各自词表中算长还是短，可以直接比较。对训练中出现的 1,205 个非特殊词元，按编号一一对应。SMC 和 SGD 的长度排名相关系数从 7.00 档的 0.021 升至 4.60 档的 0.627、3.80 档的 0.913，最后达到 <strong>0.945</strong>。</p>
+<figure class="result-figure"><a href="assets/tinystories/tokens_zh.png" target="_blank" rel="noopener"><img src="assets/tinystories/tokens_zh.png" alt="同一词元的向量长度在不同模型中的排名" loading="lazy"></a><figcaption>图 2：每个点都能通过词元编号对应，不要求两个网络中的神经元逐个对应。比较的是长度排名，不是向量方向。</figcaption></figure>
+<p>高频词可能在两个模型中都排得靠前。为此我们按训练词频分成 30 组，同频的词元不拆开，重新在各组内排长度百分位，再合起来比较。末档 SMC 与 SGD 的相关仍有 0.730。这是一项事后检查，不能排除所有词频影响，也不等于测出了语义。</p>
+<p>为什么还要看 SGD？仅看 AdamW，末档与 SMC 的整体排名相关只有 0.065 至 0.078，但在相近词频组内也有 0.632 至 0.635。<strong>换一种训练方法，哪一项特征与采样接近也会改变。</strong> 不能把单一优化器下的偏好当成所有真实训练的必要属性。这里学习率、正则化和数据遍历次数也不同，未分离各因素的作用。</p>
+<h2 id="protocol">实际上抽到了什么？</h2>
+<p>这里用的是 <a href="https://huggingface.co/datasets/roneneldan/TinyStories" target="_blank" rel="noopener">TinyStories</a> 中的 4,188 篇训练故事，恰好 1,000,000 个计分目标。验证集与测试集各 512 篇，分别有 119,050 和 122,549 个目标。词表 1,408，窗口 256。网络有 4 个双头 Transformer 块，宽 128，参数共 1,001,728 个。</p>
+<p><strong>静态指目标的定义。</strong> 给定高斯参考测度，采样过程用越来越强的损失惩罚逐步重加权、重采样和移动 16 个粒子。移动使用训练损失梯度、带动量的哈密顿提案和接受检验。它使用梯度，但不是拿训练好的模型来冒充从先验开始的采样。训练对照从自己的随机初值开始，未继承采样权重。</p>
+<p>具体地，在原高斯测度下按 <span class="math-inline">$\exp[-\beta\max(\mathrm{CE}-\tau,0)]$</span> 加权，逐渐提高 <span class="math-inline">$\beta$</span>。前 10 档来自 V9（<span class="math-inline">$\tau=3.35$</span>），后 3 档是同一池续接的 V10 分支（<span class="math-inline">$\tau=3.00$</span>），后者选择了基础算法。分叉时所有粒子 CE 仍高于 3.35，改变阈值只给这批粒子的对数权重加同一常数。</p>
+<p><strong>档位不是硬门。</strong> 按整池加权训练 CE 首次过线保存。到第 1,260 轮时池均值为 3.34969，预抽中的 6 号粒子实测为 3.35099。我们在这里结束演示，没有得到满足硬门的独立样本。所有档位都只有一个初始祖先。16 个槽不是 16 次独立实验，也没有证明池已充分混合。末档全部粒子的测试 CE 在 3.4530 至 3.4561 之间。</p>
+<p><strong>对照按预抽粒子的实测值配对。</strong> 对每条训练轨迹，只在已复核完整训练 CE 的真实更新步中取最近者，不插值，不按测试或续写选步。SGD 无动量，种子 20261224；AdamW 使用 20261224、20261225、20261226。13 档中 SGD 有 10 档、AdamW 有 32/39 对在误差 0.02 以内；超差者只作参考。SGD 是看到 AdamW 的结果后追加的。展示样本和统计量可从附件复核，复核不等于重新采样。</p>
+<h2 id="scale">大模型的智能需要怎样的解释？</h2>
+<p><a href="epilogue.html#static-test">研究结语</a>提出了一个思想实验：假如有能力从所有满足损失约束的网络中，按指定测度独立抽样，我们会多常见到某种事先定义的能力？这里迈出了一小步。我们看到了相似的能力发展和一部分相似的内部结构，还没有测出这种能力在整个条件分布中占多大比例。</p>
+<p>我们想提出的可能性是：当语言中大量关系可以在预测中复用时，<strong>表现出某些智能的网络，可能正是架构、测度、数据和损失约束共同决定的典型结果</strong>。这样解释可观察的智能行为，不必先假定意识参与了它的产生，也不回答模型有没有主观体验。</p>
+<p>规模本身没有给出一个静态解释必然失效的分界点。期待它一直延伸到最先进的大语言模型，是我们认为自然且值得检验的猜想。更好的采样算法和更多算力会让更大的网络、更丰富的数据和多个独立粒子池的比较成为可能。真正会动摇这个猜想的，是在同样的条件下，训练反复得到某项能力，而可靠的静态抽样却显示它极其罕见。</p>
+<p><a href="rule-restrictions.html">任务复杂度与样本需求</a> · <a href="interpretability.html">对网络简单，对人也简单吗？</a></p><p class="source-bar"><a href="assets/tinystories/evidence.zip" download>复核数据与脚本 (ZIP)</a><a href="assets/tinystories/guide_zh.md">字段与复核说明</a></p></div>
+
+      </article>
+    </main>
+  </div>
+</body>
+</html>

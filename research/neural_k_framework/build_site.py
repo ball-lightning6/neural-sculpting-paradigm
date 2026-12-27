@@ -46,13 +46,37 @@ FEATURE_TABLES = (
     "complements.csv", "ring.csv", "ring_subsets.csv", "reconnections.csv", "unit_swap.csv",
 )
 STUDY_SUPPORT = ("check.py", "figures.py", "guide_zh.md", "guide_en.md")
-STUDY_DATES = {"static_volume": "2026-12-24", "static_features": "2026-12-21"}
+CHECK_AND_NOTES = ("check.py", "guide_zh.md", "guide_en.md")
+DECEMBER_TOPICS = {
+    "tinystories": ("TinyStories 续写对照", "TinyStories continuations"),
+    "rule_restrictions": ("任务复杂度与样本量", "Task complexity and sample size"),
+    "interpretability": ("可解释性与表达长度", "Interpretability and description length"),
+}
+STUDY_DATES = {"static_volume": "2026-12-24", "static_features": "2026-12-21",
+               **dict.fromkeys(DECEMBER_TOPICS, "2026-12-27")}
 # 一个专题对应中英两页。压缩包只收入数据、字段说明与重算脚本，不含实验工作目录。
 STUDIES = {
-    "static_volume": (VOLUME_TABLES, ("window", "sharing", "cnn", "graphs", "coordination", "norms", "gates", "duel", "mnist")),
-    "static_features": (FEATURE_TABLES, ("switch", "cooperation", "transfer", "geometry", "path")),
+    "static_volume": (VOLUME_TABLES + STUDY_SUPPORT, ("window", "sharing", "cnn", "graphs", "coordination", "norms", "gates", "duel", "mnist")),
+    "static_features": (FEATURE_TABLES + STUDY_SUPPORT, ("switch", "cooperation", "transfer", "geometry", "path")),
+    "tinystories": (("performance.csv", "stories_335.csv", "token_bands.csv", "token_ranks.csv",
+                     "temperature.csv", "ratings.csv", "samples.json", "plot.py") + CHECK_AND_NOTES,
+                    ("performance", "tokens")),
+    "rule_restrictions": (("runs.csv", "lights.csv") + CHECK_AND_NOTES, ("restriction", "lights")),
+    "interpretability": (("check.py",), ()),
 }
 STUDY_DESCRIPTIONS = {
+    "tinystories": (
+        "100 万参数，100 万训练目标。把采样、SGD 和 AdamW 放在相近的训练损失下，比较它们怎样续写同一个故事。",
+        "One million parameters and one million training targets. Compare how sampling, SGD and AdamW continue the same story at similar training loss.",
+    ),
+    "rule_restrictions": (
+        "五类合成任务，216 次训练。改变规则而保持输入不变，看多少数据能让网络学会回答新题。",
+        "Five task families, 216 runs. Change the rule and keep the inputs fixed: how much data does a network need to answer new questions?",
+    ),
+    "interpretability": (
+        "能逐步复现一个系统，和能用几条熟悉的概念解释它，差在哪里？从计算复用、逻辑门谈到数学直觉。",
+        "What separates reproducing a system step by step from explaining it in familiar concepts? From shared computations and logic gates to mathematical intuition.",
+    ),
     "static_volume": (
         "同一函数的实现如何分担更高的精度要求？从四位规则、一维 CNN 和规则对决看指数窗口与架构偏好。",
         "How do internal solutions share the cost of higher precision? Four-bit rules, a 1D CNN and rule duels test the limits of exponential contraction.",
@@ -63,8 +87,8 @@ STUDY_DESCRIPTIONS = {
     ),
 }
 READER_ASSETS = {
-    **{stem: tables + STUDY_SUPPORT + tuple(f"{plot}_{lang}.png" for plot in plots for lang in ("zh", "en"))
-       for stem, (tables, plots) in STUDIES.items()},
+    **{stem: files + tuple(f"{plot}_{lang}.png" for plot in plots for lang in ("zh", "en"))
+       for stem, (files, plots) in STUDIES.items()},
     "rule30_width": ("train_width_scan.py", "matched_crossings.csv", "check_width.py"),
     "rule30_lag": ("check_lag.py", "checkpoints.csv", "e11_gradients.csv", "e11_trajectory.csv",
                    "rule30_lag.png", "paired_1024.zip", "paired_1024.png"),
@@ -738,6 +762,21 @@ def experiment_nav_en(experiments: list[Experiment], prefix: str, current: int |
     return '<div class="sidebar-label experiment-label">All experiments</div><nav class="experiment-nav">' + "".join(links) + "</nav>"
 
 
+def topic_entry(language: str, prefix: str = "") -> str:
+    title = "12 月 27 日 · 三个专题" if language == "zh" else "December 27 · Three studies"
+    links = "".join(
+        f'<a href="{prefix}{stem.replace("_", "-")}.html">{labels[language == "en"]}</a>'
+        for stem, labels in DECEMBER_TOPICS.items()
+    )
+    return f'<nav class="ledger-path study-links" aria-label="{title}"><span>{title}</span>{links}</nav>'
+
+
+def sample_size_entry(language: str, prefix: str) -> str:
+    label = ("同一规则固定几位，数据需求会怎样变化？五类任务的实测与反例" if language == "zh"
+             else "What changes when inputs are fixed? Sample requirements and counterexamples across five tasks")
+    return f'<p><a href="{prefix}rule-restrictions.html">{label}</a></p>'
+
+
 def volume_entry(language: str) -> str:
     if language == "zh":
         title = "12 月 21 日 · 研究收束"
@@ -750,7 +789,7 @@ def volume_entry(language: str) -> str:
                  ("static-features.html", "Feature learning and interpretability"),
                  ("epilogue.html", "Epilogue: from compression to language"))
     entries = "".join(f'<a href="{href}">{label}</a>' for href, label in links)
-    return f'<nav class="ledger-path study-links" aria-label="{title}"><span>{title}</span>{entries}</nav>'
+    return topic_entry(language) + f'<nav class="ledger-path study-links" aria-label="{title}"><span>{title}</span>{entries}</nav>'
 
 
 def build_paper(experiments: list[Experiment]) -> None:
@@ -829,7 +868,7 @@ def build_ledger(experiments: list[Experiment]) -> None:
         title=title,
         description="完整实验数字、边界、反例与早期理论版本。",
         eyebrow="内部材料 · 完整证据版",
-        body=notice + reading_path + body,
+        body=topic_entry("zh") + notice + reading_path + body,
         sidebar=toc_sidebar(toc, '<a class="sidebar-action" href="index.html">返回可读主文 →</a>'),
         prefix="",
         active="ledger",
@@ -971,6 +1010,8 @@ def post_upload_page(
     body, toc = render_markdown(strip_first_h1(source))
     overview_label = "返回增量总览 →" if language == "zh" else "Back to the increments overview →"
     body = november_experiment_notice(slug, language, nav_base) + body
+    if slug == "mdl":
+        body = sample_size_entry(language, nav_base) + body
     page = page_template(
         title=first_heading(source, fallback),
         description=description,
@@ -1442,6 +1483,7 @@ def build_experiment_pages(experiments: list[Experiment]) -> None:
 
 
     index_body = f"""
+    {topic_entry("zh", "../")}
     <div class="experiment-toolbar">
       <label for="experiment-search">搜索实验</label>
       <input id="experiment-search" type="search" placeholder="输入 E23、parity、MNIST…" data-experiment-search autocomplete="off">
@@ -1474,6 +1516,8 @@ def build_experiment_pages(experiments: list[Experiment]) -> None:
         source = combined_experiment_markdown(experiment)
         source = recent_updates.prepend_extension(source, f"e{experiment.number:02d}", "zh", "../", "../")
         body, toc = render_markdown(source)
+        if experiment.number == 23:
+            body = sample_size_entry("zh", "../") + body
         script_links = "".join(
             f'<a href="../../experiments/{experiment.directory.name}/{script.name}">{html.escape(script.name)}</a>'
             for script in experiment.scripts
@@ -1695,7 +1739,7 @@ def build_ledger_en(experiments: list[Experiment], output: Path) -> None:
         title=title,
         description="Measurement definitions, decisive numbers, negative results, and scope boundaries.",
         eyebrow="Internal material · English evidence edition",
-        body=notice + reading_path + body,
+        body=topic_entry("en") + notice + reading_path + body,
         sidebar=toc_sidebar(toc, '<a class="sidebar-action" href="index.html">Return to the narrative →</a>', language="en"),
         prefix="../",
         nav_prefix="",
@@ -1797,6 +1841,7 @@ def build_experiment_pages_en(experiments: list[Experiment], output: Path) -> No
         for code, _title_zh, title_en, href, _summary_zh, summary_en in POST_UPLOAD_EXPERIMENTS
     )
     index_body = f"""
+    {topic_entry("en", "../")}
     <div class="experiment-toolbar">
       <label for="experiment-search-en">Search experiments</label>
       <input id="experiment-search-en" type="search" placeholder="Try E23, parity, MNIST…" data-experiment-search autocomplete="off">
@@ -1831,6 +1876,8 @@ def build_experiment_pages_en(experiments: list[Experiment], output: Path) -> No
         translated = EXPERIMENTS_EN[experiment.number]
         source = recent_updates.prepend_extension(english_experiment_markdown(experiment), f"e{experiment.number:02d}", "en", "../../", "../")
         body, toc = render_markdown(source)
+        if experiment.number == 23:
+            body = sample_size_entry("en", "../") + body
         script_links = "".join(
             f'<a href="../../../experiments/{experiment.directory.name}/{script.name}">{html.escape(script.name)}</a>'
             for script in experiment.scripts
@@ -2036,6 +2083,8 @@ def build_october_theory_pages() -> None:
                     "interpretation-update.html": {"features-and-task-scope", "training-precision-allocation", "grokking-precision-selection", "volume-curve-composition", "macro-universality", "radial-toy-model"},
                     "ait-connections.html": {"continuous-output-resolution", "hard-function-resolution", "levin-temperature", "deep-ensemble-prediction", "relative-simplicity", "neural-dialects", "useful-bias", "parity-construction"},
                     "epilogue.html": {"two-compressions", "renaming", "static-test"},
+                    "tinystories.html": {"read", "performance", "tokens", "protocol", "scale"},
+                    "interpretability.html": {"length", "bias", "xor", "translation", "knowledge", "cognition"},
                     "update-geometry.html": {"order-stability", "norm-loss-width"},
                     "update-consensus.html": {"training-time-agreement"},
                     "update-related-work.html": {"omnigrok"},
@@ -2091,6 +2140,8 @@ def build_october_theory_pages() -> None:
             eyebrow = "理论补充 · 证据与方案分开" if is_chinese else "Theory supplement · Evidence and proposals distinguished"
             if filename == "epilogue.html":
                 eyebrow = "研究结语 · 机制假说" if is_chinese else "Epilogue · A mechanistic hypothesis"
+            if filename == "complexity-methods.html":
+                body = sample_size_entry(language, "") + body
             page = page_template(
                 title=title,
                 description=description_zh if is_chinese else description_en,
@@ -2107,14 +2158,41 @@ def build_october_theory_pages() -> None:
             (output / filename).write_text(page, encoding="utf-8")
 
 
+def story_reader(zh: bool, prefix: str) -> str:
+    def select(key: str, cn: str, en: str) -> str:
+        return f'<label>{cn if zh else en}<select id="story-{key}"></select></label>'
+
+    return f"""
+    <section class="story-reader tex2jax_ignore" id="story-reader" hidden>
+      <div class="story-controls">
+        {select("level", "采样档位", "CE level")}
+        {select("prompt", "开头", "Opening")}
+        {select("control", "训练对照", "Training run")}
+        {select("temperature", "温度", "Temperature")}
+        {select("seed", "解码种子", "Decode seed")}
+        <label class="story-blind"><input type="checkbox" id="story-blind">{"盲读" if zh else "Blind"}</label>
+      </div>
+      <p lang="en" id="story-opening"></p>
+      <div id="story-pair"></div>
+      <p id="story-status" role="status"></p>
+    </section>
+    <script src="{prefix}assets/continuations.js"></script>
+    """
+
+
 def build_static_studies() -> None:
     """主题名同时确定源稿、双语页面、资源目录和复核包的路径。"""
-    for stem, (tables, _) in STUDIES.items():
+    # 让直接打开 HTML 的读者也能读样本，无需 fetch、服务器或远端模型。
+    data = json.loads(read_text(SITE_ROOT / "assets/tinystories/samples.json"))
+    reader = read_text(WEB_ASSETS / "story-reader.js")
+    payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+    (SITE_ROOT / "assets/continuations.js").write_text(f"{reader.rstrip()}({payload});\n", encoding="utf-8")
+    for stem, (files, _) in STUDIES.items():
         assets = SITE_ROOT / "assets" / stem
         filename = stem.replace("_", "-") + ".html"
         date = STUDY_DATES[stem]
         with zipfile.ZipFile(assets / "evidence.zip", "w") as archive:
-            for name in tables + STUDY_SUPPORT:
+            for name in files:
                 entry = zipfile.ZipInfo(name, tuple(map(int, date.split("-"))) + (0, 0, 0))
                 entry.external_attr = 0o100644 << 16
                 archive.writestr(entry, (assets / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
@@ -2126,14 +2204,28 @@ def build_static_studies() -> None:
             source = read_text(ROOT / f"{stem}_{language}.md")
             source = source.replace("(assets/", f"({prefix}assets/")
             body, toc = render_markdown(strip_first_h1(source))
+            if stem == "tinystories":
+                if body.count("<!-- STORY_READER -->") != 1:
+                    raise ValueError("TinyStories 续写入口缺失")
+                body = body.replace("<!-- STORY_READER -->", story_reader(zh, prefix))
             label = "复核数据与脚本 (ZIP)" if zh else "Data and checks (ZIP)"
+            eyebrow = "独立研究专题" if zh else "Research special"
+            if stem == "interpretability":
+                eyebrow = "理论讨论 · 机制猜想" if zh else "Essay · Working hypotheses"
+                label = "穷举脚本 (ZIP)" if zh else "Enumeration (ZIP)"
+            elif stem in DECEMBER_TOPICS:
+                eyebrow = "实证专题" if zh else "Empirical study"
+                guide = "字段与复核说明" if zh else "Data and verification notes"
+                body += (f'<p class="source-bar"><a href="{prefix}assets/{stem}/evidence.zip" download>{label}</a>'
+                         f'<a href="{prefix}assets/{stem}/guide_{language}.md">{guide}</a></p>')
             download = f'<a class="sidebar-action" href="{prefix}assets/{stem}/evidence.zip">{label}</a>'
             page = page_template(
                 title=first_heading(source, "Static volume"),
                 description=STUDY_DESCRIPTIONS[stem][0 if zh else 1],
-                eyebrow=("独立研究专题 · " if zh else "Research special · ") + date,
+                eyebrow=f"{eyebrow} · {date}",
                 body=body, sidebar=toc_sidebar(toc, download, language),
-                prefix=prefix, nav_prefix="", active="post-upload", page_kind=filename[:-5],
+                prefix=prefix, nav_prefix="", active="core" if stem == "interpretability" else "post-upload",
+                page_kind=filename[:-5],
                 language=language, switch_href=("en/" if zh else "../") + filename,
             )
             (output / filename).write_text(page, encoding="utf-8")

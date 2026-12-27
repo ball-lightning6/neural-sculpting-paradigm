@@ -46,6 +46,8 @@ If the capability goes from rare to typical as the training loss threshold tight
 
 Our [feature interventions](static_features_en.md#same-sign) pose a related question. Once the original answers are fixed, what survives a change in how we probe the model? In small networks we can measure those two things separately. We have not performed the proposed test on large language models. Even a successful static explanation would leave open how to find those networks with a practical compute budget.
 
+As a first step, the [TinyStories comparison](tinystories_en.md#read) puts a small Transformer sampled from a prior alongside two conventional training procedures. It illustrates rudimentary language abilities at lower loss without equating a single-ancestor pool with the ideal sampler above.
+
 ## Back to the book
 
 “Ning lent a book to Chuan” and “Chuan borrowed a book from Ning” put the names in different orders but imply the same direction of return. Swap the names in the first sentence instead, and most words stay the same while the direction reverses. Handling both changes tests what the model retained more directly than repeating the sentence does.

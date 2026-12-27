@@ -8,6 +8,8 @@ This asks more of an explanation than recovering the original answers. We select
 
 **December 21, static controls:** [Fixed marginals, changing coordination](#complements) · [Shared cycles](#ring) · [Swaps that preserve signs](#same-sign)
 
+[From local interventions to global explanations](interpretability.html#translation): if we know what each unit responds to, can we assemble a full account of the reasoning in human terms?
+
 The [static volume study](static-volume.html#selection) asks how much probability passes a threshold. Here we ask a second question of the same population: what happens if we change part of a network? Fix the architecture, training set and prior $\mu$. Let $T$ be the intervention and $a$ the score afterward. The forecast is
 
 $$
