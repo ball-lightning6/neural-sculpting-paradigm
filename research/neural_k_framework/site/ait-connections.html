@@ -40,6 +40,7 @@
 <li><a href="#1-三个简单因素">1 三个简单因素</a><ul>
 <li><a href="#relative-simplicity">需要所有规则排成同一个顺序吗？</a></li>
 <li><a href="#neural-dialects">神经网络的“方言”：翻译发生在哪里？</a></li>
+<li><a href="#reuse-cost">Neural K 与 Kolmogorov 复杂度：两种压缩尺度</a></li>
 <li><a href="#useful-bias">有简单性偏置，为什么还要问它有没有用？</a></li>
 <li><a href="#parity-construction">一个尺度例子：奇偶与整数模 3</a></li>
 </ul>
@@ -73,7 +74,8 @@
           <h1>神经网络泛化与算法信息论</h1>
           <p class="article-description">从丰富表示、简单性偏置与精度调节，连接复杂度、共享结构、信息增益和数据量相变。</p>
         </header>
-        <div class="article-body"><p>2026-12-21 补充：<a href="#neural-dialects">神经网络的方言</a> · <a href="#useful-bias">什么样的偏好有用？</a> · <a href="#parity-construction">奇偶与整数模 3 的构造</a> · <a href="epilogue.html">结语：从压缩到语言智能</a>。</p>
+        <div class="article-body"><p>2026-12-30 补充：<a href="#reuse-cost">Neural K 与 Kolmogorov 复杂度：两种压缩尺度</a>。</p>
+<p>2026-12-21 补充：<a href="#neural-dialects">神经网络的方言</a> · <a href="#useful-bias">什么样的偏好有用？</a> · <a href="#parity-construction">奇偶与整数模 3 的构造</a> · <a href="epilogue.html">结语：从压缩到语言智能</a>。</p>
 <p>2026-12-08 补充：<a href="#deep-ensemble-prediction">单次训练与 Deep Ensemble 的混合预测</a>。本次增加解释与文献联系，不报告新实验。</p>
 <p>2026-11-10 修订：<a href="#hard-function-resolution">多观察一个输入，怎样细分 hard function</a>；<a href="#levin-temperature">固定训练集后，降温怎样改变 Levin 类比</a>。这次澄清解释，不报告新实验。此前的实验证据和负结果见<a href="research-updates.html">本轮总览</a>；表示、测度与训练动力学的区别见<a href="interpretation-update.html">概念澄清</a>。</p>
 <p><strong>神经网络为什么能起作用，可以先从少数因素理解：它能表示丰富的函数，参数实现对这些函数并不一视同仁，数据与输出要求又能进一步筛选实现。可复用的解释一旦获得优势，就能支持大量未被逐条提供的预测。</strong></p>
@@ -96,6 +98,25 @@
 <p>这也是为什么不必给每张网络指定一个“翻译器”子网。形成表示时，网络可以一边变换编码，一边完成任务。某层的输出可以同时服务许多样本和多个读出。把同一个变量换一种表示，有时会增加前段负担而减少后段负担；<a href="static-volume.html#shared-feasibility">连通器分析</a>问这些调整能否一起做到，<a href="static-features.html#same-sign">同号交换</a>则能区分只保住答案和仍能保住精度。</p>
 <p>连续参数让这种细调成为可能，却不保证它便宜。给每个输入单独配一个独立同分布、对称的实数 logit，能表达任何布尔表，而且每个方向都可微。翻转任意一组 logit 的符号还保持先验，所以<strong>所有目标都同价</strong>。通用拟合只回答“能不能”；只有当共享计算让一整批参数同时满足多行要求，才可能保留压缩优势。找到一个孤立的短实现并不足够。</p>
 <p>我们把不同架构比作方言，是想问它们能否以各自的方式保留这种优势。人类的短描述和网络的大体积实现，可能利用了同一批重复、局部、对称和可组合的结构。它们不必对每一对任务排出相同的顺序。这也不是把通用机的常数翻译开销直接移植给有限网络。</p>
+<h3 id="reuse-cost">Neural K 与 Kolmogorov 复杂度：两种压缩尺度</h3>
+<p><strong>一条规则能代替多少条单独记下的答案？</strong> 以奇偶判断为例，<span class="math-inline">$n$</span> 位输入有 <span class="math-inline">$2^n$</span> 行真值表。给定 <span class="math-inline">$n$</span>，一段固定的程序就能生成整张表：数一数输入中有多少个 1，再判断这个数是奇数还是偶数。对绝大多数随机表，却几乎得逐行记录答案。</p>
+<p><strong>两者问的问题不同。</strong> 把有限函数 <span class="math-inline">$f$</span> 的真值表编码成字符串 <span class="math-inline">$s_f$</span>。固定通用前缀机 <span class="math-inline">$U$</span>，Kolmogorov 复杂度问的是输出 <span class="math-inline">$s_f$</span> 的最短程序有多少 bit，不计运行时间。<a href="theory-core.html">Neural K</a> 则固定网络、编码、参考测度和损失函数（合称协议 <span class="math-inline">$\Pi$</span>），问按该测度抽取一组参数，整张表上的损失不超过 <span class="math-inline">$\epsilon$</span> 的概率有多大。这个概率记为 <span class="math-inline">$V^{\mathrm{full}}_\Pi(f;\epsilon)$</span>。</p>
+<p><strong>两者又都能从实现的总概率理解。</strong> 给每个程序 <span class="math-inline">$p$</span> 赋予质量 <span class="math-inline">$2^{-|p|}$</span>，把所有输出 <span class="math-inline">$s_f$</span> 的程序的质量加起来，记为 <span class="math-inline">$m_U(s_f)$</span>。由 <a href="https://ir.cwi.nl/pub/26818/1-s2.0-S0304397513005124-main.pdf" target="_blank" rel="noopener">Levin 编码定理</a>，可以把最短程序长度和 Neural K 并排写成：</p>
+<div class="math-display">$$
+\begin{aligned}
+K_U(s_f)&amp;=-\log_2 m_U(s_f)+O(1),\\
+K^N_\Pi(f;\epsilon)&amp;=-\log_2 V^{\mathrm{full}}_\Pi(f;\epsilon).
+\end{aligned}
+$$</div>
+<p>两行都用 bit 衡量稀有程度：总质量减半，负对数就增加 1 bit。第一行是通用前缀机上的定理，第二行是我们的定义。换一台通用前缀机，最短描述长度的变化不超过一个与目标无关的常数。换网络、编码、参考测度或精度要求，达标质量却可能大幅改变，甚至让两条规则的次序颠倒。<strong>程序描述很短，达标的神经实现仍可能很罕见。</strong></p>
+<p><strong>差别可以来自复用方式。</strong> 让三邻域元胞自动机演化 100 步，程序只需写一次局部更新规则。它可以从多处调用同一模块，用循环、递归和条件跳转复用计算过程。普通前馈网络的一次计算沿固定的有向无环图展开，能自然地复用中间结果：一个格子的状态算一次，下一步的三个邻域都能用。但后层不能把新状态送回已经执行过的前层。即使展开全部步骤，各步是否共享权重也取决于架构。只就计算的组织形式而言，这里的 Neural K 可能更接近<a href="https://introtcs.org/public/lec_03_computation.html" target="_blank" rel="noopener">电路复杂度</a>，但它衡量的不是电路大小。</p>
+<p><strong>对泛化来说，重要的共同点是：一条规律能比逐项记忆更经济地解释许多答案。</strong> 回到奇偶判断，<a href="#parity-construction">下文的构造</a>让网络用同一个计数解释整张表。在指定的网络族和精度下，当输入规模足够大时，奇偶规则的达标质量超过绝大多数随机表。只要训练数据足以辨认这种规律，而规律在未见输入上仍然成立，模型就有机会答对没有逐条学过的题。两把尺子不必给出相同的 bit 数，也不必把所有规则排成同一个顺序。</p>
+<details>
+<summary>补充：多步复用为什么有时也能提高表示能力？</summary>
+<p>归纳偏置关心哪些映射更常见，表示能力关心哪些映射能实现。取一个标量输入、单隐藏层只有两个 ReLU 单元、带偏置线性读出的网络。由 <span class="math-inline">$|t|=\mathrm{ReLU}(t)+\mathrm{ReLU}(-t)$</span>，它能实现三角形折线 <span class="math-inline">$h(x)=1-|2x-1|$</span>。同一网络用两次，<span class="math-inline">$h(h(x))$</span> 在 <span class="math-inline">$0,1/4,1/2,3/4,1$</span> 上依次取值 <span class="math-inline">$0,1,0,1,0$</span>。</p>
+<p>取这五点上的均方误差门槛 <span class="math-inline">$0&lt;\epsilon&lt;1/20$</span>。达标要求每点的绝对误差都小于 <span class="math-inline">$1/2$</span>，因此曲线必须四次穿过高度 <span class="math-inline">$1/2$</span>。单次计算至多有三段直线，无论怎样调权重都做不到。两次计算却能精确拟合，由连续性，附近的一片参数也能达标。若各参数独立服从标准高斯分布，单次的 Neural K 就是无穷大，复用两次则是有限值。这里增加的是有效计算深度，不是独立参数的数量。参见 <a href="https://proceedings.mlr.press/v49/telgarsky16.pdf#page=9" target="_blank" rel="noopener">Telgarsky 的深度分离构造</a>。</p>
+<p><a href="https://www.deeplearningbook.org/contents/rnn.html" target="_blank" rel="noopener">RNN</a> 跨时间步更新状态，<a href="https://arxiv.org/abs/2310.07923" target="_blank" rel="noopener">自回归 Transformer</a> 把新词元写回上下文，<a href="https://arxiv.org/abs/2505.19245" target="_blank" rel="noopener">Looped Transformer</a> 反复更新内部表征。<a href="https://arxiv.org/abs/2006.11239" target="_blank" rel="noopener">DDPM</a> 的多步采样也会反复调用同一个去噪网络。<a href="https://arxiv.org/abs/2506.21734" target="_blank" rel="noopener">HRM</a> 和 <a href="https://arxiv.org/abs/2510.04871" target="_blank" rel="noopener">TRM</a> 在数独和迷宫上的表现展示了迭代更新的用途，不足以证明所有单次前馈网络都无法解这些题。</p>
+</details>
 <h3 id="useful-bias">有简单性偏置，为什么还要问它有没有用？</h3>
 <p>假如一个系统总是很容易输出常数，它的偏好可以很强，却未必有助于识别图像或理解语言。真正有用的是：<strong>面对不同任务，它能否反复让那些抓住数据共性的实现，比逐条记录更经济？</strong> 这里的“通用”说的是偏好的适用范围，和能否拟合任意一张表是两个问题。</p>
 <p>Wilson 在 <a href="https://proceedings.mlr.press/v267/wilson25a.html" target="_blank" rel="noopener">ICML 2025 的立场论文</a>中用软归纳偏置联系多类模型的泛化现象：保留丰富的候选，同时偏好其中较简单且符合数据的解。他在<a href="https://arxiv.org/pdf/2503.02113#page=11" target="_blank" rel="noopener">第 8.1、8.2 节</a>又单独讨论了神经网络学习表示的效率，以及这些表示跨任务的适用性。下面是本研究的机制假说，不是该论文的结论。</p>

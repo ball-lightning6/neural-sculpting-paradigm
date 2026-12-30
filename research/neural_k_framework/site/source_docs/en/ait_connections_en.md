@@ -1,5 +1,7 @@
 # Neural Network Generalization and Algorithmic Information Theory
 
+Added 2026-12-30: [Neural K and Kolmogorov complexity: two measures of compression](#reuse-cost).
+
 Added 2026-12-21: [neural dialects](#neural-dialects) · [what makes a bias useful?](#useful-bias) · [a construction for parity and integers modulo 3](#parity-construction) · [epilogue on compression and language](epilogue_en.md).
 
 Added 2026-12-08: [single training runs and deep-ensemble mixture prediction](#deep-ensemble-prediction). This addition connects interpretations and literature; it reports no new experiment.
@@ -39,6 +41,38 @@ There need not be a separate subnetwork acting as a translator. A network can re
 Continuous parameters permit fine adjustment but do not make it cheap. Give each input a separate real logit drawn independently from the same symmetric distribution with full support. The model represents any Boolean table, with differentiable dependence on all parameters. Flipping any subset of logit signs preserves the prior, so **every target has the same cost**. Universal approximation addresses existence. To preserve a compression advantage, shared computations must let a family of parameters satisfy many rows together. A single isolated short implementation does not suffice.
 
 Calling architectures dialects poses a question: can they retain that advantage in different ways? A short human description and a large family of neural implementations might exploit the same repetition, locality, symmetry and compositional structure. They need not rank every pair of tasks alike. There is no assumption that the constant translation overhead between universal machines carries over to finite networks.
+
+### Neural K and Kolmogorov complexity: two measures of compression {#reuse-cost}
+
+**How many individual answers can one rule replace?** Consider parity. The truth table for $n$ input bits has $2^n$ rows. Given $n$, a fixed program can generate the entire table: count the ones in each input and check whether the count is odd or even. For most random tables, a description needs nearly as many bits as listing all the answers.
+
+**The two measures ask different questions.** Encode the truth table of a finite function $f$ as a string $s_f$. On a fixed universal prefix machine $U$, Kolmogorov complexity asks for the length in bits of the shortest program that outputs $s_f$, regardless of its running time. [Neural K](theory_core_en.md) fixes a network, encoding, reference measure and loss function (the protocol $\Pi$). If we draw parameters from that measure, what is the probability that the loss on the whole table is at most $\epsilon$? Denote this probability by $V^{\mathrm{full}}_\Pi(f;\epsilon)$.
+
+**Both measures have an interpretation in terms of total probability mass.** Assign each program $p$ mass $2^{-|p|}$ and sum over all programs that output $s_f$ to get $m_U(s_f)$. [Levin's coding theorem](https://ir.cwi.nl/pub/26818/1-s2.0-S0304397513005124-main.pdf) lets us write shortest program length alongside Neural K:
+
+$$
+\begin{aligned}
+K_U(s_f)&=-\log_2 m_U(s_f)+O(1),\\
+K^N_\Pi(f;\epsilon)&=-\log_2 V^{\mathrm{full}}_\Pi(f;\epsilon).
+\end{aligned}
+$$
+
+Both lines express rarity in bits: halving the mass adds 1 bit to its negative logarithm. The first line is a theorem for universal prefix machines. The second is our definition. Switching universal prefix machines changes shortest description lengths by at most a constant independent of the target. Changing the network, encoding, reference measure or precision requirement can change the qualifying mass substantially, even reversing the order of two rules. **A short program can describe a target that neural implementations rarely achieve.**
+
+**The difference can lie in what gets reused.** Consider 100 steps of a cellular automaton with a three-cell neighborhood. A program need only define the local update rule once. It can reuse a procedure by calling the same module from different places, using loops, recursion and conditional jumps. A single pass through an ordinary feedforward network follows a fixed directed acyclic graph. It naturally reuses intermediate results: three neighborhoods at the next step can use a cell state computed once. But a later layer cannot send its new state back to an earlier layer to run it again. Even when all steps are unrolled, weight sharing depends on the architecture. In how it organizes computation, this setting for Neural K may be closer to [circuit complexity](https://introtcs.org/public/lec_03_computation.html), though Neural K does not measure circuit size.
+
+**The similarity that matters for generalization is that one rule can explain many answers more economically than memorizing them individually.** For parity, [the construction below](#parity-construction) uses a single count to explain the whole table. For the specified network family and precision, once the input is large enough, parity has more qualifying mass than most random tables. If the training data distinguish such a rule and it still holds on unseen inputs, the model can predict answers it never learned individually. The two measures need not agree on the number of bits or rank every rule in the same order.
+
+<details markdown="1">
+<summary>How can reusing a computation across steps also increase expressive power?</summary>
+
+Inductive bias concerns which mappings are more likely. Expressive power concerns which mappings are possible. Consider a network with a scalar input, a single hidden layer of two ReLU units and a linear readout with a bias. Since $|t|=\mathrm{ReLU}(t)+\mathrm{ReLU}(-t)$, it can represent the tent map $h(x)=1-|2x-1|$. Apply the network twice to obtain $h(h(x))$. At $0,1/4,1/2,3/4,1$ the outputs are $0,1,0,1,0$, respectively.
+
+Set a mean squared error threshold of $0<\epsilon<1/20$ on these five points. Every absolute error must be less than $1/2$, so the curve must cross the level $1/2$ four times. One pass produces at most three line segments, so no weights can do this. Two passes can fit the points exactly. By continuity, a neighborhood of parameters also qualifies. Under independent standard Gaussian draws for the parameters, Neural K is infinite for one pass and finite for two passes with the same weights. What increased was the effective computational depth, not the number of independent parameters. See [Telgarsky's depth separation construction](https://proceedings.mlr.press/v49/telgarsky16.pdf#page=9).
+
+An [RNN](https://www.deeplearningbook.org/contents/rnn.html) updates its state across time steps, an [autoregressive Transformer](https://arxiv.org/abs/2310.07923) appends new tokens to its context, and a [looped Transformer](https://arxiv.org/abs/2505.19245) repeatedly updates its internal representations. Multistep sampling in [DDPM](https://arxiv.org/abs/2006.11239) also calls the same denoising network repeatedly. Results from [HRM](https://arxiv.org/abs/2506.21734) and [TRM](https://arxiv.org/abs/2510.04871) on Sudoku and mazes illustrate the use of iterative updates. They do not show that all single-pass networks must fail on those puzzles.
+
+</details>
 
 ### What makes a simplicity bias useful? {#useful-bias}
 
