@@ -45,6 +45,11 @@
 <li><a href="#norms">Is one Gaussian scale sufficient?</a></li>
 <li><a href="#initialization">Can initialization narrow the within-method gap?</a></li>
 <li><a href="#sampling">Sampling quality and limitations</a></li>
+<li><a href="#loss-sweep">Follow-up: from 0.30 to 0.01</a></li>
+<li><a href="#sweep-features">Which predictions improve?</a></li>
+<li><a href="#sweep-channels">Does greater cross-group similarity mean a smaller gap?</a></li>
+<li><a href="#sweep-init">Does the imprint of initialization weaken?</a></li>
+<li><a href="#sweep-projection">How much of the prediction difference points toward accuracy?</a></li>
 <li><a href="#reproduce">Reproduction</a></li>
 </ul>
 </div>
@@ -62,6 +67,7 @@
         </header>
         <div class="article-body"><p>Some writers put the top loop of an 8 to the left. Others make the lower loop narrow. Which small patch would most hinder recognition if we blacked it out? <strong>Given the architecture, a parameter prior and a training loss constraint, static samples predict how SGD and Adam models respond on average to individual handwriting. The networks need not use matching channels in the same way.</strong></p>
 <p><a href="static-features.html">Earlier experiments</a> predicted the effect of reversing readout signs on a five-bit switch and compared representations in a single-hidden-layer MLP. Here we turn to a two-layer convolutional network. We reuse the architecture and 2,000 training images from <a href="experiments/e39.html">E39</a>, draw new samples and reserve fresh handwriting. We do not assume a unique mapping between neurons across networks.</p>
+<p><strong>Across loss levels</strong>: <a href="#loss-sweep">Generalization and features from 0.30 to 0.01</a> · <a href="#sweep-init">Shared starts</a> · <a href="#sweep-projection">Prediction differences and accuracy</a>. The first part reports the original experiment at training CE ≤ 0.01.</p>
 <figure class="result-figure"><a href="../assets/mnist_cnn_features/handwriting_en.png" target="_blank" rel="noopener"><img src="../assets/mnist_cnn_features/handwriting_en.png" alt="Four ways to write an eight and their residual occlusion effects" loading="lazy"></a><figcaption>Four ways to write an eight and their residual occlusion effects</figcaption></figure>
 <p><em>Figure 1: The first four eights in the occlusion panel, in draw order. Numbers are row IDs in the original MNIST training file. Each cell is one occlusion location after removing the average response for that digit and the local ink direction. Red and blue indicate relatively high and low effects. Maps have unit norm and share a color scale. A and B use independent pools at two sampling budgets.</em></p>
 <h2 id="forecast">Two prespecified holdout checks</h2>
@@ -312,9 +318,118 @@ $$</div>
 </table>
 <p>Accuracy averages individual models on the official 10,000 test images. A common threshold is not a matched CE distribution. Doubling the budget barely changes the two main predictions but lowers estimated K by 4.61 bits, with a pointwise 95% interval for B minus A of [−6.35, −2.73]. Only 1 to 5 initial families survive per pool. We cannot count all particles as independent or claim exact sampling. <a href="../assets/mnist_cnn_features/pool_audit.csv">Pool audit</a> · <a href="../assets/mnist_cnn_features/budget.csv">Budgets</a></p>
 <p><strong>The static conditional distribution captures some reproducible features and responses to interventions.</strong> It does not recover every trained solution or establish a unique or most economical implementation. The contributions of training paths, prior choice and finite sampling to the discrepancies remain unresolved.</p>
+<h2 id="loss-sweep">Follow-up: from 0.30 to 0.01</h2>
+<p><strong>As training loss falls, test accuracy rises for all three methods, but test cross-entropy first falls and then rises.</strong> Does initialization leave a stronger imprint at higher loss? If so, does static prediction also differ more from training? The answers turn out to be different.</p>
+<p>We replayed stored states from the same sampling and training runs. We had already seen the final level and some of the cross-level results when we proposed the initialization explanation. These are exploratory comparisons, not four independent replications. Training accuracy at 0.30 was already about 91%, so this range does not cover the entire process from random initialization.</p>
+<table>
+<thead>
+<tr>
+<th>Training CE</th>
+<th style="text-align: right;">SMC accuracy</th>
+<th style="text-align: right;">SGD accuracy</th>
+<th style="text-align: right;">Adam accuracy</th>
+<th>Test CE: SMC / SGD / Adam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.30</td>
+<td style="text-align: right;">89.74%</td>
+<td style="text-align: right;">88.84%</td>
+<td style="text-align: right;">88.67%</td>
+<td>0.336 / 0.371 / 0.376</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td style="text-align: right;">93.51%</td>
+<td style="text-align: right;">92.09%</td>
+<td style="text-align: right;">92.07%</td>
+<td>0.225 / 0.289 / 0.286</td>
+</tr>
+<tr>
+<td>0.03</td>
+<td style="text-align: right;">94.08%</td>
+<td style="text-align: right;">92.81%</td>
+<td style="text-align: right;">92.83%</td>
+<td>0.250 / 0.309 / 0.296</td>
+</tr>
+<tr>
+<td>0.01</td>
+<td style="text-align: right;">94.30%</td>
+<td style="text-align: right;">93.11%</td>
+<td style="text-align: right;">93.13%</td>
+<td>0.294 / 0.340 / 0.327</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/mnist_cnn_features/path_accuracy_en.png" target="_blank" rel="noopener"><img src="../assets/mnist_cnn_features/path_accuracy_en.png" alt="Actual training loss, test performance, layer 2 readout and filter structure" loading="lazy"></a><figcaption>Actual training loss, test performance, layer 2 readout and filter structure</figcaption></figure>
+<p>From 0.10 to 0.01, test accuracy gains about 0.79, 1.02 and 1.06 percentage points respectively, yet test CE rises by about 0.070, 0.052 and 0.041. This suggests overfitting by the test CE criterion, not declining classification accuracy. The minimum among the four observations is at 0.10, not necessarily the minimum of a continuous curve. Over the same interval, nearest-centroid accuracy on layer 2 falls from 83.76% to 83.24% for SMC and increases slightly for SGD and Adam.</p>
+<p><strong>The same nominal level does not imply identical losses.</strong> The first three levels are soft snapshots taken when weighted mean training CE in a pool first crosses a threshold. We retain the original weights within each pool and give pools equal weight. Only 0.01 uses a hard gate. SGD and Adam use their first observed passing checkpoints. At 0.30 the actual means are 0.2978, 0.2812 and 0.2848. After binning by actual CE on common support, SMC still leads by about 1.15 to 1.49 percentage points, but only 34 SGD and 33 Adam starts remain at the last level.</p>
+<p>Reweighting the three soft snapshots back to their respective hard thresholds changes each accuracy by less than 0.02 percentage points. Average effective sample sizes based on weights alone fall to about 16, 10 and 13 per pool, before accounting for common ancestry. This sensitivity check on scalar metrics does not turn the following feature comparisons into hard-gate tests. <a href="../assets/mnist_cnn_features/sweep_means.csv">Means</a> · <a href="../assets/mnist_cnn_features/sweep_matched.csv">Actual CE matching</a> · <a href="../assets/mnist_cnn_features/sweep_pools.csv">Pool diagnostics</a></p>
+<h2 id="sweep-features">Which predictions improve?</h2>
+<p>Each cell gives SMC versus SGD, then SMC versus Adam. We retain the two residual measures above, averaging across networks before comparing directions. We combine the budgets as 24 equally weighted pools. For expensive comparisons we use the same 32 fixed slots per pool, renormalizing their original weights. The pooled endpoint therefore differs slightly from A and B reported separately above.</p>
+<table>
+<thead>
+<tr>
+<th>Training CE</th>
+<th>Occlusion cosine</th>
+<th>Handwriting matches / 200</th>
+<th>Second-layer cosine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.30</td>
+<td>0.767 / 0.749</td>
+<td>154 / 148</td>
+<td>0.732 / 0.804</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td>0.789 / 0.762</td>
+<td>173 / 168</td>
+<td>0.644 / 0.776</td>
+</tr>
+<tr>
+<td>0.03</td>
+<td>0.841 / 0.812</td>
+<td>186 / 181</td>
+<td>0.649 / 0.787</td>
+</tr>
+<tr>
+<td>0.01</td>
+<td>0.856 / 0.828</td>
+<td>190 / 184</td>
+<td>0.660 / 0.794</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="../assets/mnist_cnn_features/path_features_en.png" target="_blank" rel="noopener"><img src="../assets/mnist_cnn_features/path_features_en.png" alt="Mean directions and gaps adjusted for within-group similarity" loading="lazy"></a><figcaption>Mean directions and gaps adjusted for within-group similarity</figcaption></figure>
+<p><strong>Predictions of sensitivity to local occlusion improve at each level.</strong> From first to last, cosines rise by 0.089 and 0.079. With 5,000 resamples of pools and paired starts, approximate simultaneous 95% intervals across the four endpoint contrasts for two metrics and two optimizers are [0.075, 0.103] and [0.065, 0.094]. Untrained controls retrieve only 13 to 20 images. The gap in per-image answer agreement relative to within-group baselines also narrows between endpoints.</p>
+<p><strong>The overall geometry of layer 2 does not follow that trend.</strong> Last minus first is −0.072 [−0.126, −0.018] for SMC versus SGD and −0.010 [−0.047, 0.027] versus Adam. Using all 256 slots per pool changes the corresponding cosines by less than 0.0032 at every level. Predicting which stroke matters and predicting which images resemble each other in representation space are different questions.</p>
+<figure class="result-figure"><a href="../assets/mnist_cnn_features/path_handwriting_en.png" target="_blank" rel="noopener"><img src="../assets/mnist_cnn_features/path_handwriting_en.png" alt="Residual occlusion maps for the same handwritten eight at four levels" loading="lazy"></a><figcaption>Residual occlusion maps for the same handwritten eight at four levels</figcaption></figure>
+<p><em>The first eight in the original panel, row 33778. Columns show populations at different loss levels, not the trajectory of one particle.</em> <a href="../assets/mnist_cnn_features/sweep_population.csv">Budgets and controls</a> · <a href="../assets/mnist_cnn_features/sweep_retrieval.csv">Retrieval</a> · <a href="../assets/mnist_cnn_features/sweep_motion.csv">Changes across levels</a></p>
+<h2 id="sweep-channels">Does greater cross-group similarity mean a smaller gap?</h2>
+<p>We keep all six pairings: three within methods and three across methods. We compare only distinct sampling pools or training starts. Let <span class="math-inline">$\Delta$</span> be the mean of the two within-group similarities minus cross-group similarity. This helps distinguish groups coming closer from networks becoming more concentrated. With optimal channel assignment it is descriptive, not a distance between full distributions.</p>
+<figure class="result-figure"><a href="../assets/mnist_cnn_features/path_channels_en.png" target="_blank" rel="noopener"><img src="../assets/mnist_cnn_features/path_channels_en.png" alt="Activation correlations, channel interventions and probes at four levels" loading="lazy"></a><figcaption>Activation correlations, channel interventions and probes at four levels</figcaption></figure>
+<p>Layer 2 activation correlation between SMC and SGD rises from 0.329 to 0.455, but within SMC it rises from 0.386 to 0.666 and within SGD from 0.340 to 0.389. Consequently <span class="math-inline">$\Delta$</span> grows from 0.034 to 0.073. Against Adam it grows from 0.040 to 0.065. In contrast, occlusion residual <span class="math-inline">$\Delta$</span> falls from 0.103 to 0.072 against SGD and from 0.110 to 0.086 against Adam.</p>
+<p>Linear probes offer a different view. On frozen second-layer features, the SMC advantage over SGD and Adam shrinks from 3.79 and 4.10 percentage points to about 2.55. After replacing matched channels by their spatial means, per-image effect correlations remain below the SGD versus Adam comparison at all four levels. Easier readout need not mean identical use of the features. <a href="../assets/mnist_cnn_features/sweep_core_pairs.csv">Nine pairwise measures</a> · <a href="../assets/mnist_cnn_features/sweep_channel_pairs.csv">Twenty channel measures</a> · <a href="../assets/mnist_cnn_features/sweep_probes.csv">Probes, ablations and attribution</a></p>
+<h2 id="sweep-init">Does the imprint of initialization weaken?</h2>
+<p>This check <strong>does not need SMC</strong>. Unlike <a href="#initialization">sharing starts within one optimizer</a>, it compares the two original cohorts of 64 runs at fixed batch order. Matching SGD and Adam indices share initial weights. For each measure we subtract the mean over 4,032 different-start pairs from the mean over 64 same-start pairs:</p>
+<div class="math-display">$$
+G_{\rm init}(\epsilon)=\frac{1}{64}\sum_i S_{ii}(\epsilon)-\frac{1}{64\cdot63}\sum_{i\ne j} S_{ij}(\epsilon).
+$$</div>
+<figure class="result-figure"><a href="../assets/mnist_cnn_features/path_initialization_en.png" target="_blank" rel="noopener"><img src="../assets/mnist_cnn_features/path_initialization_en.png" alt="Extra similarity from shared starts at four levels" loading="lazy"></a><figcaption>Extra similarity from shared starts at four levels</figcaption></figure>
+<p>The extra similarity declines at each step for the seven measures shown. In layer 2, same-start activation correlation falls from 0.879 to 0.858 while different-start correlation rises from 0.357 to 0.401. Their difference falls from 0.523 to 0.457. For answer agreement both groups increase, but different starts catch up faster. The advantage shrinks from 3.86 to 2.31 percentage points.</p>
+<p>Using unrounded values, 26 of 29 measures decrease at every step. The three exceptions are Grad-CAM correlation on all maps, correlation on jointly valid maps and valid-map coverage. After simultaneous adjustment across 29 endpoint contrasts, all seven displayed first-minus-last intervals are above zero. This does not establish significance at every adjacent step, and correlated metrics are not independent replications. <a href="../assets/mnist_cnn_features/sweep_initialization.csv">Same and different starts</a> · <a href="../assets/mnist_cnn_features/sweep_endpoint_tests.csv">Endpoint contrasts</a></p>
+<p>These observations support a stronger imprint of initialization at higher loss for these measures. A smaller same-start advantage does not establish convergence to a static distribution. The dependence between two runs and the marginal law of one endpoint are separate questions. We did not count how many implementations the constraints eliminate in the full parameter space.</p>
+<h2 id="sweep-projection">How much of the prediction difference points toward accuracy?</h2>
+<p>As an exploratory geometric diagnostic, form a matrix of frequencies for the ten hard answers on each test image. Subtract the static population from each trained population. Across the four levels, the cosine between these deviations is 0.907 to 0.928, or 0.782 to 0.827 when both starts and reference pools are split into disjoint halves.</p>
+<p>Frequency differences sum to zero in each row, so the accuracy direction is the true-class one-hot vector minus 0.1 per component. The observed cosines with that direction range from −0.120 to −0.068. The projections are small but consistently negative, in line with SMC's accuracy advantage. Near orthogonality in high dimensions does not imply independence, and squared cosine is not the causal contribution of an optimizer. We measure total discrepancies, including possible effects of the prior, actual CE and sampling error. <a href="../assets/mnist_cnn_features/sweep_projection.csv">Projections</a> · <a href="../assets/mnist_cnn_features/sweep_projection_full_endpoint.csv">All slots at the endpoint</a></p>
 <h2 id="reproduce">Reproduction</h2>
 <p><a href="../assets/mnist_cnn_features/source.zip">Download the source</a> to reconstruct splits from public MNIST, sample, train, select endpoints and analyze them. The original runs used an RTX 5090 for sampling and an RTX 3080 for training. For this release we recomputed statistics from archived weights without repeating the complete GPU runs.</p>
-<p><a href="../assets/mnist_cnn_features/evidence.zip">Download the evidence</a> to recompute cosines and retrieval directly from population responses with NumPy and redraw all five figures. <a href="../assets/mnist_cnn_features/guide_en.md">Field guide</a> distinguishes prespecified checks, follow-ups and resampling procedures.</p><div class="source-bar"><span>Materials</span><div><a href="../assets/mnist_cnn_features/source.zip" download>Source for reruns (ZIP)</a> <a href="../assets/mnist_cnn_features/evidence.zip" download>Data and checks (ZIP)</a> <a href="../assets/mnist_cnn_features/guide_en.md">Data and verification notes</a> <a href="https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework/reproduction/mnist_cnn_features">Reproduce the experiments</a></div></div></div>
+<p>For cross-level analysis, also retain <code>results/soft/</code> from sampling. Endpoint weights and ancestry in the main archive cannot recover earlier states. Follow README.md in the source package, then run <code>python evaluate.py sweep</code> after scoring the original experiment.</p>
+<p><a href="../assets/mnist_cnn_features/evidence.zip">Download the evidence</a> to recompute cosines and retrieval directly from population responses with NumPy and redraw all ten figures. <a href="../assets/mnist_cnn_features/guide_en.md">Field guide</a> distinguishes prespecified checks, follow-ups and resampling procedures.</p><div class="source-bar"><span>Materials</span><div><a href="../assets/mnist_cnn_features/source.zip" download>Source for reruns (ZIP)</a> <a href="../assets/mnist_cnn_features/evidence.zip" download>Data and checks (ZIP)</a> <a href="../assets/mnist_cnn_features/guide_en.md">Data and verification notes</a> <a href="https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework/reproduction/mnist_cnn_features">Reproduce the experiments</a></div></div></div>
 
       </article>
     </main>

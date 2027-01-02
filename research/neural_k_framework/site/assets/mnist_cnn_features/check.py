@@ -122,4 +122,8 @@ if __name__ == '__main__':
         raise SystemExit('请勿使用 -O 禁用核验。')
     responses()
     diagnostics(*pairs())
+    if (ROOT / 'sweep_means.csv').exists():
+        import check_sweep
+
+        check_sweep.run()
     print('OK')

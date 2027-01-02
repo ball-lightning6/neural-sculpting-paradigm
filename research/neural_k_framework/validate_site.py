@@ -544,7 +544,8 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
     manifest = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8"))
     sections = {
         "mnist_cnn_features": {"forecast", "retrieval", "pairs", "channels", "interventions",
-                               "norms", "initialization", "sampling", "reproduce"},
+                               "norms", "initialization", "sampling", "reproduce", "loss-sweep",
+                               "sweep-features", "sweep-channels", "sweep-init", "sweep-projection"},
         "tinystories": {"read", "performance", "tokens", "protocol", "scale", "story-reader"},
         "rule_restrictions": {"design", "restriction", "composition", "recheck", "limits", "checks"},
         "interpretability": {"length", "bias", "dual-reference", "xor", "translation", "knowledge", "cognition"},

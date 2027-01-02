@@ -8,7 +8,7 @@ PyTorch 小样需要完整的运行依赖，包括 SymPy（部分轻量安装没
 
 | 研究问题 | 源码与运行说明 | 无需正式长训的检查 |
 |---|---|---|
-| MNIST CNN：静态采样能预测未见笔迹的表征与干预响应吗？ | [训练集划分、V9 采样、SGD/Adam、初始化对照、留出及统计](mnist_cnn_features/README.md) | 先运行 `python ../assets/mnist_cnn_features/check.py`（从本目录）；准备 MNIST 后另有 CPU 自检 |
+| MNIST CNN：静态采样能预测未见笔迹的表征与干预响应吗？ | [训练集划分、V9 采样、SGD/Adam、初始化、四档 CE 回放及统计](mnist_cnn_features/README.md) | 从本目录运行 `python ../assets/mnist_cnn_features/check.py`；准备 MNIST 后另有 CPU 自检 |
 | TinyStories：在相同训练交叉熵附近比较静态采样与优化 | [准备语料、V9 采样、V10 分叉、AdamW/SGD、评估与续写](tinystories/README.md) | 在该目录运行 `python -B smoke.py` |
 | 同一任务固定若干位或叠加变换，泛化怎样变化 | [生成变体、配对训练和 Lights Out 复查](rule_restrictions/README.md) | 在该目录运行 `python -B reproduce.py smoke` |
 | 分布式表示是否依赖矩阵乘法 | [双参照单元、MNIST 与元胞训练、初始化抽样](../assets/interpretability/guide_zh.md) | 在 `../assets/interpretability` 运行 `python -B check.py`，再用 `python -B run.py smoke --device cpu --out smoke` |

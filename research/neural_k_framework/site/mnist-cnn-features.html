@@ -45,6 +45,11 @@
 <li><a href="#norms">调整一个高斯尺度够吗？</a></li>
 <li><a href="#initialization">改变初始化，组内差异能缩小吗？</a></li>
 <li><a href="#sampling">采样精度与证据边界</a></li>
+<li><a href="#loss-sweep">追加实验：从 0.30 到 0.01</a></li>
+<li><a href="#sweep-features">哪些预测变得更准了？</a></li>
+<li><a href="#sweep-channels">跨组更相似，差距就更小吗？</a></li>
+<li><a href="#sweep-init">初始化的痕迹会随损失下降而减弱吗？</a></li>
+<li><a href="#sweep-projection">预测偏差有多少指向平均正确率？</a></li>
 <li><a href="#reproduce">如何复现</a></li>
 </ul>
 </div>
@@ -62,6 +67,7 @@
         </header>
         <div class="article-body"><p>同样写一个 8，有人的上圈偏左，有人的下圈收得很窄。把其中一小块涂黑，哪些位置会让网络最难认出这个 8？<strong>只给定网络、参数先验和训练集损失上界，静态样本就能预测 SGD 和 Adam 对具体笔迹的平均响应。但不同网络未必用相同的通道实现这些判断。</strong></p>
 <p><a href="static-features.html">早期实验</a>在五位开关任务上预报翻转读出连接的后果，在单隐藏层 MLP 上比较表征变化。这次把问题带到两层卷积网络。沿用 <a href="experiments/e39.html">E39</a> 的网络和 2,000 张训练图，重新采样，另选未见笔迹。我们不要求单个模型之间存在唯一的神经元对应。</p>
+<p><strong>跨档补充</strong>：<a href="#loss-sweep">从 0.30 到 0.01 的泛化与特征</a> · <a href="#sweep-init">共享初值的影响</a> · <a href="#sweep-projection">预测偏差与准确率</a>。前半篇报告训练 CE ≤ 0.01 的原实验。</p>
 <figure class="result-figure"><a href="assets/mnist_cnn_features/handwriting_zh.png" target="_blank" rel="noopener"><img src="assets/mnist_cnn_features/handwriting_zh.png" alt="同一个数字的四种写法及遮挡效应残差" loading="lazy"></a><figcaption>图 1：遮挡面板中按抽取顺序排列的前四个 8。编号来自原始 MNIST 训练文件。每格代表一个遮挡位置，已扣除同一数字的平均响应及局部墨量方向，红蓝表示相对高低。各图按向量长度归一，色标相同。A、B 是两档独立采样预算。</figcaption></figure>
 <h2 id="forecast">两项预先确定的检验</h2>
 <p>固定分层高斯先验，在全部训练图的平均交叉熵 CE ≤ 0.01 这个条件下，用序贯蒙特卡洛（SMC）估计各类网络出现的相对频率。它不从训练好的网络出发。若只看原始相似度，同一幅图片和同一架构就能带来相似性。因此，事先约定了两项扣除简单解释后的比较。若扣除后不优于未训练网络，或者遮挡效果不优于同数字内错配，就不能声称预测到了笔迹细节。</p>
@@ -307,9 +313,118 @@ $$</div>
 </table>
 <p>准确率是单个模型在官方 10,000 张测试图上的得分再平均。相同上界不是相同 CE 分布。加倍预算后两项主预测变化很小，但 K 估计下降 4.61 bit，B 减 A 的逐项 95% 区间为 [−6.35, −2.73]。每池最终仅剩 1 至 5 个初始家系，不能把粒子当独立重复，也不能宣称精确采样。<a href="assets/mnist_cnn_features/pool_audit.csv">逐池核验</a> · <a href="assets/mnist_cnn_features/budget.csv">预算对照</a></p>
 <p><strong>本实验支持从静态条件分布研究一部分可重复的特征与干预响应。</strong> 它没有还原每个训练解，也没有证明这些特征是唯一或最经济的实现。训练路径、先验选择和有限采样各自造成多少偏差，仍待区分。</p>
+<h2 id="loss-sweep">追加实验：从 0.30 到 0.01</h2>
+<p><strong>训练损失下降时，三种方法的测试准确率都在提高，测试交叉熵却都先降后升。</strong> 我们还想知道：损失较高时，初始化是否留下更多痕迹？如果是，静态预测和真实训练的差距是否也更大？这两个问题得到的答案并不相同。</p>
+<p>这次回放使用同一次采样和训练的存档。此前已看过末档，提出初始化解释时也已知道部分跨档结果。以下均为探索性对照，不是四次独立验证。0.30 档的训练准确率已约为 91%，不能据此推断从随机初始化开始的全过程。</p>
+<table>
+<thead>
+<tr>
+<th>训练 CE 档位</th>
+<th style="text-align: right;">SMC 准确率</th>
+<th style="text-align: right;">SGD 准确率</th>
+<th style="text-align: right;">Adam 准确率</th>
+<th>测试 CE：SMC / SGD / Adam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.30</td>
+<td style="text-align: right;">89.74%</td>
+<td style="text-align: right;">88.84%</td>
+<td style="text-align: right;">88.67%</td>
+<td>0.336 / 0.371 / 0.376</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td style="text-align: right;">93.51%</td>
+<td style="text-align: right;">92.09%</td>
+<td style="text-align: right;">92.07%</td>
+<td>0.225 / 0.289 / 0.286</td>
+</tr>
+<tr>
+<td>0.03</td>
+<td style="text-align: right;">94.08%</td>
+<td style="text-align: right;">92.81%</td>
+<td style="text-align: right;">92.83%</td>
+<td>0.250 / 0.309 / 0.296</td>
+</tr>
+<tr>
+<td>0.01</td>
+<td style="text-align: right;">94.30%</td>
+<td style="text-align: right;">93.11%</td>
+<td style="text-align: right;">93.13%</td>
+<td>0.294 / 0.340 / 0.327</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="assets/mnist_cnn_features/path_accuracy_zh.png" target="_blank" rel="noopener"><img src="assets/mnist_cnn_features/path_accuracy_zh.png" alt="四档实测训练损失、测试表现、二层可读性与卷积核变化" loading="lazy"></a><figcaption>四档实测训练损失、测试表现、二层可读性与卷积核变化</figcaption></figure>
+<p>从 0.10 到 0.01，三组又分别多答对约 0.79、1.02、1.06 个百分点，但测试 CE 增加约 0.070、0.052、0.041。这是按测试 CE 判断的过拟合迹象，不能说分类准确率也在恶化。四个观测点中最低的是 0.10，无法据此确定连续曲线的最低点。二层最近类中心准确率在 SMC 上同期从 83.76% 降到 83.24%，在 SGD 和 Adam 上则略有上升。</p>
+<p><strong>相同档位不等于实际损失相同。</strong> 前三档是池内加权平均训练 CE 首次过线时的软快照，各池按原权重求平均，再对池等权。仅 0.01 是硬阈值样本。SGD 和 Adam 取首次观测到的过线检查点。例如 0.30 档实际均值依次是 0.2978、0.2812、0.2848。按实际 CE 分箱后，在共同覆盖区间 SMC 的准确率仍高约 1.15 至 1.49 个百分点，但末档仅保留 34 个 SGD 和 33 个 Adam 起点。</p>
+<p>另把前三档的软权重反向加权到各自的硬阈值，三档准确率变化都不到 0.02 个百分点。反向加权后每池的权重有效样本量平均仅约 16、10、13，且未扣除共同祖先的影响。它只检验这些标量的敏感性，不能把以下特征分析改称硬阈值验证。<a href="assets/mnist_cnn_features/sweep_means.csv">各档均值</a> · <a href="assets/mnist_cnn_features/sweep_matched.csv">实际 CE 匹配</a> · <a href="assets/mnist_cnn_features/sweep_pools.csv">逐池诊断</a></p>
+<h2 id="sweep-features">哪些预测变得更准了？</h2>
+<p>表中每格依次比较 SMC 与 SGD、SMC 与 Adam。沿用前面的两项残差检验，先求群体均值，再比较方向。SMC 两档预算合并为 24 个等权池；高成本比较每池仍取 32 个固定槽，按入选槽的原权重归一。末档合并结果因此与前文分列的 A、B 略有不同。</p>
+<table>
+<thead>
+<tr>
+<th>训练 CE</th>
+<th>遮挡残差余弦</th>
+<th>同类笔迹命中 / 200</th>
+<th>二层表征残差余弦</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.30</td>
+<td>0.767 / 0.749</td>
+<td>154 / 148</td>
+<td>0.732 / 0.804</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td>0.789 / 0.762</td>
+<td>173 / 168</td>
+<td>0.644 / 0.776</td>
+</tr>
+<tr>
+<td>0.03</td>
+<td>0.841 / 0.812</td>
+<td>186 / 181</td>
+<td>0.649 / 0.787</td>
+</tr>
+<tr>
+<td>0.01</td>
+<td>0.856 / 0.828</td>
+<td>190 / 184</td>
+<td>0.660 / 0.794</td>
+</tr>
+</tbody>
+</table>
+<figure class="result-figure"><a href="assets/mnist_cnn_features/path_features_zh.png" target="_blank" rel="noopener"><img src="assets/mnist_cnn_features/path_features_zh.png" alt="遮挡和二层表征的群体余弦与组内校正差距" loading="lazy"></a><figcaption>遮挡和二层表征的群体余弦与组内校正差距</figcaption></figure>
+<p><strong>对具体笔迹的遮挡预测逐档改善。</strong> 从首档到末档，余弦分别增加 0.089 和 0.079。按池和配对初值重抽 5,000 次，对两项检验和两种优化器的四个首末差值作近似 95% 同时校正，区间分别为 [0.075, 0.103] 和 [0.065, 0.094]。未训练对照只命中 13 至 20 张。以组内相似度为参照，逐图答案一致率的差距也从首档到末档缩小了。</p>
+<p><strong>二层表征的整体几何关系没有同样的趋势。</strong> 末档减首档，SMC 对 SGD 为 −0.072 [−0.126, −0.018]，对 Adam 为 −0.010 [−0.047, 0.027]。每池扩到 256 份后，各档余弦与固定槽版本的差都小于 0.0032。问“遮哪一笔影响识别”和问“哪些图片在隐藏空间里更像”，得到的答案可以不同。</p>
+<figure class="result-figure"><a href="assets/mnist_cnn_features/path_handwriting_zh.png" target="_blank" rel="noopener"><img src="assets/mnist_cnn_features/path_handwriting_zh.png" alt="固定同一张手写 8，比较四档的群体遮挡残差" loading="lazy"></a><figcaption>固定同一张手写 8，比较四档的群体遮挡残差</figcaption></figure>
+<p><em>原面板中第一个 8，行号 33778。每一列是一个损失档位的群体响应，不是沿单个粒子追踪的轨迹。</em> <a href="assets/mnist_cnn_features/sweep_population.csv">分预算与未训练参照</a> · <a href="assets/mnist_cnn_features/sweep_retrieval.csv">同类检索</a> · <a href="assets/mnist_cnn_features/sweep_motion.csv">跨档变化</a></p>
+<h2 id="sweep-channels">跨组更相似，差距就更小吗？</h2>
+<p>继续用六种配对：三种方法各自组内，以及三种跨组组合。只跨不同采样池或不同训练初值。将两边组内相似度的平均减去跨组相似度，记为 <span class="math-inline">$\Delta$</span>。它用来区分两种情形：两组是否更加接近，还是所有网络都更集中。对最优通道匹配，这只是描述量，不是完整分布的距离。</p>
+<figure class="result-figure"><a href="assets/mnist_cnn_features/path_channels_zh.png" target="_blank" rel="noopener"><img src="assets/mnist_cnn_features/path_channels_zh.png" alt="四档通道响应、替换干预和线性探针" loading="lazy"></a><figcaption>四档通道响应、替换干预和线性探针</figcaption></figure>
+<p>二层激活图上，SMC 对 SGD 的跨组相关从 0.329 升至 0.455，SMC 内部却从 0.386 升至 0.666，SGD 内部从 0.340 升至 0.389。结果 <span class="math-inline">$\Delta$</span> 从 0.034 增至 0.073。对 Adam 也从 0.040 增至 0.065。反过来，遮挡残差的 <span class="math-inline">$\Delta$</span> 对 SGD 从 0.103 降到 0.072，对 Adam 从 0.110 降到 0.086。</p>
+<p>线性探针也提供了不同于通道匹配的读数。冻结第二层换头后，SMC 相对 SGD 和 Adam 的准确率优势从 3.79 和 4.10 个百分点缩小到约 2.55 个百分点。按已匹配的通道做均值替换，其逐图效应相关在全部四档都低于 SGD 与 Adam 互比。换句话说，特征越来越容易读出，并不保证网络以同样的方式使用它们。<a href="assets/mnist_cnn_features/sweep_core_pairs.csv">九项六组配对</a> · <a href="assets/mnist_cnn_features/sweep_channel_pairs.csv">二十项通道对照</a> · <a href="assets/mnist_cnn_features/sweep_probes.csv">探针、消融与归因</a></p>
+<h2 id="sweep-init">初始化的痕迹会随损失下降而减弱吗？</h2>
+<p>这一项<strong>不需要 SMC</strong>。与前面的<a href="#initialization">同一优化器内复用初值</a>不同，这里保持批次顺序相同，比较原来两组各 64 份训练。SGD 和 Adam 同编号共用初值。对每项指标，把 64 对同初值的相似度均值减去 4,032 对不同初值的均值：</p>
+<div class="math-display">$$
+G_{\rm init}(\epsilon)=\frac{1}{64}\sum_i S_{ii}(\epsilon)-\frac{1}{64\cdot63}\sum_{i\ne j} S_{ij}(\epsilon).
+$$</div>
+<figure class="result-figure"><a href="assets/mnist_cnn_features/path_initialization_zh.png" target="_blank" rel="noopener"><img src="assets/mnist_cnn_features/path_initialization_zh.png" alt="四档同初值相对不同初值的额外相似度" loading="lazy"></a><figcaption>四档同初值相对不同初值的额外相似度</figcaption></figure>
+<p>图中七项的额外相似度都逐档下降。以二层激活图为例，同初值相关从 0.879 降至 0.858，不同初值相关从 0.357 升至 0.401，二者之差从 0.523 降至 0.457。答案一致率则是两组都上升，但不同初值组追得更快，额外优势从 3.86 缩小到 2.31 个百分点。</p>
+<p>按未舍入值复查全部 29 项，26 项逐档下降。三个例外为 Grad-CAM 的全图相关、双方有效图相关和有效覆盖率。对 29 个首末差值同步校正后，图中七项的首档减末档区间均在零以上。这不表示每一对相邻档都显著，也不能把相关的指标当成独立重复。<a href="assets/mnist_cnn_features/sweep_initialization.csv">同初值、不同初值与差值</a> · <a href="assets/mnist_cnn_features/sweep_endpoint_tests.csv">首末差及区间</a></p>
+<p>这支持“较高损失下，初值对这些读数留下更强的影响”。但同初值优势减小不等于训练分布自动接近静态分布。两次训练如何共享起点与单个终点的边际分布，是两个问题。实验也没有测出完整参数空间中允许的实现方式究竟减少了多少。</p>
+<h2 id="sweep-projection">预测偏差有多少指向平均正确率？</h2>
+<p>这是追加的几何诊断。把每张测试图上十种硬答案的出现频率排成矩阵，以训练群体减去静态群体，分别得到两种偏差。四档中，这两种偏差的方向余弦为 0.907 至 0.928；将初值和静态参照池都拆成互不重叠的两半再比较，为 0.782 至 0.827。</p>
+<p>每行频率差之和为零，所以正确率方向可写成真实类别的独热向量逐项减去 0.1。两种偏差与这个方向的余弦实测为 −0.120 至 −0.068。投影虽小但持续为负，符合静态组准确率略高的观察。高维中接近正交不能证明统计独立，余弦平方也不是优化器对泛化的因果贡献率。这里测到的是总偏差，还混有测度、实际 CE 和采样误差。<a href="assets/mnist_cnn_features/sweep_projection.csv">方向投影</a> · <a href="assets/mnist_cnn_features/sweep_projection_full_endpoint.csv">末档全槽复核</a></p>
 <h2 id="reproduce">如何复现</h2>
 <p><a href="assets/mnist_cnn_features/source.zip">下载实验源码</a> 从公开 MNIST 重建划分、采样、训练、选取端点并做全部分析。原始计算用单卡 RTX 5090 采样，RTX 3080 训练对照。整理时用保留的权重重算了统计，未重跑整套 GPU 实验。</p>
-<p><a href="assets/mnist_cnn_features/evidence.zip">下载结果复核包</a> 可用 NumPy 直接从群体响应重算余弦和同类检索，另可重绘五组图。<a href="assets/mnist_cnn_features/guide_zh.md">字段说明</a> 区分了预设检验、追加分析和重抽口径。</p><div class="source-bar"><span>实验材料</span><div><a href="assets/mnist_cnn_features/source.zip" download>从头运行源码 (ZIP)</a> <a href="assets/mnist_cnn_features/evidence.zip" download>复核数据与脚本 (ZIP)</a> <a href="assets/mnist_cnn_features/guide_zh.md">字段与复核说明</a> <a href="https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework/reproduction/mnist_cnn_features">实验复现入口</a></div></div></div>
+<p>跨档分析还需保留采样目录中的 <code>results/soft/</code>。主包只有末档权重和祖先编号，不能用它们恢复前三档。按源码包的 README.md 准备软快照，完成原实验评分后运行 <code>python evaluate.py sweep</code>。</p>
+<p><a href="assets/mnist_cnn_features/evidence.zip">下载结果复核包</a> 可用 NumPy 直接从群体响应重算余弦和同类检索，另可重绘十组图。<a href="assets/mnist_cnn_features/guide_zh.md">字段说明</a> 区分了预设检验、追加分析和重抽口径。</p><div class="source-bar"><span>实验材料</span><div><a href="assets/mnist_cnn_features/source.zip" download>从头运行源码 (ZIP)</a> <a href="assets/mnist_cnn_features/evidence.zip" download>复核数据与脚本 (ZIP)</a> <a href="assets/mnist_cnn_features/guide_zh.md">字段与复核说明</a> <a href="https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework/reproduction/mnist_cnn_features">实验复现入口</a></div></div></div>
 
       </article>
     </main>

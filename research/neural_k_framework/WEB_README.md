@@ -33,7 +33,7 @@ site/index.html
 - `site/epilogue.html`：从神经网络的压缩能力到大语言模型的智能，标为机制假说；
 - `site/en/`：对应英文版本；当前共152个中英文HTML页面，每页可切换语言并保持当前页面。
 
-2027-01-02：MNIST CNN 实验另设双语页，与 E39 和静态特征专题互链，不改变历史编号。完整程序见 [复现说明](reproduction/mnist_cnn_features/README.md)。运行 `python assets/mnist_cnn_features/check.py` 复算公开统计，`python assets/mnist_cnn_features/figures.py` 重绘五组图。构建分别生成源码与结果 ZIP。
+2027-01-02：MNIST CNN 实验另设双语页，与 E39 和静态特征专题互链，不改变历史编号。页内 `#loss-sweep` 为四档训练 CE、`#sweep-init` 为同初值对照。完整程序和软快照保留方式见 [复现说明](reproduction/mnist_cnn_features/README.md)。运行 `python assets/mnist_cnn_features/check.py` 复算公开统计，`python assets/mnist_cnn_features/figures.py` 重绘十组图。构建分别生成源码与结果 ZIP。
 
 2026-12-27：三个独立双语专题从首页、研究进展、实验索引和总账进入，不占用新的实验编号。语言模型结语连到 TinyStories；E23、复杂度测量方法和 MDL 推导连到样本量实验；静态特征与算法信息论连到可解释性讨论。三页分别有可独立运行的 `assets/<专题目录>/check.py` 和下载包。续写控件使用本地静态数据，无需服务器。5,850 条续写包括事后选出的温度展示，不能据此替换原始评估。
 

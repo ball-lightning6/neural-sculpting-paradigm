@@ -86,11 +86,16 @@ def feature_arrays(channels, positions):
 
 
 def gather(archive, out):
-    t0 = time.monotonic()
     seal = load_json(out / 'sealed.json')
     assert not seal['qa'] and seal['archive_sha'] == h.sha(archive)
     panel = h.Panel(False)
     assert panel.signature == seal['panel_hash']
+    return gather_batches(sources(archive), panel, out / 'channels')
+
+
+def gather_batches(batches, panel, output, on_batch=None):
+    """固定面板与通道规则；跨档复算可在相同的前向结果上同步测探针和消融。"""
+    t0 = time.monotonic()
     observations = [feature_arrays(4, 144), feature_arrays(8, 25)]
     raw = torch.tensor(panel.raw)
     record = []
@@ -101,10 +106,12 @@ def gather(archive, out):
     cams = np.empty((N, 200, 25), dtype='f4')
     signed = np.empty_like(cams)
     idx = 0
-    for key, pool, t in sources(archive):
+    for key, pool, t in batches:
         for offset in range(0, len(t), 8):
             w = t[offset : offset + 8]
             one, two, z = a.forward(w, panel.windows)
+            if on_batch is not None:
+                on_batch(key, pool, offset, w, one, two, z)
             n = len(w)
             si = slice(idx, idx + n)
             # 同口径 Grad-CAM：真类单一 logit，不跨类别取差。
@@ -160,7 +167,7 @@ def gather(archive, out):
             idx += n
         print('特征', key, pool, idx, round(time.monotonic() - t0, 1), flush=True)
     assert idx == N
-    save_csv(out / 'channels' / 'channel_validity.csv', record)
+    save_csv(output / 'channel_validity.csv', record)
     examples['image'] = panel.raw[sel]
     for l in range(2):
         observations[l]['strong'] = vstack(sparse[l]).tocsr()
@@ -253,10 +260,7 @@ def reduce_units(ids, matrices):
     return np.array(arms), units
 
 
-def run(archive, folder):
-    torch.set_num_threads(3)
-    ids, observations, examples, cams, signed = gather(archive, folder)
-    path = folder / 'channels'
+def pair_matrices(observations, examples, cams, signed):
     matrices = {}
     for l, arr in enumerate(observations):
         matrices.update(matching(arr, STEPS[l], l, examples))
@@ -269,6 +273,14 @@ def run(archive, folder):
             sizes = usable @ usable.T
             matrices['gradcam_active'] = z / np.maximum(sizes, 1)
             matrices['gradcam_coverage'] = sizes / 200.0
+    return matrices
+
+
+def run(archive, folder):
+    torch.set_num_threads(3)
+    ids, observations, examples, cams, signed = gather(archive, folder)
+    path = folder / 'channels'
+    matrices = pair_matrices(observations, examples, cams, signed)
     arms, units = reduce_units(ids, matrices)
     np.savez_compressed(path / 'channel_units.npz', arms=arms, **units)
     np.savez_compressed(path / 'matched_examples.npz', **examples)

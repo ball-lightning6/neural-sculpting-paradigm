@@ -239,3 +239,7 @@ if __name__ == "__main__":
             channels(features, zh)
             occlusion(features, zh)
             initialization(zh)
+    if (ROOT / 'sweep_means.csv').exists():
+        import sweep_figures
+
+        sweep_figures.run()

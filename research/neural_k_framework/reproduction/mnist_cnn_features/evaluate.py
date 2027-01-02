@@ -18,8 +18,10 @@ def call(script, *args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('step', choices=['freeze', 'score', 'init'])
+    parser.add_argument('step', choices=['freeze', 'score', 'init', 'sweep'])
     parser.add_argument('--archive', type=Path, default=ROOT / 'MNIST_CNN_results.zip')
+    parser.add_argument('--soft', type=Path, default=ROOT / 'results' / 'soft',
+                        help='四档分析使用的软快照目录或单独的 ZIP')
     args = parser.parse_args()
     archive = args.archive.resolve(strict=True)
     if args.step == 'freeze':
@@ -34,11 +36,18 @@ def main():
         call('channel_similarity', 'report')
         for step in ('channel_pair_check', 'returned_norms', 'norm_balance', 'check_norms'):
             call(step, archive, 'report')
-    else:
+    elif args.step == 'init':
         call('score_init', archive)
         call('score_reuse', archive)
         call('summarize_init')
         call('check_init')
+    else:
+        soft = args.soft.resolve(strict=True)
+        call('sweep_inputs', archive, soft)
+        call('sweep_features')
+        call('sweep_stats')
+        call('sweep_compare')
+        call('sweep_projection', archive)
 
 
 if __name__ == '__main__':

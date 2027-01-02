@@ -21,9 +21,12 @@ python smoke.py
 
 ### 2. 采样并封存
 
+**重做四档比较时请保留两个输入。** 主包记录末档、谱系和逐轮 CE，不含前三档模型。程序另将软快照写入 `results/soft/`。跨机器时在采样完成后、释放实例前另行打包该目录，连同主包下载：
+
 ```bash
 python -u run.py --lanes 32 --hours 8
 python verify_zip.py MNIST_CNN_results.zip
+python -m zipfile -c MNIST_soft.zip results/soft
 python evaluate.py freeze
 ```
 
@@ -45,7 +48,7 @@ python evaluate.py score
 
 评分阶段依次核对封存、重算网络对、同类检索及像素对照、整池重抽、通道读出与干预、通道配对及范数。详见 `evaluate.py` 的执行表。原始结果在 `report/`、`report/channels/` 与 `report/norms/`。第一层核匹配穷举排列；特征通道用一个面板作一对一匹配，另一个评估。所有比较都保留同起点/不同起点、群体均值/逐对两种统计的区别。
 
-### 4. 初始化对照和导出
+### 4. 初始化尺度与部分复用对照
 
 ```bash
 python -u train_init.py main
@@ -53,14 +56,35 @@ python -u train_init.py rest
 python -u train_init.py new
 python -u train_reuse.py
 python evaluate.py init
-python export.py publication
 ```
 
 原随机带 7 种倍率或分层条件；新随机带（2027010211、2027010212）3 种倍率，逐模型独立洗牌。再用 16 个母起点 × 8 个批序，初值相关系数 0、0.5、0.9、1，种子依次为 2027010231（母）、2027010232（独立扰动）、2027010233（顺序）。两种优化器共 2304 份，含基线复现与相关重复。要求基线同设备、同版本、同随机带复现，避免把不同运行混入。保留 `runs/`、`reuse/`、`pairs/`、`pairs_reuse/` 直至核验完成，脚本会跳过已完成文件，换配置须另开目录。报告为 `init_report/`。
 
-export.py 导出到不存在的新目录。把复核包里的 check.py、figures.py 放在这些新表旁即可复核、重绘。check.py 核对表之间和向量之间的关系，不要求新实验恰好复现历史小数。主分析与初始化都必须完整才能导出全部表。
+### 5. 四档回放和同初值差值
+
+运行完第 3 步即可做这一节，不依赖第 4 步。比较原配对的 64 份 SGD 与 64 份 Adam，每对优化器共享批序。不是用第 4 步同一优化器内的相关初值做替代。只读已保存模型，不训练、不启动采样、不恢复队列。
+
+```bash
+python sweep_inputs.py MNIST_CNN_results.zip MNIST_soft.zip --check-only
+python evaluate.py sweep --soft MNIST_soft.zip
+```
+
+在采样机同目录已有原始软快照时，可以直接用 `python evaluate.py sweep`。可传 `--archive` 指定主包。以下四个阶段按顺序自动运行（最后一项是诊断）：
+
+1. `sweep_inputs.py` 用主包指纹、池号、阶段、β、加权训练 CE、根家系数与家系 ESS 核对 72 份快照。重建 4 × 24 × 256 个 SMC 槽和 4 × 2 × 64 个优化器端点的读数。前三档读取首次加权池均值过线时的 theta、logw、loss；末档读取主包的硬门预测与权重。中间测试预测用 CPU 重算，特征沿用原留出面板。原软包 SHA-256 为 `5b205642f902e3b2687c1e860a12395969d86ef9c8ef69b34a90e344798faef1`，复现不要求新归档与原字节一致。
+2. `sweep_features.py` 每池取原 32 个固定槽，按所选槽概率归一化。计算成员间内积和群体预测，调用与末档共用的匹配、探针、消融和激活最大化代码。前三档重算通道，末档复用第 3 步的通道矩阵。按档复查可用 `--nodes ce30 ce10 ce03 ce01` 的子集。先验参照和图片身份不变。
+3. `sweep_stats.py` 用全槽做加权、反向加权和实际 CE 分箱，种子 202701031。`sweep_compare.py` 按独立池和成对起点作 5000 次重抽，种子 202701032。两程序均在重抽中保持跨档的对应关系。对角 64 对与非对角 4032 对的差值从同一 SGD × Adam 矩阵生成，初值差值的首末比较同时校正 29 项。
+4. `sweep_projection.py` 使用同槽位答案频率的内积和准确率做几何投影，另在末档使用全部测试预测复核。此项不对偏差的因果来源作识别。
+
+所有新表写入 `sweep/tables/`，缓存仅在 `sweep/`。输入有变或更换程序时请用新目录，勿混用前次产物。早期祖先编号不能还原中间权重，缺失软包时仍可复算原末档，但不能假装完成前三档。
+
+### 6. 导出与检查
+
+执行完全部步骤后运行 `python export.py publication --sweep`，导出到尚不存在的新目录。原末档和初始化对照可单独运行 `python export.py publication`。将复核包的 check.py、check_sweep.py、figures.py、sweep_figures.py 放在新表旁，运行 `python check.py` 和 `python figures.py`。检查表之间和向量之间的关系，不要求新实验恰好复现历史小数。仅做第 5 步时可直接读取其表，无需第 4 步或完整导出。
 
 ## 本次交付边界
+
+跨档增补复核使用原 24 个主包池、72 份软快照、128 个训练端点及同一批检查点，重算 25,088 条槽位或端点记录。四档的逐图响应和配对均用公开版分析逻辑复查；末档的通道矩阵和探针复用主分析。三个软档的 20 项通道指标、线性探针和干预从已存权重重新计算。对照历史分析，准确率、测试 CE、检索和探针表在展示精度下一致。高三档的软测度、末档的硬门和真实训练的首次过线不是相同的抽样机制。
 
 本目录是原实验的公开适配版，保留采样程序、训练更新、干预和重抽算法。整理了原训练的独立入口和算子，取消了对特定主机、11 月配置与参考预测的依赖。移除探索阶段历史 pCN 两池所在的辅助行，它们不参与 V9 的主结果和六组统计。读取原始归档时仅对同一 SHA-256 的旧包兼容旧清单；新运行核对新清单。历史归档指纹为 `6e1c6f7b854bb2d3d0f1c1a65641255c04eeafecfa5561bf89acf57cc5eece75`。
 

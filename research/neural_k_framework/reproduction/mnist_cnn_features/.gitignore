@@ -8,6 +8,7 @@ __pycache__/
 /results_trained/
 /report/
 /init_report/
+/sweep/
 /publication/
 /runs/
 /reuse/

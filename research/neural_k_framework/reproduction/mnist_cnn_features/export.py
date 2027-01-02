@@ -33,7 +33,24 @@ TABLES = {
 }
 
 
-def export(dest):
+SWEEP_FILES = (
+    'trace.csv', 'means.csv', 'pools.csv', 'matched.csv', 'changes.csv', 'geometry.csv',
+    'population.csv', 'retrieval.csv', 'motion.csv', 'core_pairs.csv', 'channel_pairs.csv',
+    'probes.csv', 'endpoint_tests.csv', 'initialization.csv', 'projection.csv',
+    'projection_full_endpoint.csv', 'vectors.npz',
+)
+
+
+def export_sweep(dest):
+    tables = ROOT / 'sweep' / 'tables'
+    missing = [name for name in SWEEP_FILES if not (tables / name).is_file()]
+    if missing:
+        raise FileNotFoundError(f'请先完成 evaluate.py sweep，缺少：{missing}')
+    for name in SWEEP_FILES:
+        shutil.copyfile(tables / name, dest / ('sweep_' + name))
+
+
+def export(dest, sweep=False):
     report = ROOT / 'report'
     if not (ROOT / 'init_report' / 'audit.json').exists():
         raise FileNotFoundError('请先完成 evaluate.py init 的全部核验。')
@@ -59,10 +76,14 @@ def export(dest):
     for subdir, files in TABLES.items():
         for name in files:
             shutil.copyfile(ROOT / subdir / name, dest / name)
+    if sweep:
+        export_sweep(dest)
     print('仅导出本轮统计与作图数据：', dest)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('dest', type=Path, help='尚不存在的输出目录')
-    export(parser.parse_args().dest)
+    parser.add_argument('--sweep', action='store_true', help='包括四档回放与同初值对照')
+    args = parser.parse_args()
+    export(args.dest, args.sweep)

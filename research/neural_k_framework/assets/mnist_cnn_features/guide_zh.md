@@ -18,3 +18,14 @@
 - `training.csv`、`comparisons.csv`、`intervals.csv`、`reuse_checks.csv`：orig 为原随机带倍率扫描，new 为新方向与独立洗牌，reuse 为共享初值。within 在复用设计中指同族不同批序，cross 是对独立 SMC，different_families 为异族异序，shared_order 为异族同序。区间按配对起点或母起点与批序分别重抽 10000 次，未作全局校正。
 
 这些小文件支持直接重算群体方向、同类检索、各组差值和范数相容性，不足以重做逐模型匹配或重抽。完整复算需要源码包生成的模型和中间矩阵。
+
+## 四档 CE 追加分析
+
+文件名前缀 `sweep_` 区分原末档和本次探索。以下省略前缀。运行 `python check_sweep.py` 或原入口 `python check.py`，重绘用 `python sweep_figures.py` 或 `python figures.py`。从模型生成这些数据要用源码包的 `evaluate.py sweep`，并额外保留采样机的 `results/soft/`。ce30、ce10、ce03、ce01 依次指 0.30、0.10、0.03、0.01。
+
+1. trace.csv 来自主日志的前三次指定过线，pools.csv 和 means.csv 汇总各池和各组。smc 用每池全部 256 槽，slots 用每隔 8 个取一份的 32 槽。前三档的目标是原先验乘以 exp(−β max(CE−0.01,0))；hard 在池内另乘目标阈值的指示函数和逆指数因子再归一化。末档直接用硬门。hard_ess 仅为权重有效数，不是独立家系数。changes.csv 按列名给出变化方向与逐项区间。
+2. matched.csv 在每档标称 CE 的 80% 至 100% 内划分 20 个左开右闭的等宽箱，每箱两档预算各至少 6 池有数据。按原权重在池内求均值，再在每档预算内等权平均有效池，两档预算取平均，最后按有共同覆盖的训练端点频率配平。seeds 是保留的起点数。此校准仅用于逐槽标量。
+3. population.csv、retrieval.csv、motion.csv 用 32 槽与原面板，combined 是两种预算的等权群体合并后再比较。geometry.csv 为全部槽的二层残差复查。跨档向量差是群体截面之差，非单个粒子路径。vectors.npz 保存群体单位向量和七项 64 × 64 的配对矩阵；Gram 仍按上三角存储。检索用同数字内最大余弦。
+4. core_pairs.csv、channel_pairs.csv、probes.csv 的字段沿用原分析。这里答案一致率也固定为 32 槽，原末档主表则为 256 槽。initialization.csv 的 same 是 SGD × Adam 对角均值，different 是非对角均值，estimate 是两者之差；核心表和通道表中的 contribution 分别针对真类相对其他类均值的分差和真类 logit，应连同 topic 一起索引。
+5. endpoint_tests.csv 的 estimate 为 high 减 low，即 0.30 减 0.01。cross 为跨组相似度，delta 为平均组内减跨组，excess_over_training 再扣 SGD–Adam 的 delta。absolute_probe_gap 为标量绝对差。init_gain 包含两张配对表的全部 29 项。池按预算分层重抽，起点按同编号成对重抽，各档共用同一抽样带，5000 轮。lo/hi 为逐项 95% 区间，sim_lo/sim_hi 按 family 分别做最大标准化绝对差校正，非所有探索的统一校正。
+6. projection.csv 保留答案频率内积矩阵的对角线比较经验均值。令 D 为训练减静态的逐图十类频率差，方向余弦为准确率差除以 sqrt(0.9 × 各图 D 行平方长度的平均值)。mutual 比较两种偏差向量；disjoint01/10 将同预算池与起点按索引奇偶分半再交叉。projection_full_endpoint.csv 用末档全部槽，另给出逐图正确率正负差在平均时的抵消。投影和方向相似都不能识别偏差的成因。
