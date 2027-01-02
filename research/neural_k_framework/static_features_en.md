@@ -6,6 +6,8 @@ This asks more of an explanation than recovering the original answers. We select
 
 [Sign flips](#switch) · [Reuse on a new task](#transfer) · [Two derivations](#selection-proof) · [MNIST beyond the readout](#joint) · [Where training differs](#path) · [Verification](#checks)
 
+**Independent experiment · 2027-01-02**: [MNIST CNN features and interventions](mnist-cnn-features.html). Beyond the five-bit switch and a single hidden layer, can static predictions distinguish how a convolutional network responds to different renditions of the same digit?
+
 **December 21, static controls:** [Fixed marginals, changing coordination](#complements) · [Shared cycles](#ring) · [Swaps that preserve signs](#same-sign)
 
 [From local interventions to global explanations](interpretability.html#translation): if we know what each unit responds to, can we assemble a full account of the reasoning in human terms?

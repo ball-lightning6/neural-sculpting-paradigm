@@ -6,6 +6,8 @@
 
 [翻号干预](#switch) · [新任务能否复用](#transfer) · [两个可推导的结果](#selection-proof) · [MNIST：剔除读出方向](#joint) · [真实训练还有什么差别](#path) · [复核包](#checks)
 
+**独立实验 · 2027-01-02**：[MNIST CNN 的特征与干预](mnist-cnn-features.html)。从五位开关和单隐藏层网络走到卷积网络，检验静态预测能否分辨同一个数字的不同写法。
+
 **12 月 21 日，静态补充**：[单路不变，配合变化](#complements) · [共享与闭环](#ring) · [保留符号的交换](#same-sign)
 
 [从局部干预到整体解释](interpretability.html#translation)：知道每个单元对什么敏感，能不能拼出人可以理解的完整推理？

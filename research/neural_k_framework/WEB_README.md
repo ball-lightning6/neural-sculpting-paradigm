@@ -14,6 +14,7 @@ site/index.html
 - `site/theory-core.html`：只保留最终命题与必要公式的独立理论核心；
 - `site/static-volume.html`：静态体积与内部实现，含四位回测、卷积、连通器、排序与规则对决；
 - `site/static-features.html`：特征学习与可解释性，含五位干预、复用机制与 MNIST 对照；
+- `site/mnist-cnn-features.html`：独立实验，24 个 SMC 池与 SGD、Adam 的笔迹响应、通道干预和初始化对照；
 
 - `site/tinystories.html`：SMC、SGD 与 AdamW 的同损失语言模型展示，含可切换的原文对照；
 - `site/rule-restrictions.html`：E23 的同题变体补充，固定输入、叠加规则与反例；
@@ -30,7 +31,9 @@ site/index.html
 - `site/interpretation-update.html`：测度、末层缩放、幅度正则、复杂度与预测之间的概念修订；
 - `site/update-*.html`：几何、辅助监督、共识、训练控制与相关工作五个专题；
 - `site/epilogue.html`：从神经网络的压缩能力到大语言模型的智能，标为机制假说；
-- `site/en/`：对应英文版本；当前共150个中英文HTML页面，每页可切换语言并保持当前页面。
+- `site/en/`：对应英文版本；当前共152个中英文HTML页面，每页可切换语言并保持当前页面。
+
+2027-01-02：MNIST CNN 实验另设双语页，与 E39 和静态特征专题互链，不改变历史编号。完整程序见 [复现说明](reproduction/mnist_cnn_features/README.md)。运行 `python assets/mnist_cnn_features/check.py` 复算公开统计，`python assets/mnist_cnn_features/figures.py` 重绘五组图。构建分别生成源码与结果 ZIP。
 
 2026-12-27：三个独立双语专题从首页、研究进展、实验索引和总账进入，不占用新的实验编号。语言模型结语连到 TinyStories；E23、复杂度测量方法和 MDL 推导连到样本量实验；静态特征与算法信息论连到可解释性讨论。三页分别有可独立运行的 `assets/<专题目录>/check.py` 和下载包。续写控件使用本地静态数据，无需服务器。5,850 条续写包括事后选出的温度展示，不能据此替换原始评估。
 

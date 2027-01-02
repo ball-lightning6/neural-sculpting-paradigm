@@ -49,6 +49,16 @@ STUDY_SUPPORT = ("check.py", "figures.py", "guide_zh.md", "guide_en.md")
 CHECK_AND_NOTES = ("check.py", "guide_zh.md", "guide_en.md")
 # 与结果复核包分开。只取运行所需的顶层源文件，不递归打包 work/ 或实验产物。
 RUN_SOURCES = {
+    "mnist_cnn_features": (
+        "README.md", "dataset.py", "prepare.py", "model.py", "sampler.py", "deliver.py",
+        "run.py", "verify_zip.py", "test_law.py", "train_model.py", "train_refs.py",
+        "train_init.py", "train_reuse.py", "analyze.py", "local_holdout.py",
+        "returned_pairs.py", "returned_tests.py", "returned_secondary.py", "returned_controls.py",
+        "returned_channels.py", "verify_channels.py", "channel_pairs.py", "channel_similarity.py",
+        "channel_pair_check.py", "returned_norms.py", "norm_balance.py", "check_norms.py",
+        "score_init.py", "score_reuse.py", "summarize_init.py", "check_init.py", "evaluate.py",
+        "export.py", "smoke.py",
+    ),
     "tinystories": ("README.md", "prepare.py", "paths.py", "sample.py", "engine.py",
                     "runtime.py", "model.py", "fit.py", "sgd.py", "metrics.py", "evaluate.py",
                     "sgd_eval.py", "sweep.py", "weight_analysis.py", "summarize.py", "export.py", "smoke.py"),
@@ -61,10 +71,23 @@ DECEMBER_TOPICS = {
     "rule_restrictions": ("任务复杂度与样本量", "Task complexity and sample size"),
     "interpretability": ("可解释性与表达长度", "Interpretability and description length"),
 }
+INDEPENDENT_TOPICS = {
+    "mnist_cnn_features": ("MNIST CNN 特征与干预", "MNIST CNN features and interventions"),
+    **DECEMBER_TOPICS,
+}
 STUDY_DATES = {"static_volume": "2026-12-24", "static_features": "2026-12-21",
+               "mnist_cnn_features": "2027-01-02",
                **dict.fromkeys(DECEMBER_TOPICS, "2026-12-27")}
 # 一个专题对应中英两页。压缩包只收入数据、字段说明与重算脚本，不含实验工作目录。
 STUDIES = {
+    "mnist_cnn_features": (
+        ("pool_audit.csv", "budget.csv", "prediction.csv", "mean_pairs.csv", "contrasts.csv",
+         "ab_check.csv", "extra_retrieval.csv", "pixel_control.csv", "summary.csv",
+         "channel_similarity.csv", "channel_contrasts.csv", "channel_validity.csv", "features.npz",
+         "rms.csv", "balance.csv", "balance_intervals.csv", "training.csv", "comparisons.csv",
+         "intervals.csv", "reuse_checks.csv", "responses.npz") + STUDY_SUPPORT,
+        ("handwriting", "pairs", "channels", "occlusion", "initialization"),
+    ),
     "static_volume": (VOLUME_TABLES + STUDY_SUPPORT, ("window", "sharing", "cnn", "graphs", "coordination", "norms", "gates", "duel", "mnist")),
     "static_features": (FEATURE_TABLES + STUDY_SUPPORT, ("switch", "cooperation", "transfer", "geometry", "path")),
     "tinystories": (("performance.csv", "stories_335.csv", "token_bands.csv", "token_ranks.csv",
@@ -75,6 +98,10 @@ STUDIES = {
                           "run.py", "plot.py") + CHECK_AND_NOTES, ("windows",)),
 }
 STUDY_DESCRIPTIONS = {
+    "mnist_cnn_features": (
+        "固定训练损失上界，用 24 个静态采样池预测 SGD 和 Adam 对新笔迹的表征与遮挡响应，再检验通道干预和初始化的影响。",
+        "Can 24 static sampling pools predict how SGD and Adam represent unseen handwriting and respond to occlusion? Tests include channel interventions and initialization controls.",
+    ),
     "tinystories": (
         "100 万参数，100 万训练目标。把采样、SGD 和 AdamW 放在相近的训练损失下，比较它们怎样续写同一个故事。",
         "One million parameters and one million training targets. Compare how sampling, SGD and AdamW continue the same story at similar training loss.",
@@ -773,10 +800,10 @@ def experiment_nav_en(experiments: list[Experiment], prefix: str, current: int |
 
 
 def topic_entry(language: str, prefix: str = "") -> str:
-    title = "12 月 27 日 · 三个专题" if language == "zh" else "December 27 · Three studies"
+    title = "独立研究" if language == "zh" else "Independent studies"
     links = "".join(
         f'<a href="{prefix}{stem.replace("_", "-")}.html">{labels[language == "en"]}</a>'
-        for stem, labels in DECEMBER_TOPICS.items()
+        for stem, labels in INDEPENDENT_TOPICS.items()
     )
     return f'<nav class="ledger-path study-links" aria-label="{title}"><span>{title}</span>{links}</nav>'
 
@@ -2229,11 +2256,13 @@ def build_static_studies() -> None:
             if stem == "interpretability":
                 eyebrow = "理论讨论 · 机制猜想" if zh else "Essay · Working hypotheses"
                 label = "实验源码与复核表 (ZIP)" if zh else "Experiment code and data (ZIP)"
+            elif stem == "mnist_cnn_features":
+                eyebrow = "独立实验" if zh else "Independent experiment"
             elif stem in DECEMBER_TOPICS:
                 eyebrow = "实证专题" if zh else "Empirical study"
             source_label = "实验复现入口" if zh else "Reproduce the experiments"
             repo = "https://github.com/ball-lightning6/neural-sculpting-paradigm/tree/master/research/neural_k_framework"
-            folders = {"tinystories": "reproduction/tinystories", "rule_restrictions": "reproduction/rule_restrictions",
+            folders = {**{key: f"reproduction/{key}" for key in RUN_SOURCES},
                        "interpretability": "assets/interpretability"}
             links = []
             if stem in RUN_SOURCES:
@@ -2285,6 +2314,10 @@ def build_recent_pages() -> None:
             asset_prefix = "../" if is_chinese else "../../"
             source = recent_updates.document(recent_updates.NEW_TOPICS[slug], language, asset_prefix, "../")
             body, toc = render_markdown(strip_first_h1(source))
+            if slug == "e39":
+                label = ("独立实验：静态采样能预测 CNN 对笔迹的响应吗？" if is_chinese else
+                         "Independent experiment: Can static sampling predict CNN responses to handwriting?")
+                body += f'<p><a href="../mnist-cnn-features.html">{label}</a></p>'
             overview_label = "返回本次增补总览" if is_chinese else "Back to this update"
             page = page_template(
                 title=f"{code} {title_zh if is_chinese else title_en}",

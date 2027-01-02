@@ -1,0 +1,15 @@
+__pycache__/
+*.npz
+/STOP
+/SHA256.json
+/*.zip
+/raw/
+/results/
+/results_trained/
+/report/
+/init_report/
+/publication/
+/runs/
+/reuse/
+/pairs/
+/pairs_reuse/

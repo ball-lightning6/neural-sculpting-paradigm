@@ -13,6 +13,14 @@
     "zh-CN": "epilogue.html",
     "en": "en/epilogue.html"
   },
+  "mnist_cnn_features": {
+    "date": "2027-01-02",
+    "entry": {
+      "zh-CN": "mnist-cnn-features.html",
+      "en": "en/mnist-cnn-features.html"
+    },
+    "evidence": "assets/mnist_cnn_features/evidence.zip"
+  },
   "static_volume": {
     "date": "2026-12-24",
     "entry": {

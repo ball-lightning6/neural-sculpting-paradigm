@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from site_updates_20261123 import NEW_EXPERIMENTS
-from build_site import DECEMBER_TOPICS, STUDIES
+from build_site import INDEPENDENT_TOPICS, STUDIES
 
 
 ROOT = Path(__file__).resolve().parent
@@ -202,7 +202,7 @@ def validate_extension_sources(errors: list[str]) -> None:
     source_pairs.append(("静态体积专题", (ROOT / "static_volume_zh.md", ROOT / "static_volume_en.md")))
     source_pairs.append(("静态特征专题", (ROOT / "static_features_zh.md", ROOT / "static_features_en.md")))
     source_pairs.append(("双下降", (ROOT / "width_double_descent_zh.md", ROOT / "width_double_descent_en.md")))
-    for stem in DECEMBER_TOPICS:
+    for stem in INDEPENDENT_TOPICS:
         source_pairs.append((stem, (ROOT / f"{stem}_zh.md", ROOT / f"{stem}_en.md")))
     for stem in STUDIES:
         directory = ROOT / "assets" / stem
@@ -543,6 +543,8 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
 
     manifest = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8"))
     sections = {
+        "mnist_cnn_features": {"forecast", "retrieval", "pairs", "channels", "interventions",
+                               "norms", "initialization", "sampling", "reproduce"},
         "tinystories": {"read", "performance", "tokens", "protocol", "scale", "story-reader"},
         "rule_restrictions": {"design", "restriction", "composition", "recheck", "limits", "checks"},
         "interpretability": {"length", "bias", "dual-reference", "xor", "translation", "knowledge", "cognition"},
@@ -557,6 +559,7 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                             "complements", "ring", "same-sign"},
     }
     related = {
+        "mnist_cnn_features": ("static-features.html", "experiments/e39.html"),
         "static_volume": ("theory-core.html", "static-features.html"),
         "static_features": ("theory-core.html", "static-volume.html"),
         "tinystories": ("epilogue.html",),
@@ -585,7 +588,7 @@ def validate_static_studies(errors: list[str], parsed: dict[Path, PageParser]) -
                 attachments.add(f"{prefix}assets/{stem}/source.zip")
             if not attachments <= set(reader.hrefs):
                 errors.append(f"缺少复核包或字段说明链接：{target}")
-            hubs = ("experiments/index.html", "evidence-ledger.html") if stem in DECEMBER_TOPICS else ()
+            hubs = ("experiments/index.html", "evidence-ledger.html") if stem in INDEPENDENT_TOPICS else ()
             for name in ("index.html", "research-updates-latest.html", *related[stem], *hubs):
                 entry = target.parent / name
                 if entry not in parsed or target not in html_targets(entry, parsed[entry]):
@@ -936,7 +939,7 @@ def main() -> int:
         for number in range(31, 39)
     )
     language_pairs.extend((SITE / row[1], SITE / "en" / row[1]) for row in NOVEMBER_PAGES)
-    for stem in DECEMBER_TOPICS:
+    for stem in INDEPENDENT_TOPICS:
         filename = stem.replace("_", "-") + ".html"
         language_pairs.append((SITE / filename, SITE / "en" / filename))
 
